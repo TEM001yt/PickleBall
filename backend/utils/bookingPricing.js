@@ -1,0 +1,42 @@
+const MAX_PLAYERS_PER_SLOT = 4;
+const HOURLY_RATE = 600;
+
+const getSlotPlayerCounts = bookings => {
+  const counts = new Map();
+
+  for (const booking of bookings) {
+    const players = Number(booking.playerCount) || 1;
+    for (const slotKey of booking.slotKeys || []) {
+      counts.set(slotKey, (counts.get(slotKey) || 0) + players);
+    }
+  }
+
+  return counts;
+};
+
+const canFitPlayers = (bookings, slotKeys, players) => {
+  const counts = getSlotPlayerCounts(bookings);
+  return slotKeys.every(slotKey => (counts.get(slotKey) || 0) + players <= MAX_PLAYERS_PER_SLOT);
+};
+
+const calculateBookingShares = bookings => {
+  const counts = getSlotPlayerCounts(bookings);
+  const shares = new Map();
+
+  for (const booking of bookings) {
+    const players = Number(booking.playerCount) || 1;
+    const totalAmount = (booking.slotKeys || []).reduce((total, slotKey) => {
+      const playersInSlot = counts.get(slotKey) || 0;
+      return total + (playersInSlot ? HOURLY_RATE * players / playersInSlot : 0);
+    }, 0);
+    const roundedTotal = Math.round((totalAmount + Number.EPSILON) * 100) / 100;
+    shares.set(String(booking._id), {
+      totalAmount: roundedTotal,
+      amountPerPlayer: Math.round((roundedTotal / players + Number.EPSILON) * 100) / 100
+    });
+  }
+
+  return shares;
+};
+
+module.exports = { MAX_PLAYERS_PER_SLOT, HOURLY_RATE, getSlotPlayerCounts, canFitPlayers, calculateBookingShares };

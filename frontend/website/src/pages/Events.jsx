@@ -1,0 +1,389 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { apiRequest, getAssetUrl } from "../services/api";
+import "../styles/TournamentBracket.css";
+
+const entryName = entry => entry ? [entry.playerName, entry.partnerName].filter(Boolean).join(" & ") : "Waiting for winner";
+const matchEntryName = (entry, match) => entry
+  ? entryName(entry)
+  : match.isBye ? "Bye" : match.roundNumber === 1 ? "" : "Waiting for winner";
+const eventDateLabel = event => event.startDate === event.endDate
+  ? event.startDate
+  : `${event.startDate} – ${event.endDate}`;
+const divisionLabel = { male: "Men", female: "Women", mixed: "Mixed", open: "Open" };
+const categoryFormat = category => category.genderDivision === "mixed" ? "duo" : category.format;
+const formatLabel = { solo: "Singles", duo: "Doubles" };
+const categoryLabel = category => `${category.name} (${divisionLabel[category.genderDivision]} · ${formatLabel[categoryFormat(category)]})`;
+const sponsorAmount = amount => `₹${Number(amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+const roundLabel = (round, total) => {
+  if (round === total) return "Final";
+  if (round === total - 1) return "Semi-finals";
+  if (round === total - 2) return "Quarter-finals";
+  return `Round of ${2 ** (total - round + 1)}`;
+};
+
+export default function Events() {
+  const [events, setEvents] = useState([]);
+  const [selectedEventId, setSelectedEventId] = useState("");
+  const [registeredEventIds, setRegisteredEventIds] = useState(new Set());
+  const [registrationModalOpen, setRegistrationModalOpen] = useState(false);
+  const [playerNames, setPlayerNames] = useState({});
+  const [partnerNames, setPartnerNames] = useState({});
+  const [categoryKeys, setCategoryKeys] = useState({});
+  const [error, setError] = useState("");
+  const [registeringId, setRegisteringId] = useState("");
+  const [success, setSuccess] = useState("");
+  const navigate = useNavigate();
+  const token = localStorage.getItem("token");
+  const user = JSON.parse(localStorage.getItem("user") || "null");
+
+  const loadEvents = async () => {
+    try {
+      const data = await apiRequest("/api/events");
+      const loadedEvents = data.events || [];
+      setEvents(loadedEvents);
+      setSelectedEventId(current => loadedEvents.some(item => item._id === current) ? current : "");
+      if (token && user?.role === "player") {
+        const entries = await apiRequest("/api/events/my-entries");
+        setRegisteredEventIds(new Set(entries.eventIds || []));
+      }
+      setError("");
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
+  useEffect(() => {
+    loadEvents();
+  }, []);
+
+  useEffect(() => {
+    if (!registrationModalOpen) return undefined;
+    const closeOnEscape = event => {
+      if (event.key === "Escape") setRegistrationModalOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [registrationModalOpen]);
+
+  const register = async (event, formEvent) => {
+    formEvent.preventDefault();
+    setError("");
+    setSuccess("");
+    if (!token || user?.role !== "player") {
+      navigate("/login");
+      return;
+    }
+
+    setRegisteringId(event._id);
+    try {
+      const categoryKey = categoryKeys[event._id] || event.categories?.[0]?.key;
+      const category = event.categories?.find(item => item.key === categoryKey);
+      if (!category) throw new Error("Select a tournament category.");
+      const data = await apiRequest(`/api/events/${event._id}/register`, {
+        method: "POST",
+        body: JSON.stringify({
+          playerName: playerNames[event._id] ?? user?.name ?? "",
+          categoryKey,
+          partnerName: categoryFormat(category) === "duo" ? partnerNames[event._id] || "" : ""
+        })
+      });
+      setSuccess(data.message);
+      setRegistrationModalOpen(false);
+      setRegisteredEventIds(current => new Set([...current, event._id]));
+      await loadEvents();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setRegisteringId("");
+    }
+  };
+
+  const selectedEvent = events.find(item => item._id === selectedEventId);
+
+  return (
+    <main className="page-container">
+      <span className="eyebrow">WHAT’S HAPPENING</span>
+      <h1 className="page-title">EVENTS</h1>
+      <p className="page-description">Select a tournament card to view its details and open the registration form.</p>
+      {error && <p className="error-message">{error}</p>}
+      {success && <p className="success-message">{success}</p>}
+      {events.length === 0 && !error ? <p>No upcoming events are scheduled.</p> : (
+        <>
+          <div className="event-pick-grid">
+            {events.map(item => {
+              const isAtCapacity = Number(item.participantCount) >= Number(item.maxEntries);
+              const categories = item.categories || [];
+              return (
+                <article className={`event-pick-card${selectedEventId === item._id ? " selected" : ""}`} key={item._id}>
+                  {item.image ? (
+                    <img src={getAssetUrl(item.image)} alt="" />
+                  ) : (
+                    <span className="event-pick-placeholder">Tournament</span>
+                  )}
+                  <button
+                    type="button"
+                    className="event-pick-card-select"
+                    aria-pressed={selectedEventId === item._id}
+                    onClick={() => {
+                      setSelectedEventId(item._id);
+                      setSuccess("");
+                      setError("");
+                    }}
+                  >
+                    <span className="event-pick-card-content">
+                      <strong>{item.title}</strong>
+                      <span>{eventDateLabel(item)}</span>
+                      <span>{item.participantCount} / {item.maxEntries} entries</span>
+                    </span>
+                  </button>
+                  <div className="event-pick-card-actions">
+                    {isAtCapacity ? (
+                      <span className="event-pick-full">Registration full</span>
+                    ) : categories.length === 0 ? (
+                      <span>Categories not configured</span>
+                    ) : item.registrationOpen && token && user?.role === "player" ? (
+                      <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => {
+                          setSelectedEventId(item._id);
+                          setSuccess("");
+                          setError("");
+                          setRegistrationModalOpen(true);
+                        }}
+                      >
+                        Registration open
+                      </button>
+                    ) : item.registrationOpen ? (
+                      <Link to="/login">Log in to register</Link>
+                    ) : <span>Registration unavailable</span>}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          {selectedEvent ? (
+            <div className="managed-card-list">
+              {[selectedEvent].map(item => {
+            const matches = item.matches || [];
+            const categories = item.categories || [];
+            const selectedCategory = categories.find(category => category.key === (categoryKeys[item._id] || categories[0]?.key));
+            const brackets = categories.map(category => {
+              const categoryMatches = matches.filter(match => match.division === category.key);
+              const totalRounds = Math.max(0, ...categoryMatches.map(match => match.roundNumber));
+              return {
+                division: category.key,
+                label: category.name,
+                totalRounds,
+                bracketSize: 2 ** totalRounds,
+                rounds: Array.from({ length: totalRounds }, (_, index) =>
+                  categoryMatches.filter(match => match.roundNumber === index + 1)
+                )
+              };
+            }).filter(bracket => bracket.rounds.length > 0);
+            const isRegistered = registeredEventIds.has(item._id);
+            const isAtCapacity = Number(item.participantCount) >= Number(item.maxEntries);
+            return (
+              <article className="managed-card event-card" key={item._id}>
+                {item.image ? (
+                  <img className="event-card-image" src={getAssetUrl(item.image)} alt={`${item.title} tournament banner`} />
+                ) : (
+                  <div className="event-card-placeholder">Tournament banner not available</div>
+                )}
+                <div className="event-content">
+                  <h2>{item.title}</h2>
+                  <p>{eventDateLabel(item)}</p>
+                  <p>{item.details}</p>
+                  {item.sponsors?.length > 0 && (
+                    <div className="event-sponsors">
+                      <h3>Sponsors</h3>
+                      <ul>
+                        {item.sponsors.map(sponsor => (
+                          <li key={sponsor.name}>
+                            <strong>{sponsor.name}</strong>
+                            <span>{sponsorAmount(sponsor.contributionAmount)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <p>{item.participantCount} / {item.maxEntries} entries registered</p>
+                  <p className="event-category-counts">
+                    {(item.categories || []).filter(category => category.participantCount > 0)
+                      .map(category => `${category.name}: ${category.participantCount}`).join(" · ") || "No participants yet"}
+                  </p>
+                  <span className="event-badge">Courts reserved</span>
+
+                  {isRegistered ? (
+                    <p className="registration-status">You are registered for this tournament.</p>
+                  ) : isAtCapacity ? (
+                    <p className="registration-status">Registration is full.</p>
+                  ) : categories.length === 0 ? (
+                    <p className="registration-status">Registration will open when tournament categories are configured.</p>
+                  ) : item.registrationOpen ? (
+                    token && user?.role === "player" ? (
+                      <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => {
+                          setError("");
+                          setRegistrationModalOpen(true);
+                        }}
+                      >
+                        Registration open
+                      </button>
+                    ) : <p><Link to="/login">Log in as a player to register</Link></p>
+                  ) : <p className="registration-status">Registration is closed.</p>}
+
+                  {brackets.length > 0 && (
+                    <div className="public-bracket">
+                      <h3>Tournament brackets</h3>
+                      {brackets.map(bracket => (
+                        <section className="division-bracket" key={bracket.division}>
+                          <h4>{bracket.label}</h4>
+                          <div className="tournament-rounds tournament-bracket-rounds">
+                            {bracket.rounds.map((roundMatches, roundIndex) => (
+                              <section className="tournament-round" key={roundIndex}>
+                                <h4>{roundLabel(roundIndex + 1, bracket.totalRounds)}</h4>
+                                <div className="tournament-round-grid" style={{ "--bracket-size": bracket.bracketSize }}>
+                                  {roundMatches.map(match => {
+                                    const winnerId = match.winner?._id;
+                                    const matchRow = (entry, key) => {
+                                      const isWinner = Boolean(entry && winnerId === entry._id);
+                                      const isLoser = Boolean(entry && winnerId && !isWinner);
+                                      const name = matchEntryName(entry, match);
+                                      if (!name) return null;
+                                      return (
+                                        <div className={`match-competitor${isWinner ? " winner-selected" : ""}${isLoser ? " winner-lost" : ""}`} key={key}>
+                                          <span>{name}</span>
+                                          <strong>{isWinner ? roundIndex + 1 === bracket.totalRounds ? "CHAMP" : "W" : isLoser ? "L" : ""}</strong>
+                                        </div>
+                                      );
+                                    };
+                                    const rowStart = (match.matchNumber - 1) * (2 ** (roundIndex + 1)) + 1;
+                                    const rowSpan = 2 ** (roundIndex + 1);
+                                    return (
+                                      <article
+                                        className="tournament-match bracket-match"
+                                        key={match._id}
+                                        aria-label={`Match ${match.matchNumber}`}
+                                        style={{ gridRow: `${rowStart} / span ${rowSpan}` }}
+                                      >
+                                        {roundIndex > 0 && <span className="bracket-connector-in" aria-hidden="true" />}
+                                        {roundIndex < bracket.totalRounds - 1 && <span className="bracket-connector-out" aria-hidden="true" />}
+                                        <div className="bracket-match-content">
+                                          {matchRow(match.player1, "player1")}
+                                          {matchRow(match.player2, "player2")}
+                                        </div>
+                                      </article>
+                                    );
+                                  })}
+                                </div>
+                              </section>
+                            ))}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {registrationModalOpen && item._id === selectedEventId && (
+                  createPortal(
+                  <div className="registration-modal-backdrop">
+                    <section
+                      className="registration-modal"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-labelledby="registration-modal-title"
+                    >
+                      <button
+                        type="button"
+                        className="registration-modal-close"
+                        aria-label="Close registration form"
+                        onClick={() => setRegistrationModalOpen(false)}
+                      >
+                        <X size={20} />
+                      </button>
+                      <h2 id="registration-modal-title">Register for {item.title}</h2>
+                      <p>{eventDateLabel(item)} · {item.participantCount} / {item.maxEntries} entries</p>
+                      {error && <p className="error-message">{error}</p>}
+                      <form className="event-register-form registration-modal-form" onSubmit={formEvent => register(item, formEvent)}>
+                        <label>
+                          Player name
+                          <input
+                            className="booking-input"
+                            value={playerNames[item._id] ?? user?.name ?? ""}
+                            onChange={formEvent => setPlayerNames({ ...playerNames, [item._id]: formEvent.target.value })}
+                            maxLength="120"
+                            autoFocus
+                            required
+                          />
+                        </label>
+                        <label>
+                          Category
+                          <select
+                            className="booking-input"
+                            value={categoryKeys[item._id] || categories[0]?.key || ""}
+                            onChange={formEvent => setCategoryKeys({ ...categoryKeys, [item._id]: formEvent.target.value })}
+                            required
+                          >
+                            {categories.map(category => (
+                              <option key={category.key} value={category.key}>{categoryLabel(category)}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          Division
+                          <input
+                            className="booking-input"
+                            value={selectedCategory ? divisionLabel[selectedCategory.genderDivision] : ""}
+                            readOnly
+                          />
+                        </label>
+                        <label>
+                          Format
+                          <input
+                            className="booking-input"
+                            value={selectedCategory ? formatLabel[categoryFormat(selectedCategory)] : ""}
+                            readOnly
+                          />
+                        </label>
+                        {selectedCategory && categoryFormat(selectedCategory) === "duo" && (
+                          <label>
+                            Doubles player 2 name
+                            <input
+                              className="booking-input"
+                              value={partnerNames[item._id] || ""}
+                              onChange={formEvent => setPartnerNames({ ...partnerNames, [item._id]: formEvent.target.value })}
+                              required
+                            />
+                          </label>
+                        )}
+                        <div className="registration-modal-actions">
+                          <button type="button" className="table-action" onClick={() => setRegistrationModalOpen(false)}>
+                            Cancel
+                          </button>
+                          <button className="primary-button" disabled={registeringId === item._id}>
+                            {registeringId === item._id ? "Registering..." : "Register"}
+                          </button>
+                        </div>
+                      </form>
+                    </section>
+                  </div>,
+                  document.body
+                  )
+                )}
+              </article>
+            );
+              })}
+            </div>
+          ) : <p className="registration-status">Choose a tournament card above to view details and register.</p>}
+        </>
+      )}
+    </main>
+  );
+}
