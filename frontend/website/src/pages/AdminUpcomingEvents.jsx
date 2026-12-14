@@ -5,16 +5,9 @@ const today = () => {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
-const emptyEvent = () => ({
-  title: "",
-  startDate: today(),
-  endDate: today(),
-  details: "",
-  maxEntries: 16
-});
 const emptySponsor = () => ({ name: "", contributionAmount: "" });
 
-function SponsorEditor({ sponsors, onChange }) {
+function SponsorEditor({ sponsors, onChange, disabled = false }) {
   const updateSponsor = (index, field, value) => {
     onChange(sponsors.map((sponsor, itemIndex) =>
       itemIndex === index ? { ...sponsor, [field]: value } : sponsor
@@ -26,31 +19,140 @@ function SponsorEditor({ sponsors, onChange }) {
       {sponsors.map((sponsor, index) => (
         <div className="sponsor-editor-row" key={index}>
           <label>Sponsor name
-            <input className="booking-input" value={sponsor.name} onChange={event => updateSponsor(index, "name", event.target.value)} required />
+            <input
+              className="booking-input"
+              value={sponsor.name}
+              onChange={event => updateSponsor(index, "name", event.target.value)}
+              required
+              disabled={disabled}
+            />
           </label>
           <label>Contribution amount (₹)
-            <input className="booking-input" type="number" min="0" step="0.01" value={sponsor.contributionAmount} onChange={event => updateSponsor(index, "contributionAmount", event.target.value)} required />
+            <input
+              className="booking-input"
+              type="number"
+              min="0"
+              step="0.01"
+              value={sponsor.contributionAmount}
+              onChange={event => updateSponsor(index, "contributionAmount", event.target.value)}
+              required
+              disabled={disabled}
+            />
           </label>
-          <button type="button" className="table-action" onClick={() => onChange(sponsors.filter((_, itemIndex) => itemIndex !== index))}>
+          <button
+            type="button"
+            className="table-action"
+            onClick={() => onChange(sponsors.filter((_, itemIndex) => itemIndex !== index))}
+            disabled={disabled}
+          >
             Remove sponsor
           </button>
         </div>
       ))}
-      <button type="button" className="table-action" onClick={() => onChange([...sponsors, emptySponsor()])}>
+      <button
+        type="button"
+        className="table-action"
+        onClick={() => onChange([...sponsors, emptySponsor()])}
+        disabled={disabled}
+      >
         Add sponsor
       </button>
     </div>
   );
 }
 
+function TournamentSummaryCard({ event, onManageParticipants }) {
+  const formatDate = dateStr => {
+    if (!dateStr) return "";
+    const date = new Date(`${dateStr}T00:00:00`);
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  };
+
+  const formatCategories = categories => {
+    if (!categories || categories.length === 0) return "No categories defined";
+    return categories.map(c => `${c.name} (${c.genderDivision}, ${c.format})`).join(", ");
+  };
+
+  return (
+    <div className="tournament-summary-card">
+      <div className="tournament-summary-header">
+        <h2 className="tournament-summary-title">{event.title}</h2>
+        <button
+          type="button"
+          className="table-action manage-participants-btn"
+          onClick={onManageParticipants}
+        >
+          Manage participants
+        </button>
+      </div>
+      <div className="tournament-summary-grid">
+        <div className="summary-item">
+          <span className="summary-label">Dates</span>
+          <span className="summary-value">
+            {formatDate(event.startDate)} – {formatDate(event.endDate)}
+          </span>
+        </div>
+        <div className="summary-item">
+          <span className="summary-label">Max entries</span>
+          <span className="summary-value">{event.maxEntries}</span>
+        </div>
+        <div className="summary-item">
+          <span className="summary-label">Categories</span>
+          <span className="summary-value">{formatCategories(event.categories)}</span>
+        </div>
+        <div className="summary-item">
+          <span className="summary-label">Current participants</span>
+          <span className="summary-value">
+            {event.participantCount || 0} / {event.maxEntries}
+          </span>
+        </div>
+        {event.details && (
+          <div className="summary-item summary-item-wide">
+            <span className="summary-label">Description</span>
+            <span className="summary-value">{event.details}</span>
+          </div>
+        )}
+      </div>
+      {event.image && (
+        <div className="tournament-summary-banner">
+          <img src={event.image} alt={`${event.title} banner`} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminUpcomingEvents() {
-  const [form, setForm] = useState(emptyEvent);
+  const [tournaments, setTournaments] = useState([]);
+  const [selectedTournamentId, setSelectedTournamentId] = useState("");
+  const [selectedTournament, setSelectedTournament] = useState(null);
   const [sponsors, setSponsors] = useState([]);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loadingTournaments, setLoadingTournaments] = useState(true);
+  const [showManageParticipants, setShowManageParticipants] = useState(false);
+
+  useEffect(() => {
+    const fetchTournaments = async () => {
+      try {
+        setLoadingTournaments(true);
+        const result = await apiRequest("/api/events/manage");
+        if (result.success && result.events) {
+          setTournaments(result.events);
+        } else {
+          setError(result.message || "Could not load tournaments");
+        }
+      } catch (err) {
+        setError(err.message || "Could not load tournaments");
+      } finally {
+        setLoadingTournaments(false);
+      }
+    };
+    fetchTournaments();
+  }, []);
 
   useEffect(() => {
     if (!imageFile) {
@@ -62,21 +164,52 @@ export default function AdminUpcomingEvents() {
     return () => URL.revokeObjectURL(previewUrl);
   }, [imageFile]);
 
-  const addUpcomingEvent = async event => {
+  useEffect(() => {
+    if (selectedTournamentId) {
+      const tournament = tournaments.find(t => String(t._id) === selectedTournamentId);
+      if (tournament) {
+        setSelectedTournament(tournament);
+        setSponsors(tournament.sponsors || []);
+        setImagePreview(tournament.image || "");
+        setImageFile(null);
+      }
+    } else {
+      setSelectedTournament(null);
+      setSponsors([]);
+      setImagePreview("");
+      setImageFile(null);
+    }
+    setError("");
+    setSuccess("");
+  }, [selectedTournamentId, tournaments]);
+
+  const handleTournamentSelect = event => {
+    setSelectedTournamentId(event.target.value);
+  };
+
+  const updatePromotion = async event => {
     event.preventDefault();
+    if (!selectedTournament) {
+      setError("Please select a tournament first");
+      return;
+    }
     const formElement = event.currentTarget;
     setBusy(true);
     setError("");
     setSuccess("");
     try {
       const body = new FormData();
-      Object.entries(form).forEach(([key, value]) => body.append(key, String(value)));
       body.append("sponsors", JSON.stringify(sponsors));
       if (imageFile) body.append("image", imageFile);
-      const result = await apiRequest("/api/events", { method: "POST", body });
+      const result = await apiRequest(`/api/events/${selectedTournament._id}/promotion`, {
+        method: "PATCH",
+        body
+      });
       setSuccess(result.message);
-      setForm(emptyEvent());
-      setSponsors([]);
+      setSelectedTournament(prev => prev ? { ...prev, ...result.event } : null);
+      if (result.event?.image) {
+        setImagePreview(result.event.image);
+      }
       setImageFile(null);
       formElement.reset();
     } catch (requestError) {
@@ -86,69 +219,149 @@ export default function AdminUpcomingEvents() {
     }
   };
 
+  const removeBanner = async () => {
+    if (!selectedTournament) return;
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      const body = new FormData();
+      body.append("sponsors", JSON.stringify(sponsors));
+      body.append("removeImage", "true");
+      const result = await apiRequest(`/api/events/${selectedTournament._id}/promotion`, {
+        method: "PATCH",
+        body
+      });
+      setSuccess(result.message);
+      setSelectedTournament(prev => prev ? { ...prev, ...result.event } : null);
+      setImagePreview("");
+      setImageFile(null);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleManageParticipants = () => {
+    setShowManageParticipants(true);
+  };
+
+  const handleCloseManageParticipants = () => {
+    setShowManageParticipants(false);
+  };
+
+  if (loadingTournaments) {
+    return (
+      <main className="page-container admin-page">
+        <span className="eyebrow">VENUE CONTROL CENTRE</span>
+        <h1 className="page-title">TOURNAMENT PROMOTION</h1>
+        <div className="loading-state">Loading tournaments...</div>
+      </main>
+    );
+  }
+
   return (
     <main className="page-container admin-page">
       <span className="eyebrow">VENUE CONTROL CENTRE</span>
-      <h1 className="page-title">ADD UPCOMING TOURNAMENT</h1>
-      <p className="page-description">Add the tournament details, upload its banner, and enter sponsor contributions.</p>
+      <h1 className="page-title">TOURNAMENT PROMOTION</h1>
+      <p className="page-description">
+        Select an existing tournament to manage its banner and sponsor contributions.
+        Tournaments are created in the <strong>Events</strong> section first.
+      </p>
       {error && <p className="error-message">{error}</p>}
       {success && <p className="success-message">{success}</p>}
 
-      <form className="admin-form upcoming-event-promotion-form" onSubmit={addUpcomingEvent}>
-        <label>Tournament name
-          <input className="booking-input" value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} required />
+      <section className="tournament-selector-section">
+        <label className="tournament-selector-label">
+          Select Tournament
+          <select
+            className="booking-input tournament-select"
+            value={selectedTournamentId}
+            onChange={handleTournamentSelect}
+            disabled={tournaments.length === 0}
+          >
+            <option value="">— Choose a tournament —</option>
+            {tournaments.map(tournament => (
+              <option key={tournament._id} value={tournament._id}>
+                {tournament.title} ({tournament.startDate} – {tournament.endDate})
+              </option>
+            ))}
+          </select>
         </label>
-        <label>Maximum entries
-          <input className="booking-input" type="number" min="2" max="128" value={form.maxEntries} onChange={event => setForm({ ...form, maxEntries: Number(event.target.value) })} required />
-        </label>
-        <label>Start date
-          <input
-            className="booking-input"
-            type="date"
-            min={today()}
-            value={form.startDate}
-            onChange={event => setForm({
-              ...form,
-              startDate: event.target.value,
-              endDate: form.endDate < event.target.value ? event.target.value : form.endDate
-            })}
-            required
+        {tournaments.length === 0 && (
+          <p className="no-tournaments-hint">
+            No tournaments exist yet. <a href="/admin/events">Create one in Events →</a>
+          </p>
+        )}
+      </section>
+
+      {selectedTournament && (
+        <>
+          <TournamentSummaryCard
+            event={selectedTournament}
+            onManageParticipants={handleManageParticipants}
           />
-        </label>
-        <label>End date
-          <input className="booking-input" type="date" min={form.startDate} value={form.endDate} onChange={event => setForm({ ...form, endDate: event.target.value })} required />
-        </label>
-        <label className="admin-form-wide">Description
-          <textarea className="booking-input" rows="4" value={form.details} onChange={event => setForm({ ...form, details: event.target.value })} required />
-        </label>
 
-        <section className="admin-form-wide tournament-banner-upload">
-          <h2>Tournament banner</h2>
-          {imagePreview ? (
-            <img className="admin-event-banner" src={imagePreview} alt="Tournament banner preview" />
-          ) : (
-            <div className="admin-event-banner-placeholder">Banner preview</div>
-          )}
-          <label>Upload banner image (JPG, PNG, or WebP; up to 5 MB)
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={event => setImageFile(event.target.files?.[0] || null)}
-              required
-            />
-          </label>
-          {imageFile && <small>Selected image: {imageFile.name}</small>}
-        </section>
+          <form className="admin-form upcoming-event-promotion-form" onSubmit={updatePromotion}>
+            <section className="admin-form-wide tournament-banner-upload">
+              <h2>Tournament banner</h2>
+              {imagePreview ? (
+                <>
+                  <img className="admin-event-banner" src={imagePreview} alt="Tournament banner preview" />
+                  <button
+                    type="button"
+                    className="table-action remove-banner-btn"
+                    onClick={removeBanner}
+                    disabled={busy}
+                  >
+                    Remove banner
+                  </button>
+                </>
+              ) : (
+                <div className="admin-event-banner-placeholder">Banner preview</div>
+              )}
+              <label>Upload banner image (JPG, PNG, or WebP; up to 5 MB)
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={event => setImageFile(event.target.files?.[0] || null)}
+                  disabled={busy}
+                />
+              </label>
+              {imageFile && <small>Selected image: {imageFile.name}</small>}
+            </section>
 
-        <section className="admin-form-wide event-promotion-sponsors">
-          <h2>Sponsorship</h2>
-          <SponsorEditor sponsors={sponsors} onChange={setSponsors} />
-        </section>
+            <section className="admin-form-wide event-promotion-sponsors">
+              <h2>Sponsorship</h2>
+              <SponsorEditor sponsors={sponsors} onChange={setSponsors} disabled={busy} />
+            </section>
 
-        <button className="primary-button" disabled={busy}>
-          {busy ? "Saving..." : "Add upcoming tournament"}
-        </button>
-      </form>
+            <button className="primary-button" disabled={busy}>
+              {busy ? "Saving..." : "Save banner & sponsors"}
+            </button>
+          </form>
+        </>
+      )}
+
+      {showManageParticipants && (
+        <div className="manage-participants-overlay" onClick={handleCloseManageParticipants}>
+          <div className="manage-participants-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Manage participants for {selectedTournament?.title}</h3>
+              <button type="button" className="modal-close" onClick={handleCloseManageParticipants}>×</button>
+            </div>
+            <p className="modal-note">
+              Participant management is handled in the <strong>Events</strong> section.
+              <br />
+              <a href={`/admin/events/${selectedTournament?._id}/manage`} target="_blank" rel="noopener noreferrer">
+                Open participant management →
+              </a>
+            </p>
+            <button className="primary-button" onClick={handleCloseManageParticipants}>Close</button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
