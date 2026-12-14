@@ -13,7 +13,22 @@ const router = express.Router();
 
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password } = req.body || {};
+    const { name, email, password, inviteCode } = req.body || {};
+
+    // Require admin invite code
+    const requiredInviteCode = process.env.ADMIN_INVITE_CODE;
+    if (!requiredInviteCode) {
+      return res.status(503).json({
+        success: false,
+        message: "Admin registration is not configured. Contact system administrator."
+      });
+    }
+    if (!inviteCode || inviteCode !== requiredInviteCode) {
+      return res.status(403).json({
+        success: false,
+        message: "Invalid or missing admin invite code"
+      });
+    }
 
     if (
       typeof name !== "string" || !name.trim() ||

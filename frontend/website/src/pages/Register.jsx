@@ -1,19 +1,28 @@
 
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { apiRequest } from "../services/api";
 
 export default function Register() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isAdminMode = searchParams.get("admin") === "true";
 
   const [form, setForm] = useState({
     name: "",
     email: "",
-    password: ""
+    password: "",
+    adminInviteCode: ""
   });
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Reset form when switching between modes
+  useEffect(() => {
+    setForm({ name: "", email: "", password: "", adminInviteCode: "" });
+    setError("");
+  }, [isAdminMode]);
 
   const handleChange = (e) => {
     setForm({
@@ -28,16 +37,40 @@ export default function Register() {
     setLoading(true);
 
     try {
-      const data = await apiRequest("/api/auth/register", {
-        method: "POST",
-        body: JSON.stringify(form)
-      });
+      let data;
+      if (isAdminMode) {
+        // Admin registration - requires invite code
+        if (!form.adminInviteCode) {
+          throw new Error("Admin invite code is required");
+        }
+        data = await apiRequest("/api/admin/register", {
+          method: "POST",
+          body: JSON.stringify({
+            name: form.name,
+            email: form.email,
+            password: form.password,
+            inviteCode: form.adminInviteCode
+          })
+        });
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        navigate("/admin");
+      } else {
+        // Regular customer registration
+        data = await apiRequest("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify({
+            name: form.name,
+            email: form.email,
+            password: form.password
+          })
+        });
 
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
 
-      navigate("/courts");
-
+        navigate("/courts");
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -48,36 +81,47 @@ export default function Register() {
   return (
     <main className="auth-container">
       <form className="auth-card" onSubmit={handleSubmit}>
-        <span className="eyebrow">JOIN THE COMMUNITY</span>
+        <span className="eyebrow">
+          {isAdminMode ? "VENUE ADMINISTRATION" : "JOIN THE COMMUNITY"}
+        </span>
 
-        <h1>Create Account</h1>
+        <h1>{isAdminMode ? "Create admin account" : "Create Account"}</h1>
 
-        <p>Start your pickleball journey today.</p>
+        <p>
+          {isAdminMode
+            ? "Create an admin account to manage tournament events and community links."
+            : "Start your pickleball journey today."}
+        </p>
 
         {error && <div className="auth-error">{error}</div>}
 
-        <label>Full Name</label>
+        <label htmlFor="reg-name">Full Name</label>
         <input
+          id="reg-name"
           type="text"
           name="name"
           placeholder="Enter your name"
           value={form.name}
           onChange={handleChange}
           required
+          autoComplete="name"
         />
 
-        <label>Email Address</label>
+        <label htmlFor="reg-email">Email Address</label>
         <input
+          id="reg-email"
           type="email"
           name="email"
           placeholder="Enter your email"
           value={form.email}
           onChange={handleChange}
           required
+          autoComplete="email"
         />
 
-        <label>Password</label>
+        <label htmlFor="reg-password">Password</label>
         <input
+          id="reg-password"
           type="password"
           name="password"
           placeholder="Minimum 6 characters"
@@ -85,14 +129,47 @@ export default function Register() {
           onChange={handleChange}
           minLength={6}
           required
+          autoComplete="new-password"
         />
 
+        {isAdminMode && (
+          <>
+            <label htmlFor="reg-invite-code">Admin Invite Code</label>
+            <input
+              id="reg-invite-code"
+              type="password"
+              name="adminInviteCode"
+              placeholder="Enter admin invite code"
+              value={form.adminInviteCode}
+              onChange={handleChange}
+              required
+              autoComplete="off"
+            />
+          </>
+        )}
+
         <button className="auth-button" disabled={loading}>
-          {loading ? "Creating Account..." : "Create Account"}
+          {loading
+            ? "Creating Account..."
+            : isAdminMode
+            ? "Create admin account"
+            : "Create Account"}
         </button>
 
         <div className="auth-footer">
-          Already have an account? <Link to="/login">Login</Link>
+          {isAdminMode ? (
+            <>
+              <Link to="/admin/login">Already have an admin account? Admin Login</Link>
+            </>
+          ) : (
+            <>
+              Already have an account? <Link to="/login">Login</Link>
+              <br />
+              <Link to="/register?admin=true" className="admin-link">
+                Staff / Admin Registration
+              </Link>
+            </>
+          )}
         </div>
       </form>
     </main>

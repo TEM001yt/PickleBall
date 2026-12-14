@@ -7,10 +7,15 @@ export default function AdminRegister() {
   const [form, setForm] = useState({
     name: "",
     email: "",
-    password: ""
+    password: "",
+    inviteCode: ""
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const handleChange = (event) => {
+    setForm({ ...form, [event.target.name]: event.target.value });
+  };
 
   const handleSubmit = async event => {
     event.preventDefault();
@@ -44,9 +49,10 @@ export default function AdminRegister() {
         <label htmlFor="admin-name">Name</label>
         <input
           id="admin-name"
+          name="name"
           type="text"
           value={form.name}
-          onChange={event => setForm({ ...form, name: event.target.value })}
+          onChange={handleChange}
           autoComplete="name"
           required
         />
@@ -54,9 +60,10 @@ export default function AdminRegister() {
         <label htmlFor="admin-register-email">Email Address</label>
         <input
           id="admin-register-email"
+          name="email"
           type="email"
           value={form.email}
-          onChange={event => setForm({ ...form, email: event.target.value })}
+          onChange={handleChange}
           autoComplete="email"
           required
         />
@@ -64,11 +71,24 @@ export default function AdminRegister() {
         <label htmlFor="admin-register-password">Password</label>
         <input
           id="admin-register-password"
+          name="password"
           type="password"
           minLength={6}
           value={form.password}
-          onChange={event => setForm({ ...form, password: event.target.value })}
+          onChange={handleChange}
           autoComplete="new-password"
+          required
+        />
+
+        <label htmlFor="admin-invite-code">Admin Invite Code</label>
+        <input
+          id="admin-invite-code"
+          name="inviteCode"
+          type="password"
+          value={form.inviteCode}
+          onChange={handleChange}
+          autoComplete="off"
+          placeholder="Enter admin invite code"
           required
         />
 

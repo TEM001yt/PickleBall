@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 
@@ -22,21 +22,21 @@ import Community from "./pages/Community.jsx";
 import "./styles/App.css";
 
 function RequireAdmin({ children }) {
-  const location = useLocation();
   const user = JSON.parse(localStorage.getItem("user") || "null");
   const token = localStorage.getItem("token");
 
   if (!token || user?.role !== "admin") {
-    return <Navigate to="/admin/login" replace state={{ from: location }} />;
+    return <Navigate to="/admin/login" replace />;
   }
 
   return children;
 }
 
-function PlayerWebsiteRoute({ children }) {
+function PlayerOnlyRoute({ children }) {
   const user = JSON.parse(localStorage.getItem("user") || "null");
   const token = localStorage.getItem("token");
 
+  // Redirect admins away from player-only routes
   if (token && user?.role === "admin") {
     return <Navigate to="/admin" replace />;
   }
@@ -50,25 +50,28 @@ export default function App() {
       <Navbar />
 
       <Routes>
-        <Route path="/" element={<PlayerWebsiteRoute><Home /></PlayerWebsiteRoute>} />
-        <Route path="/courts" element={<PlayerWebsiteRoute><Courts /></PlayerWebsiteRoute>} />
-        <Route path="/login" element={<PlayerWebsiteRoute><Login /></PlayerWebsiteRoute>} />
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin/register" element={<AdminRegister />} />
-        <Route path="/register" element={<PlayerWebsiteRoute><Register /></PlayerWebsiteRoute>} />
-        <Route path="/profile" element={<PlayerWebsiteRoute><Profile /></PlayerWebsiteRoute>} />
-        <Route path="/my-bookings" element={<PlayerWebsiteRoute><MyBookings /></PlayerWebsiteRoute>} />
-        <Route path="/admin" element={<RequireAdmin><AdminDashboard /></RequireAdmin>} />
+        {/* Public pages - admins can view these (no wrapper needed) */}
+        <Route path="/" element={<Home />} />
+        <Route path="/courts" element={<Courts />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/events" element={<Events />} />
+        <Route path="/community" element={<Community />} />
 
+        {/* Player-only routes - redirect admins to /admin */}
+        <Route path="/profile" element={<PlayerOnlyRoute><Profile /></PlayerOnlyRoute>} />
+        <Route path="/my-bookings" element={<PlayerOnlyRoute><MyBookings /></PlayerOnlyRoute>} />
         <Route
           path="/book/:courtId"
-          element={<PlayerWebsiteRoute><BookCourt /></PlayerWebsiteRoute>}
+          element={<PlayerOnlyRoute><BookCourt /></PlayerOnlyRoute>}
         />
 
-        <Route path="/events" element={<PlayerWebsiteRoute><Events /></PlayerWebsiteRoute>} />
+        {/* Admin routes */}
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin/register" element={<AdminRegister />} />
+        <Route path="/admin" element={<RequireAdmin><AdminDashboard /></RequireAdmin>} />
         <Route path="/admin/events" element={<RequireAdmin><AdminEvents /></RequireAdmin>} />
         <Route path="/admin/upcoming-events" element={<RequireAdmin><AdminUpcomingEvents /></RequireAdmin>} />
-        <Route path="/community" element={<PlayerWebsiteRoute><Community /></PlayerWebsiteRoute>} />
         <Route path="/admin/community" element={<RequireAdmin><AdminCommunity /></RequireAdmin>} />
       </Routes>
     </BrowserRouter>
