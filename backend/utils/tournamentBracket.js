@@ -10,6 +10,8 @@ const reconcileMatch = match => {
   else if (!player1 || !player2) winner = null;
   match.winner = winner;
   match.status = winner ? "completed" : "pending";
+  // Clear stale score when match has no winner (unplayed) or players changed
+  if (!winner) match.score = "";
 };
 
 const buildBracketMatches = (event, entriesByDivision) => {

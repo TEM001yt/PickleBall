@@ -6,51 +6,84 @@
 
 .division-bracket > h4 {
   margin: 0 0 18px;
-  color: #303326;
-  font-size: 17px;
-  font-weight: 800;
+  color: #1a1a1a;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.champion-badge {
+  display: inline-block;
+  margin-left: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
 }
 
 .tournament-bracket-rounds {
-  --bracket-link-width: 38px;
+  --bracket-link-width: 36px;
   display: flex;
   align-items: flex-start;
   gap: var(--bracket-link-width);
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 8px 6px 24px;
+  position: relative;
+}
+
+/* Container for SVG connectors overlay */
+.bracket-connectors-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
 }
 
 .tournament-bracket-rounds .tournament-round {
   display: grid;
-  flex: 0 0 230px;
+  flex: 0 0 260px;
   align-content: start;
   gap: 14px;
 }
 
+/* Final round: center vertically between the two semi-final matches */
+.tournament-bracket-rounds .tournament-round:last-child {
+  align-content: center;
+}
+
 .tournament-bracket-rounds .tournament-round > h4 {
   margin: 0;
-  padding: 10px 8px;
-  border-bottom: 1px solid #e5e7df;
-  color: #73766b;
+  padding: 12px 8px;
+  border-bottom: 1px solid #e7e5e4;
+  color: #78716c;
   text-align: center;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .08em;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
   text-transform: uppercase;
 }
 
 .tournament-round-grid {
+  --bracket-row: 54px;
+  --bracket-gap: 16px;
+  --bracket-pitch: calc(var(--bracket-row) + var(--bracket-gap));
   display: grid;
-  grid-template-rows: repeat(var(--bracket-size), 30px);
-  grid-auto-columns: 230px;
-  row-gap: 16px;
+  grid-template-rows: repeat(var(--bracket-size), var(--bracket-row));
+  grid-auto-columns: 260px;
+  row-gap: var(--bracket-gap);
   position: relative;
   padding: 8px 0;
 }
 
+/* Match card — EVERY match gets the same crisp rounded container */
 .bracket-match {
   display: flex;
-  align-items: stretch;
+  flex-direction: column;
   position: relative;
   min-width: 0;
   padding: 0;
@@ -59,14 +92,83 @@
   overflow: visible;
 }
 
+/* Inner content grid: header + two competitor rows */
 .bracket-match-content {
+  --match-header-height: 20px;
+  --match-row-height: 36px;
+  --match-row-gap: 6px;
+  /* Default center (between the two rows) — overridden per match via
+     --winner-mid when a winner exists, so out-stubs align to the winning row. */
+  --bracket-mid: calc(var(--match-header-height) + var(--match-row-gap) + var(--match-row-height) + var(--match-row-gap) / 2);
+  /* Winning row centers (top/bottom) — used to override --bracket-mid
+     when this match has a winner. Computed in JSX and passed as inline style. */
+  --top-row-mid: calc(var(--match-header-height) + var(--match-row-gap) + var(--match-row-height) / 2);
+  --bottom-row-mid: calc(var(--match-header-height) + var(--match-row-gap) + var(--match-row-height) + var(--match-row-gap) + var(--match-row-height) / 2);
   display: grid;
-  grid-template-rows: repeat(2, 32px);
+  grid-template-rows: var(--match-header-height) repeat(2, var(--match-row-height));
   align-self: center;
   position: relative;
   z-index: 1;
-  gap: 4px;
+  gap: var(--match-row-gap);
   width: 100%;
+  /* Consistent card wrapper for ALL matches (doubles & singles) */
+  border-radius: 10px;
+  border: 1px solid #e7e5e4;
+  background: #fafafa;
+  box-shadow: 0 1px 2px rgba(0,0,0,.03);
+}
+
+.bracket-match-content.has-winner {
+  border-color: #86efac;
+  box-shadow: 0 1px 3px rgba(22,101,52,.08);
+}
+
+/* Remove old singles special casing - all matches get card treatment now */
+/* .bracket-match-content.is-singles rules removed */
+
+.match-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
+  padding: 0 8px;
+}
+
+.match-header {
+  color: #9ca3af;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.match-actions {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.match-action {
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: #9ca3af;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background .15s ease, color .15s ease;
+}
+
+.match-action:hover:not(:disabled) {
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.match-action:disabled {
+  opacity: .4;
+  cursor: not-allowed;
 }
 
 .match-competitor {
@@ -75,136 +177,121 @@
   justify-content: space-between;
   gap: 10px;
   min-width: 0;
-  height: 32px;
-  padding: 6px 10px;
-  border: 1px solid #e3e5de;
-  border-radius: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
   background: transparent;
-  color: #282a23;
+  color: #1a1a1a;
   text-align: left;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+  transition: background .15s ease, color .15s ease;
 }
 
-.match-competitor span {
+.match-competitor-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Each row shows only its own side's points, right-aligned before the
+   W/L badge. The winner's points are highlighted; the loser's stay muted. */
+.match-score {
+  flex: 0 0 auto;
+  color: #9ca3af;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.match-competitor.winner-selected .match-score {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #166534;
+  color: #dcfce7;
+  font-size: 11px;
+  font-weight: 800;
+}
+
 .match-competitor strong {
   flex: 0 0 auto;
-  color: #8b8e82;
+  color: #9ca3af;
   font-size: 10px;
   letter-spacing: .04em;
 }
 
 .match-competitor.winner-selectable {
   cursor: pointer;
-  transition: border-color .15s ease, color .15s ease;
 }
 
 .match-competitor.winner-selectable:hover {
-  border-color: #718510;
-  color: #526a08;
+  background: #f0fdf4;
+  color: #166534;
 }
 
 .match-competitor.winner-selectable:focus-visible {
-  outline: 2px solid #718510;
-  outline-offset: 3px;
+  outline: 2px solid #65a30d;
+  outline-offset: 2px;
 }
 
 .match-competitor.winner-selected {
-  border-color: #718510;
-  box-shadow: inset 3px 0 #718510;
-  font-weight: 800;
+  background: #f0fdf4;
+  color: #166534;
+  font-weight: 700;
+  box-shadow: inset 3px 0 #65a30d;
 }
 
 .match-competitor.winner-selected strong {
-  color: #526a08;
+  color: #166534;
 }
 
 .match-competitor.winner-lost {
-  color: #777a70;
-}
-
-.match-competitor:disabled {
-  opacity: 1;
-  cursor: not-allowed;
+  color: #a3a3a3;
+  background: transparent;
 }
 
 .match-competitor.empty {
-  border-color: transparent;
-  color: #777;
+  color: #d1d5db;
   cursor: default;
-}
-
-.match-reset {
-  position: absolute;
-  top: -15px;
-  right: 0;
-  z-index: 2;
-  padding: 1px 5px;
-  border: 0;
   background: transparent;
-  color: #6b6e63;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-  opacity: 0;
 }
 
-.bracket-match:hover .match-reset,
-.bracket-match:focus-within .match-reset {
-  opacity: 1;
-}
-
-.match-reset:hover {
-  color: #526a08;
-  text-decoration: underline;
-}
-
-.match-reset:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
-.bracket-connector-out {
-  position: absolute;
-  top: 50%;
-  left: 100%;
-  width: var(--bracket-link-width);
-  border-top: 1px solid #c9c9c1;
-}
-
-.bracket-connector-in {
-  position: absolute;
-  top: 22.5%;
-  bottom: 22.5%;
-  left: calc(-1 * var(--bracket-link-width));
-  border-left: 1px solid #c9c9c1;
-}
-
-.bracket-connector-in::after {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: var(--bracket-link-width);
-  border-top: 1px solid #c9c9c1;
-  content: "";
-}
+/* OLD CSS CONNECTORS REMOVED - now using SVG overlay in BracketConnectors.jsx */
 
 @media (max-width: 560px) {
   .tournament-bracket-rounds {
-    --bracket-link-width: 28px;
+    --bracket-link-width: 26px;
   }
 
   .tournament-bracket-rounds .tournament-round {
-    flex-basis: 200px;
+    flex-basis: 220px;
   }
 
   .tournament-round-grid {
-    grid-auto-columns: 200px;
+    grid-auto-columns: 220px;
+  }
+
+  .bracket-match-content {
+    --match-header-height: 18px;
+    --match-row-height: 32px;
+    --match-row-gap: 4px;
+  }
+
+  .match-competitor {
+    height: 32px;
+    font-size: 12px;
+    padding: 0 10px;
+  }
+
+  .match-header {
+    font-size: 8px;
+  }
+
+  .match-action {
+    font-size: 9px;
+    padding: 1px 4px;
   }
 }

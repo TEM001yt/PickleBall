@@ -2,7 +2,7 @@
 import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
-import { getStoredAccountType } from "./utils/auth";
+import { getStoredAccountType, useAuthChange } from "./utils/auth";
 
 import Home from "./pages/Home.jsx";
 import Courts from "./pages/Courts.jsx";
@@ -23,6 +23,8 @@ import Community from "./pages/Community.jsx";
 import "./styles/App.css";
 
 function RequireAdmin({ children }) {
+  // Re-evaluate the guard if the session changes in another tab.
+  useAuthChange();
   const token = localStorage.getItem("token");
 
   if (!token || getStoredAccountType() !== "admin") {
@@ -33,6 +35,8 @@ function RequireAdmin({ children }) {
 }
 
 function PlayerOnlyRoute({ children }) {
+  // Re-evaluate the guard if the session changes in another tab.
+  useAuthChange();
   const token = localStorage.getItem("token");
 
   // Only admin sessions are bounced to the dashboard. Signed-in players

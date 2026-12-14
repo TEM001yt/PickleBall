@@ -127,7 +127,8 @@ const getEventDetails = async (event, includeEntries) => {
       status: match.status,
       player1: serializeEntry(match.player1),
       player2: serializeEntry(match.player2),
-      winner: serializeEntry(match.winner)
+      winner: serializeEntry(match.winner),
+      score: match.score || ""
     }))
   };
   delete result.eventDate;
@@ -641,10 +642,23 @@ router.post("/:id/bracket", protect, adminOnly, async (req, res) => {
 
 router.patch("/matches/:matchId/winner", protect, adminOnly, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.matchId)) return res.status(400).json({ success: false, message: "Invalid match ID" });
-  const { winnerId } = req.body || {};
+  const { winnerId, score } = req.body || {};
   if (winnerId !== null && winnerId !== "" && !mongoose.isValidObjectId(winnerId)) {
     return res.status(400).json({ success: false, message: "Invalid advancing participant" });
   }
+  // Optional short score (e.g. "11-8, 11-6") shown next to the winner.
+  const normalizedScore = typeof score === "string" ? score.trim().slice(0, 40) : "";
+
+  // Parse score into games: [[top1, bottom1], [top2, bottom2], ...]
+  const parseScore = scoreStr => {
+    if (!scoreStr) return [];
+    return String(scoreStr)
+      .split(",")
+      .map(game => game.split("-").map(part => part.trim()))
+      .filter(parts => parts.length === 2 && parts.every(part => part !== "" && !isNaN(Number(part))));
+  };
+  const games = parseScore(normalizedScore);
+  const hasBothSidesScored = games.length > 0 && games.every(g => g[0] !== "" && g[1] !== "");
 
   let session;
   try {
@@ -654,11 +668,33 @@ router.patch("/matches/:matchId/winner", protect, adminOnly, async (req, res) =>
       const match = await TournamentMatch.findById(req.params.matchId).session(session);
       if (!match) throw new MatchNotFound();
       eventId = match.event;
-      const selectedWinner = winnerId ? String(winnerId) : null;
-      if (selectedWinner && selectedWinner !== entryId(match.player1) && selectedWinner !== entryId(match.player2)) {
+      const p1 = entryId(match.player1);
+      const p2 = entryId(match.player2);
+
+      // Determine winner: if both sides scored, auto-pick higher scorer;
+      // otherwise accept clicked winner (or null to clear).
+      let selectedWinner = winnerId ? String(winnerId) : null;
+      if (hasBothSidesScored) {
+        // Count games won, tie-break total points
+        let topWins = 0, bottomWins = 0, topTotal = 0, bottomTotal = 0;
+        for (const [top, bottom] of games) {
+          const t = Number(top), b = Number(bottom);
+          topTotal += t; bottomTotal += b;
+          if (t > b) topWins++; else if (b > t) bottomWins++;
+        }
+        const derivedWinner = topWins > bottomWins || (topWins === bottomWins && topTotal >= bottomTotal) ? p1 : p2;
+        // If user clicked a winner but it's the lower scorer, override with derived winner
+        if (selectedWinner && selectedWinner !== derivedWinner) {
+          selectedWinner = derivedWinner;
+        } else if (!selectedWinner) {
+          selectedWinner = derivedWinner;
+        }
+      }
+      if (selectedWinner && selectedWinner !== p1 && selectedWinner !== p2) {
         throw new InvalidMatchWinner();
       }
       match.winner = selectedWinner;
+      match.score = selectedWinner ? normalizedScore : "";
       await match.save({ session });
       const matches = await TournamentMatch.find({ event: match.event, division: match.division })
         .sort({ roundNumber: 1, matchNumber: 1 })

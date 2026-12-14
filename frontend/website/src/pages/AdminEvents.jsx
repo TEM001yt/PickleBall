@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "../services/api";
+import BracketConnectors from "../components/BracketConnectors";
 import "../styles/TournamentBracket.css";
 
 const today = () => {
@@ -28,12 +29,24 @@ const matchEntryName = (entry, match) => entry
   ? entryName(entry)
   : match.isBye ? "Bye" : match.roundNumber === 1 ? "" : "Waiting for winner";
 
+// Scores are stored as one string ("11-6", or "11-8, 11-6" for multi-game).
+// Display splits them per side: the top team gets the first number of each
+// game on its own row, the bottom team gets the second.
+const splitMatchScore = score => {
+  const games = String(score || "")
+    .split(",")
+    .map(game => game.split("-").map(part => part.trim()))
+    .filter(parts => parts.length === 2 && parts.every(part => part !== ""));
+  return games.length ? games : null;
+};
+const sideScore = (games, isTop) => games ? games.map(game => game[isTop ? 0 : 1]).join(", ") : "";
+
 const roundLabel = (round, total) => {
   if (round === total) return "Final";
   if (round === total - 1) return "Semi-finals";
   if (round === total - 2) return "Quarter-finals";
   return `Round of ${2 ** (total - round + 1)}`;
-};
+}
 
 function CategoryEditor({ categories, onChange }) {
   const updateCategory = (index, field, value) => {
@@ -101,6 +114,7 @@ export default function AdminEvents() {
   const [form, setForm] = useState(emptyEvent);
   const [managedCategories, setManagedCategories] = useState([]);
   const [entryForm, setEntryForm] = useState(emptyEntry);
+  const playerNameInputRef = useRef(null);
   const [editingEntryId, setEditingEntryId] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -181,7 +195,10 @@ export default function AdminEvents() {
         })
       });
       setSuccess(data.message);
-      setEntryForm({ ...emptyEntry, categoryKey: eventDetails.categories[0]?.key || "" });
+      // Clear names only — keep the selected category so the admin can add
+      // the next participant to the same category without re-selecting it.
+      setEntryForm(current => ({ ...emptyEntry, categoryKey: current.categoryKey }));
+      playerNameInputRef.current?.focus();
       setEditingEntryId("");
       await Promise.all([loadEventDetails(eventDetails._id), loadEvents()]);
     } catch (requestError) {
@@ -273,13 +290,50 @@ export default function AdminEvents() {
 
   const setWinner = async (match, winnerId) => {
     if (!eventDetails) return;
+    // Score is optional and entered per side so each number lands on its
+    // own row: first the top team's points, then the bottom team's.
+    // Cancel on either prompt aborts; leaving both blank clears the score.
+    let score = "";
+    if (winnerId) {
+      const topName = matchEntryName(match.player1, match);
+      const bottomName = matchEntryName(match.player2, match);
+      const currentGames = splitMatchScore(match.score) || [];
+      const multipleGames = currentGames.length > 1;
+      const topEntered = window.prompt(
+        `Points for ${topName} (e.g. 11${multipleGames ? ", 11" : ""}) — leave blank if none:`,
+        currentGames.map(game => game[0]).join(", ")
+      );
+      if (topEntered === null) return;
+      const bottomEntered = window.prompt(
+        `Points for ${bottomName} (e.g. 6${multipleGames ? ", 6" : ""}) — leave blank if none:`,
+        currentGames.map(game => game[1]).join(", ")
+      );
+      if (bottomEntered === null) return;
+      const topScores = topEntered.split(",").map(part => part.trim()).filter(Boolean);
+      const bottomScores = bottomEntered.split(",").map(part => part.trim()).filter(Boolean);
+      score = topScores.map((topScore, index) => `${topScore}-${bottomScores[index] || ""}`).join(", ");
+      // Auto-validate: if both sides scored comparably, override winner with higher scorer
+      const games = score.split(",").map(game => game.split("-").map(part => part.trim())).filter(parts => parts.length === 2 && parts.every(part => part !== "" && !isNaN(Number(part))));
+      if (games.length > 0 && games.every(g => g[0] !== "" && g[1] !== "")) {
+        let topWins = 0, bottomWins = 0, topTotal = 0, bottomTotal = 0;
+        for (const [top, bottom] of games) {
+          const t = Number(top), b = Number(bottom);
+          topTotal += t; bottomTotal += b;
+          if (t > b) topWins++; else if (b > t) bottomWins++;
+        }
+        const derivedWinner = topWins > bottomWins || (topWins === bottomWins && topTotal >= bottomTotal) ? match.player1?._id : match.player2?._id;
+        if (derivedWinner && derivedWinner !== winnerId) {
+          winnerId = derivedWinner;
+        }
+      }
+    }
     setBusy(true);
     setError("");
     setSuccess("");
     try {
       const data = await apiRequest(`/api/events/matches/${match._id}/winner`, {
         method: "PATCH",
-        body: JSON.stringify({ winnerId })
+        body: JSON.stringify({ winnerId, score })
       });
       setEventDetails(data.event);
       setSuccess(data.message);
@@ -312,9 +366,11 @@ export default function AdminEvents() {
   const brackets = categories.map(category => {
     const categoryMatches = matches.filter(match => match.division === category.key);
     const totalRounds = Math.max(0, ...categoryMatches.map(match => match.roundNumber));
+    const championMatch = categoryMatches.find(match => match.roundNumber === totalRounds && match.winner);
     return {
       division: category.key,
       label: category.name,
+      champion: championMatch ? entryName(championMatch.winner) : "",
       totalRounds,
       bracketSize: 2 ** totalRounds,
       rounds: Array.from({ length: totalRounds }, (_, index) =>
@@ -342,7 +398,7 @@ export default function AdminEvents() {
     <main className="page-container admin-page">
       <span className="eyebrow">VENUE CONTROL CENTRE</span>
       <h1 className="page-title">MANAGE TOURNAMENTS</h1>
-      <p className="page-description">Create date-range tournaments that reserve all active courts, add participants, and advance winners without displaying scores.</p>
+      <p className="page-description">Create date-range tournaments that reserve all active courts, add participants, advance winners, and record scores.</p>
       {error && <p className="error-message">{error}</p>}
       {success && <p className="success-message">{success}</p>}
 
@@ -399,12 +455,12 @@ export default function AdminEvents() {
 
           {eventDetails.canManageEntries && (canAddParticipant || editingEntryId) && (
             <form className="admin-form participant-form" onSubmit={addParticipant}>
-              <label>Category
+              <label className="admin-form-wide">Category
                 <select className="booking-input" value={entryForm.categoryKey} onChange={event => setEntryForm({ ...entryForm, categoryKey: event.target.value, partnerName: "" })} required>
                   {categories.map(category => <option key={category.key} value={category.key}>{categoryLabel(category)}</option>)}
                 </select>
               </label>
-              <label>{categoryFormat(selectedEntryCategory || {}) === "duo" ? "Doubles player 1 name" : "Singles player name"}<input className="booking-input" value={entryForm.playerName} onChange={event => setEntryForm({ ...entryForm, playerName: event.target.value })} required /></label>
+              <label className={categoryFormat(selectedEntryCategory || {}) === "duo" ? "" : "admin-form-wide"}>{categoryFormat(selectedEntryCategory || {}) === "duo" ? "Doubles player 1 name" : "Singles player name"}<input className="booking-input" ref={playerNameInputRef} value={entryForm.playerName} onChange={event => setEntryForm({ ...entryForm, playerName: event.target.value })} required /></label>
               {categoryFormat(selectedEntryCategory || {}) === "duo" && (
                 <label>Doubles player 2 name<input className="booking-input" value={entryForm.partnerName} onChange={event => setEntryForm({ ...entryForm, partnerName: event.target.value })} required /></label>
               )}
@@ -460,76 +516,143 @@ export default function AdminEvents() {
 
           {brackets.length > 0 && (
             <>
-              {brackets.map(bracket => (
-                <section className="division-bracket" key={bracket.division}>
-                  <h4>{bracket.label}</h4>
-                  <div className="tournament-rounds tournament-bracket-rounds">
-                    {bracket.rounds.map((roundMatches, roundIndex) => (
-                      <section className="tournament-round" key={roundIndex}>
-                        <h4>{roundLabel(roundIndex + 1, bracket.totalRounds)}</h4>
-                        <div className="tournament-round-grid" style={{ "--bracket-size": bracket.bracketSize }}>
-                          {roundMatches.map(match => {
-                            const winnerId = match.winner?._id;
-                            const hasBothPlayers = Boolean(match.player1 && match.player2);
-                            const matchRow = entry => {
-                              const isWinner = Boolean(entry && winnerId === entry._id);
-                              const isLoser = Boolean(entry && winnerId && !isWinner);
-                              const canSelectWinner = hasBothPlayers && !match.isBye;
-                              const name = matchEntryName(entry, match);
-                              if (!name) return null;
-                              return entry ? (
-                                <button
-                                  type="button"
-                                  className={`match-competitor${canSelectWinner ? " winner-selectable" : ""}${isWinner ? " winner-selected" : ""}${isLoser ? " winner-lost" : ""}`}
-                                  disabled={busy || !canSelectWinner}
-                                  aria-pressed={isWinner}
-                                  aria-label={`Match ${match.matchNumber}: select ${entryName(entry)} as winner`}
-                                  onClick={() => setWinner(match, entry._id)}
+              {brackets.map(bracket => {
+                const bracketDiv = bracket.division;
+                const totalRounds = bracket.totalRounds;
+                const semiFinalRoundIndex = totalRounds - 2;
+                const semiFinalTopMatch = bracket.rounds[semiFinalRoundIndex]?.[0];
+                const semiFinalBottomMatch = bracket.rounds[semiFinalRoundIndex]?.[1];
+                const finalMatch = bracket.rounds[totalRounds - 1]?.[0];
+                const category = categories.find(c => c.key === bracketDiv);
+                const isDoubles = category && categoryFormat(category) === "duo";
+
+                // Winner info for connectors
+                const winnerTopTop = semiFinalTopMatch?.winner ? (semiFinalTopMatch.winner._id === semiFinalTopMatch.player1?._id ? "top" : "bottom") : null;
+                const winnerTopBottom = semiFinalBottomMatch?.winner ? (semiFinalBottomMatch.winner._id === semiFinalBottomMatch.player1?._id ? "top" : "bottom") : null;
+
+                // Create refs for this bracket's connectors (use plain object + callback refs, not useRef in render loop)
+                const refs = { semiFinalTop: null, semiFinalBottom: null, final: null };
+                const setRef = (el, name) => { refs[name] = el; };
+
+                return (
+                  <section className="division-bracket" key={bracketDiv}>
+                    <h4>{bracket.label}{bracket.champion && (
+                      <span className="champion-badge">🏆 Champion: {bracket.champion}</span>
+                    )}</h4>
+                    <div className="tournament-rounds tournament-bracket-rounds">
+                      {/* SVG Connector Overlay */}
+                      <BracketConnectors
+                        semiFinalTopRef={refs.semiFinalTop}
+                        semiFinalBottomRef={refs.semiFinalBottom}
+                        finalRef={refs.final}
+                        isDoubles={isDoubles}
+                        winnerTopTop={winnerTopTop}
+                        winnerTopBottom={winnerTopBottom}
+                      />
+                      {bracket.rounds.map((roundMatches, roundIndex) => (
+                        <section className="tournament-round" key={roundIndex}>
+                          <h4>{roundLabel(roundIndex + 1, totalRounds)}</h4>
+                          <div className="tournament-round-grid" style={{ "--bracket-size": bracket.bracketSize }}>
+                            {roundMatches.map(match => {
+                              const winnerId = match.winner?._id;
+                              const hasBothPlayers = Boolean(match.player1 && match.player2);
+                              const isFinalRound = roundIndex + 1 === totalRounds;
+                              const matchLabel = isFinalRound ? "Final" : `Match ${match.matchNumber}`;
+                              const scoreGames = splitMatchScore(match.score);
+                              const matchRow = (entry, isTop) => {
+                                const isWinner = Boolean(entry && winnerId === entry._id);
+                                const isLoser = Boolean(entry && winnerId && !isWinner);
+                                const canSelectWinner = hasBothPlayers && !match.isBye;
+                                const name = matchEntryName(entry, match);
+                                const points = entry ? sideScore(scoreGames, isTop) : "";
+                                if (!name) return null;
+                                return entry ? (
+                                  <button
+                                    type="button"
+                                    className={`match-competitor${canSelectWinner ? " winner-selectable" : ""}${isWinner ? " winner-selected" : ""}${isLoser ? " winner-lost" : ""}`}
+                                    disabled={busy || !canSelectWinner}
+                                    aria-pressed={isWinner}
+                                    aria-label={`${matchLabel}: select ${entryName(entry)} as winner`}
+                                    onClick={() => setWinner(match, entry._id)}
+                                  >
+                                    <span className="match-competitor-name">{name}</span>
+                                    {points ? <span className="match-score">{points}</span> : null}
+                                    <strong>{isWinner ? isFinalRound ? "CHAMP" : "W" : isLoser ? "L" : ""}</strong>
+                                  </button>
+                                ) : (
+                                  <div className="match-competitor empty" aria-label={name}>
+                                    <span className="match-competitor-name">{name}</span>
+                                  </div>
+                                );
+                              };
+                              const rowStart = (match.matchNumber - 1) * (2 ** (roundIndex + 1)) + 1;
+                              const rowSpan = 2 ** (roundIndex + 1);
+                              const hasWinner = Boolean(match.winner);
+                              const winnerFromTop = hasWinner && match.player1 && match.winner._id === match.player1._id;
+                              const winnerFromBottom = hasWinner && match.player2 && match.winner._id === match.player2._id;
+                              const isBye = match.isBye;
+
+                              // Assign refs for SVG connectors (semi-finals and final)
+                              const isSemiFinalTop = roundIndex === semiFinalRoundIndex && match.matchNumber === 1;
+                              const isSemiFinalBottom = roundIndex === semiFinalRoundIndex && match.matchNumber === 2;
+                              const isFinal = isFinalRound;
+
+                              return (
+                                <article
+                                  ref={(el) => {
+                                    if (isSemiFinalTop) setRef(el, "semiFinalTop");
+                                    else if (isSemiFinalBottom) setRef(el, "semiFinalBottom");
+                                    else if (isFinal) setRef(el, "final");
+                                  }}
+                                  className="tournament-match bracket-match"
+                                  key={match._id}
+                                  aria-label={matchLabel}
+                                  style={{ gridRow: `${rowStart} / span ${rowSpan}` }}
                                 >
-                                  <span>{name}</span>
-                                  <strong>{isWinner ? roundIndex + 1 === bracket.totalRounds ? "CHAMP" : "W" : isLoser ? "L" : ""}</strong>
-                                </button>
-                              ) : (
-                                <div className="match-competitor empty" aria-label={name}>
-                                  <span>{name}</span>
-                                </div>
+                                  <div
+                                    className={`bracket-match-content${hasWinner ? " has-winner" : ""}${winnerFromTop ? " winner-top" : ""}${winnerFromBottom ? " winner-bottom" : ""}${isBye ? " is-bye" : ""}`}
+                                    style={{
+                                      "--bracket-span": rowSpan,
+                                    }}
+                                  >
+                                    <div className="match-header-row">
+                                      <span className="match-header">{matchLabel}</span>
+                                      {match.winner && match.player1 && match.player2 && !match.isBye && (
+                                        <span className="match-actions">
+                                          <button
+                                            type="button"
+                                            className="match-action"
+                                            disabled={busy}
+                                            aria-label={`${match.score ? "Edit" : "Add"} score for ${matchLabel.toLowerCase()}`}
+                                            onClick={() => setWinner(match, match.winner._id)}
+                                          >
+                                            {match.score ? "Edit score" : "Add score"}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className="match-action"
+                                            disabled={busy}
+                                            aria-label={`Reset winner for ${matchLabel.toLowerCase()}`}
+                                            onClick={() => setWinner(match, null)}
+                                          >
+                                            Reset
+                                          </button>
+                                        </span>
+                                      )}
+                                    </div>
+                                    {matchRow(match.player1, true)}
+                                    {matchRow(match.player2, false)}
+                                  </div>
+                                </article>
                               );
-                            };
-                            const rowStart = (match.matchNumber - 1) * (2 ** (roundIndex + 1)) + 1;
-                            const rowSpan = 2 ** (roundIndex + 1);
-                            return (
-                              <article
-                                className="tournament-match bracket-match"
-                                key={match._id}
-                                aria-label={`Match ${match.matchNumber}`}
-                                style={{ gridRow: `${rowStart} / span ${rowSpan}` }}
-                              >
-                                {roundIndex > 0 && <span className="bracket-connector-in" aria-hidden="true" />}
-                                {roundIndex < bracket.totalRounds - 1 && <span className="bracket-connector-out" aria-hidden="true" />}
-                                <div className="bracket-match-content">
-                                  {match.winner && !match.isBye && (
-                                    <button
-                                      type="button"
-                                      className="match-reset"
-                                      disabled={busy}
-                                      aria-label={`Undo winner for match ${match.matchNumber}`}
-                                      onClick={() => setWinner(match, null)}
-                                    >
-                                      Undo
-                                    </button>
-                                  )}
-                                  {matchRow(match.player1)}
-                                  {matchRow(match.player2)}
-                                </div>
-                              </article>
-                            );
-                          })}
-                        </div>
-                      </section>
-                    ))}
-                  </div>
-                </section>
-              ))}
+                            })}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
             </>
           )}
         </section>

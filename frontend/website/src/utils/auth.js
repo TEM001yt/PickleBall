@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 // Shared helpers for the token/user pair stored in localStorage by the
 // login and registration pages. Centralising the keys and JSON parsing
 // stops the route guards and pages from drifting out of sync — e.g. a
@@ -48,4 +50,29 @@ export const getStoredAccountType = () => {
 export const clearSession = () => {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+};
+
+// Cross-tab sync: the "storage" event fires in every *other* tab when
+// token/user change (login, logout, or role switch elsewhere). The
+// snapshot is the raw stored strings, so it only changes when the
+// session actually does. key === null means localStorage.clear() ran.
+const getAuthSnapshot = () =>
+  `${localStorage.getItem(TOKEN_KEY) || ""}|${localStorage.getItem(USER_KEY) || ""}`;
+
+const subscribeAuthChanges = onStoreChange => {
+  const handler = event => {
+    if (event.key === null || event.key === TOKEN_KEY || event.key === USER_KEY) {
+      onStoreChange();
+    }
+  };
+  window.addEventListener("storage", handler);
+  return () => window.removeEventListener("storage", handler);
+};
+
+// Call in any component that reads auth state during render (Navbar,
+// route guards) so it re-renders immediately when the session changes
+// in another tab, instead of showing stale role/nav state until the
+// next navigation.
+export const useAuthChange = () => {
+  useSyncExternalStore(subscribeAuthChanges, getAuthSnapshot, getAuthSnapshot);
 };

@@ -1,14 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { apiRequest, getAssetUrl } from "../services/api";
+import BracketConnectors from "../components/BracketConnectors";
 import "../styles/TournamentBracket.css";
 
 const entryName = entry => entry ? [entry.playerName, entry.partnerName].filter(Boolean).join(" & ") : "Waiting for winner";
 const matchEntryName = (entry, match) => entry
   ? entryName(entry)
   : match.isBye ? "Bye" : match.roundNumber === 1 ? "" : "Waiting for winner";
+
+// Scores are stored as one string ("11-6", or "11-8, 11-6" for multi-game).
+// Display splits them per side: the top team gets the first number of each
+// game on its own row, the bottom team gets the second.
+const splitMatchScore = score => {
+  const games = String(score || "")
+    .split(",")
+    .map(game => game.split("-").map(part => part.trim()))
+    .filter(parts => parts.length === 2 && parts.every(part => part !== ""));
+  return games.length ? games : null;
+};
+const sideScore = (games, isTop) => games ? games.map(game => game[isTop ? 0 : 1]).join(", ") : "";
 const eventDateLabel = event => event.startDate === event.endDate
   ? event.startDate
   : `${event.startDate} – ${event.endDate}`;
@@ -175,9 +188,11 @@ export default function Events() {
             const brackets = categories.map(category => {
               const categoryMatches = matches.filter(match => match.division === category.key);
               const totalRounds = Math.max(0, ...categoryMatches.map(match => match.roundNumber));
+              const championMatch = categoryMatches.find(match => match.roundNumber === totalRounds && match.winner);
               return {
                 division: category.key,
                 label: category.name,
+                champion: championMatch ? entryName(championMatch.winner) : "",
                 totalRounds,
                 bracketSize: 2 ** totalRounds,
                 rounds: Array.from({ length: totalRounds }, (_, index) =>
@@ -242,52 +257,108 @@ export default function Events() {
                   {brackets.length > 0 && (
                     <div className="public-bracket">
                       <h3>Tournament brackets</h3>
-                      {brackets.map(bracket => (
-                        <section className="division-bracket" key={bracket.division}>
-                          <h4>{bracket.label}</h4>
-                          <div className="tournament-rounds tournament-bracket-rounds">
-                            {bracket.rounds.map((roundMatches, roundIndex) => (
-                              <section className="tournament-round" key={roundIndex}>
-                                <h4>{roundLabel(roundIndex + 1, bracket.totalRounds)}</h4>
-                                <div className="tournament-round-grid" style={{ "--bracket-size": bracket.bracketSize }}>
-                                  {roundMatches.map(match => {
-                                    const winnerId = match.winner?._id;
-                                    const matchRow = (entry, key) => {
-                                      const isWinner = Boolean(entry && winnerId === entry._id);
-                                      const isLoser = Boolean(entry && winnerId && !isWinner);
-                                      const name = matchEntryName(entry, match);
-                                      if (!name) return null;
+                      {brackets.map(bracket => {
+                        const bracketDiv = bracket.division;
+                        const totalRounds = bracket.totalRounds;
+                        const semiFinalRoundIndex = totalRounds - 2;
+                        const semiFinalTopMatch = bracket.rounds[semiFinalRoundIndex]?.[0];
+                        const semiFinalBottomMatch = bracket.rounds[semiFinalRoundIndex]?.[1];
+                        const finalMatch = bracket.rounds[totalRounds - 1]?.[0];
+                        const category = categories.find(c => c.key === bracketDiv);
+                        const isDoubles = category && categoryFormat(category) === "duo";
+
+                        // Winner info for connectors
+                        const winnerTopTop = semiFinalTopMatch?.winner ? (semiFinalTopMatch.winner._id === semiFinalTopMatch.player1?._id ? "top" : "bottom") : null;
+                        const winnerTopBottom = semiFinalBottomMatch?.winner ? (semiFinalBottomMatch.winner._id === semiFinalBottomMatch.player1?._id ? "top" : "bottom") : null;
+
+                        // Use ref callback pattern (not useRef in render loop)
+                        const refs = { semiFinalTop: null, semiFinalBottom: null, final: null };
+                        const setRef = (el, name) => { refs[name] = el; };
+
+                        return (
+                          <section className="division-bracket" key={bracketDiv}>
+                            <h4>{bracket.label}{bracket.champion && (
+                              <span className="champion-badge">🏆 Champion: {bracket.champion}</span>
+                            )}</h4>
+                            <div className="tournament-rounds tournament-bracket-rounds">
+                              {/* SVG Connector Overlay */}
+                              <BracketConnectors
+                                semiFinalTopRef={refs.semiFinalTop}
+                                semiFinalBottomRef={refs.semiFinalBottom}
+                                finalRef={refs.final}
+                                isDoubles={isDoubles}
+                                winnerTopTop={winnerTopTop}
+                                winnerTopBottom={winnerTopBottom}
+                              />
+                              {bracket.rounds.map((roundMatches, roundIndex) => (
+                                <section className="tournament-round" key={roundIndex}>
+                                  <h4>{roundLabel(roundIndex + 1, totalRounds)}</h4>
+                                  <div className="tournament-round-grid" style={{ "--bracket-size": bracket.bracketSize }}>
+                                    {roundMatches.map(match => {
+                                      const winnerId = match.winner?._id;
+                                      const isFinalRound = roundIndex + 1 === totalRounds;
+                                      const matchLabel = isFinalRound ? "Final" : `Match ${match.matchNumber}`;
+                                      const scoreGames = splitMatchScore(match.score);
+                                      const matchRow = (entry, key, isTop) => {
+                                        const isWinner = Boolean(entry && winnerId === entry._id);
+                                        const isLoser = Boolean(entry && winnerId && !isWinner);
+                                        const name = matchEntryName(entry, match);
+                                        const points = entry ? sideScore(scoreGames, isTop) : "";
+                                        if (!name) return null;
+                                        return (
+                                          <div className={`match-competitor${isWinner ? " winner-selected" : ""}${isLoser ? " winner-lost" : ""}`} key={key}>
+                                            <span className="match-competitor-name">{name}</span>
+                                            {points ? <span className="match-score">{points}</span> : null}
+                                            <strong>{isWinner ? isFinalRound ? "CHAMP" : "W" : isLoser ? "L" : ""}</strong>
+                                          </div>
+                                        );
+                                      };
+                                      const rowStart = (match.matchNumber - 1) * (2 ** (roundIndex + 1)) + 1;
+                                      const rowSpan = 2 ** (roundIndex + 1);
+                                      const hasWinner = Boolean(match.winner);
+                                      const winnerFromTop = hasWinner && match.player1 && match.winner._id === match.player1._id;
+                                      const winnerFromBottom = hasWinner && match.player2 && match.winner._id === match.player2._id;
+                                      const isBye = match.isBye;
+
+                                      // Assign refs for SVG connectors (semi-finals and final)
+                                      const isSemiFinalTop = roundIndex === semiFinalRoundIndex && match.matchNumber === 1;
+                                      const isSemiFinalBottom = roundIndex === semiFinalRoundIndex && match.matchNumber === 2;
+                                      const isFinal = isFinalRound;
+
                                       return (
-                                        <div className={`match-competitor${isWinner ? " winner-selected" : ""}${isLoser ? " winner-lost" : ""}`} key={key}>
-                                          <span>{name}</span>
-                                          <strong>{isWinner ? roundIndex + 1 === bracket.totalRounds ? "CHAMP" : "W" : isLoser ? "L" : ""}</strong>
-                                        </div>
+                                        <article
+                                          ref={(el) => {
+                                            if (isSemiFinalTop) setRef(el, "semiFinalTop");
+                                            else if (isSemiFinalBottom) setRef(el, "semiFinalBottom");
+                                            else if (isFinal) setRef(el, "final");
+                                          }}
+                                          className="tournament-match bracket-match"
+                                          key={match._id}
+                                          aria-label={matchLabel}
+                                          style={{ gridRow: `${rowStart} / span ${rowSpan}` }}
+                                        >
+                                          <div
+                                            className={`bracket-match-content${hasWinner ? " has-winner" : ""}${winnerFromTop ? " winner-top" : ""}${winnerFromBottom ? " winner-bottom" : ""}${isBye ? " is-bye" : ""}`}
+                                            style={{
+                                              "--bracket-span": rowSpan,
+                                            }}
+                                          >
+                                            <div className="match-header-row">
+                                              <span className="match-header">{matchLabel}</span>
+                                            </div>
+                                            {matchRow(match.player1, "player1", true)}
+                                            {matchRow(match.player2, "player2", false)}
+                                          </div>
+                                        </article>
                                       );
-                                    };
-                                    const rowStart = (match.matchNumber - 1) * (2 ** (roundIndex + 1)) + 1;
-                                    const rowSpan = 2 ** (roundIndex + 1);
-                                    return (
-                                      <article
-                                        className="tournament-match bracket-match"
-                                        key={match._id}
-                                        aria-label={`Match ${match.matchNumber}`}
-                                        style={{ gridRow: `${rowStart} / span ${rowSpan}` }}
-                                      >
-                                        {roundIndex > 0 && <span className="bracket-connector-in" aria-hidden="true" />}
-                                        {roundIndex < bracket.totalRounds - 1 && <span className="bracket-connector-out" aria-hidden="true" />}
-                                        <div className="bracket-match-content">
-                                          {matchRow(match.player1, "player1")}
-                                          {matchRow(match.player2, "player2")}
-                                        </div>
-                                      </article>
-                                    );
-                                  })}
-                                </div>
-                              </section>
-                            ))}
-                          </div>
-                        </section>
-                      ))}
+                                    })}
+                                  </div>
+                                </section>
+                              ))}
+                            </div>
+                          </section>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

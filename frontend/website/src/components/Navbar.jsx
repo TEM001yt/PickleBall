@@ -1,8 +1,10 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, UserRound } from "lucide-react";
 import { useState } from "react";
-import { clearSession, getStoredUser } from "../utils/auth";
+import { clearSession, getStoredUser, useAuthChange } from "../utils/auth";
 export default function Navbar() {
+  // Re-render when login/logout/role changes happen in another tab.
+  useAuthChange();
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();

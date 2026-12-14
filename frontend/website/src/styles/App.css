@@ -869,7 +869,7 @@ a {
 .community-links a:hover { background: #333; }
 @media(max-width:560px){.admin-form{grid-template-columns:1fr}.admin-form-wide{grid-column:auto}.managed-card{flex-direction:column}.revenue-section{padding:16px}}
 .tournament-management{padding:22px;background:#fff;border-radius:10px}
-.participant-form{margin:18px 0}
+.participant-form{margin:18px 0 28px}
 .participant-list{margin:12px 0 20px 24px;line-height:1.9}
 .participant-list small{color:#777}
 .managed-actions{display:flex;flex-wrap:wrap;gap:8px}
