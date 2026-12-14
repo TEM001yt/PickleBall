@@ -1,9 +1,33 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
 import { formatTime12h } from "../utils/timeFormat";
 
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const pad = n => String(n).padStart(2, "0");
+const toISODate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => toISODate(new Date());
+
+const addDaysISO = (iso, days) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return toISODate(new Date(y, m - 1, d + days));
+};
+
+// "2026-12-16" -> "Wed, 16 Dec" (parsed in local time to avoid TZ shift)
+const prettyDay = iso => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+};
+
+// Today only: a slot whose start time has already arrived counts as
+// passed, even if the backend still reports it as available.
+const isPastSlot = (selectedDate, startTime) => {
+  if (selectedDate !== today()) return false;
+  const now = new Date();
+  const [h, m] = startTime.split(":").map(Number);
+  return now.getHours() * 60 + now.getMinutes() >= h * 60 + m;
+};
+
+const MAX_SPOTS = 4; // backend MAX_PLAYERS_PER_SLOT
 
 export default function Courts() {
   const [date, setDate] = useState(today());
@@ -12,15 +36,45 @@ export default function Courts() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
+  const quickDays = useMemo(() => [0, 1, 2, 3, 4, 5].map(n => addDaysISO(today(), n)), []);
+
   useEffect(() => {
     let alive = true;
     setLoading(true); setError("");
-    apiRequest(`/api/bookings/availability?bookingDate=${date}`, { headers: {} })
+    apiRequest(`/api/bookings/availability?bookingDate=${date}`)
       .then(data => { if (alive) setCourts(data.courts || []); })
       .catch(err => { if (alive) setError(err.message); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [date]);
+
+  const handleDateChange = value => {
+    if (!value) return; // date cleared in the picker — keep current selection
+    setDate(value < today() ? today() : value); // past dates are not bookable
+  };
+
+  const slotView = slot => {
+    if (isPastSlot(date, slot.startTime)) {
+      return { label: "Passed", state: "past", bookable: false, title: "This time has already passed" };
+    }
+    if (slot.status === "available") {
+      return {
+        label: `Available · ${slot.remainingCapacity} ${slot.remainingCapacity === 1 ? "spot" : "spots"}`,
+        state: "available",
+        bookable: true,
+        title: `Book ${formatTime12h(slot.startTime)} – ${formatTime12h(slot.endTime)}; ${slot.remainingCapacity} of ${MAX_SPOTS} player spots open`,
+      };
+    }
+    if (slot.status === "full") {
+      return { label: "Full", state: "full", bookable: false, title: "This court hour is fully booked" };
+    }
+    return {
+      label: slot.blockedReason ? "Tournament" : "Unavailable",
+      state: "blocked",
+      bookable: false,
+      title: slot.blockedReason || "Unavailable",
+    };
+  };
 
   return (
     <main className="page-container">
@@ -29,26 +83,60 @@ export default function Courts() {
       <p className="page-description">Compare live availability across all active courts. Every court is ₹600 per hour.</p>
       <div className="availability-toolbar">
         <label htmlFor="booking-date">Select playing date</label>
-        <input id="booking-date" type="date" min={today()} value={date} onChange={e => setDate(e.target.value)} />
-        <span className="rate-note">₹600 / court / hour</span>
+        <input id="booking-date" type="date" min={today()} value={date} onChange={e => handleDateChange(e.target.value)} />
+        <div className="date-pills" role="group" aria-label="Quick date">
+          {quickDays.map((day, i) => (
+            <button
+              type="button"
+              key={day}
+              className={`date-pill${day === date ? " active" : ""}`}
+              aria-pressed={day === date}
+              onClick={() => setDate(day)}
+            >{i === 0 ? "Today" : i === 1 ? "Tomorrow" : prettyDay(day)}</button>
+          ))}
+        </div>
       </div>
-      <div className="availability-legend"><span><i className="dot available-dot"/> Spaces available</span><span><i className="dot booked-dot"/> Full</span><span><i className="dot blocked-dot"/> Unavailable</span></div>
+      <div className="availability-legend"><span><i className="dot available-dot" /> Available spots</span><span><i className="dot booked-dot" /> Full</span><span><i className="dot blocked-dot" /> Unavailable / passed</span></div>
       {loading && <p>Checking court availability...</p>}
       {error && <p className="error-message">{error}</p>}
       {!loading && !error && courts.length === 0 && <p>No courts are active. Please contact the administrator.</p>}
       <div className="availability-courts">
-        {courts.map(({ court, slots }) => (
-          <section className="availability-card" key={court._id}>
-            <div className="availability-card-head"><div><span className="eyebrow">INDOOR PICKLEBALL</span><h2>{court.name}</h2></div><strong>₹600<span>/hour</span></strong></div>
-            <div className="slot-grid">
-              {slots.map(slot => <button key={slot.startTime} disabled={slot.status !== "available"} className={`slot-choice ${slot.status}`} title={slot.status === "available" ? `Book ${formatTime12h(slot.startTime)} - ${formatTime12h(slot.endTime)}; ${slot.remainingCapacity} spaces left` : slot.blockedReason || slot.status} onClick={() => navigate(`/book/${court._id}?date=${date}&start=${slot.startTime}`)}>
-                {formatTime12h(slot.startTime)}<small>{slot.status === "available" ? `${slot.remainingCapacity} ${slot.remainingCapacity === 1 ? "space" : "spaces"} left` : slot.status === "full" ? "Full" : slot.blockedReason ? "Tournament" : "Unavailable"}</small>
-              </button>)}
-            </div>
-          </section>
-        ))}
+        {courts.map(({ court, slots }) => {
+          const firstBookable = slots.find(slot => slotView(slot).bookable);
+          return (
+            <section className="availability-card" key={court._id}>
+              <div className="availability-card-head">
+                <div><span className="eyebrow">INDOOR PICKLEBALL</span><h2>{court.name}</h2></div>
+                <div className="availability-card-actions">
+                  <strong>₹600<span>/hour</span></strong>
+                  <button
+                    type="button"
+                    className="book-court-button"
+                    disabled={!firstBookable}
+                    title={firstBookable ? `Book ${court.name}` : "No bookable times on this date"}
+                    onClick={() => firstBookable && navigate(`/book/${court._id}?date=${date}&start=${firstBookable.startTime}`)}
+                  >Book Court</button>
+                </div>
+              </div>
+              <div className="slot-grid">
+                {slots.map(slot => {
+                  const view = slotView(slot);
+                  return (
+                    <button
+                      key={slot.startTime}
+                      disabled={!view.bookable}
+                      className={`slot-choice ${view.state}`}
+                      title={view.bookable ? view.title : view.title}
+                      onClick={() => view.bookable && navigate(`/book/${court._id}?date=${date}&start=${slot.startTime}`)}
+                    >{formatTime12h(slot.startTime)}<small>{view.label}</small></button>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
       </div>
-      <p className="availability-footnote">Opening hours: 5:00 AM – 11:00 PM. Bookings are in one-hour blocks. If your preferred time is unavailable, choose another court above.</p>
+      <p className="availability-footnote">Opening hours: 5:00 AM – 11:00 PM. Bookings are in one-hour blocks. Each court hour fits up to 4 players, and the fee is split across everyone booked. If your preferred time is unavailable, choose another court above.</p>
       <p><Link to="/my-bookings" className="text-link">View my bookings →</Link></p>
     </main>
   );

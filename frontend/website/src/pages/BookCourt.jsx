@@ -1,20 +1,60 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { apiRequest } from "../services/api";
-import { formatTime12h } from "../utils/timeFormat";
+import { formatTime12h, getOperatingHours } from "../utils/timeFormat";
 import { getStoredAccountType } from "../utils/auth";
+
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const HOURLY_RATE = 600;
+const MAX_PLAYERS = 4;
+const MAX_DURATION = 4;
+const { close: CLOSE_HOUR } = getOperatingHours(); // "23:00" — last slot ends 11:00 PM
+const closingHour = Number(CLOSE_HOUR.slice(0, 2));
+
+// "2026-12-14" -> "Mon, 14 Dec 2026" (parsed in local time to avoid TZ shift)
+const formatBookingDate = isoDate => {
+  if (!isoDate) return "";
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (!y || !m || !d) return isoDate;
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+};
+
+// Accepts "5:00" or "05:00" from the URL and returns canonical "HH:00";
+// anything else (garbage, odd minutes) yields "" so no slot is preselected.
+const normalizeStartParam = raw => {
+  const match = /^(\d{1,2}):(\d{2})$/.exec((raw || "").trim());
+  if (!match) return "";
+  return `${match[1].padStart(2, "0")}:${match[2]}`;
+};
+
+// A slot that has already started (today) counts as unavailable even if
+// the backend still reports it as "available".
+const isPastSlot = (selectedDate, slotStartTime) => {
+  if (selectedDate !== today()) return false;
+  const now = new Date();
+  const [h, m] = slotStartTime.split(":").map(Number);
+  return now.getHours() * 60 + now.getMinutes() >= h * 60 + m;
+};
+
 export default function BookCourt() {
   const { courtId } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [date, setDate] = useState(params.get("date") || today());
-  const [startTime, setStartTime] = useState(params.get("start") || "");
+  const [startTime, setStartTime] = useState(normalizeStartParam(params.get("start")));
   const [duration, setDuration] = useState(1);
   const [playerCount, setPlayerCount] = useState(1);
   const [court, setCourt] = useState(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // If the router pushes a new ?start= on this same mounted page
+  // (e.g. navigating back from /courts), honor it instead of stale state.
+  useEffect(() => {
+    const next = normalizeStartParam(params.get("start"));
+    if (next) setStartTime(next);
+  }, [params]);
+
   useEffect(() => {
     apiRequest(`/api/bookings/availability?bookingDate=${date}`)
       .then(data => {
@@ -22,27 +62,76 @@ export default function BookCourt() {
         setCourt(selected || null);
       }).catch(err => setError(err.message));
   }, [date, courtId]);
+
+  // Keep the URL-param preselection honest: once availability loads,
+  // clear an invalid start (e.g. ?start=05:00 when that slot just filled
+  // or has already passed today) instead of leaving a ghost selection,
+  // and make sure the loaded slot itself is selectable even if a
+  // concurrent fetch marked it unavailable in the meantime. Valid
+  // preselections (the normal /courts click-through) are untouched.
+  useEffect(() => {
+    if (!court) return;
+    if (!startTime) return;
+    const slot = court.slots.find(s => s.startTime === startTime);
+    if (!slot || slot.status !== "available" || isPastSlot(date, startTime)) {
+      setStartTime("");
+    }
+  }, [court, startTime, date]);
+
+  const slotByTime = useMemo(() => {
+    const map = new Map();
+    (court?.slots || []).forEach(slot => map.set(slot.startTime, slot));
+    return map;
+  }, [court]);
+
+  const startHour = startTime ? Number(startTime.slice(0, 2)) : null;
+
   const slots = useMemo(() => {
     if (!court || !startTime) return [];
-    const startHour = Number(startTime.slice(0,2));
     return Array.from({ length: Number(duration) }, (_, i) => `${String(startHour+i).padStart(2,"0")}:00`);
-  }, [court, startTime, duration]);
-  const selectedSlots = slots.map(time => court?.slots.find(slot => slot.startTime === time));
-  const isAvailable = slots.length > 0 && selectedSlots.every(slot =>
-    slot?.status === "available" && slot.remainingCapacity >= playerCount
+  }, [court, startTime, duration, startHour]);
+
+  const selectedSlots = slots.map(time => slotByTime.get(time));
+  const selectedSlotSet = new Set(slots);
+  const isAvailable = startTime !== "" && slots.length > 0 && selectedSlots.every(slot =>
+    slot?.status === "available" && !isPastSlot(date, slot.startTime) && slot.remainingCapacity >= playerCount
   );
   const availablePlayers = selectedSlots.length
     ? Math.min(...selectedSlots.map(slot => slot?.remainingCapacity || 0))
-    : 4;
+    : MAX_PLAYERS;
+
+  // Largest duration (1–4h) that (a) ends by the 11 PM close and
+  // (b) fits in consecutive available, non-past slots. 0 = not bookable.
+  const maxDuration = useMemo(() => {
+    if (!court || startTime === "") return 0;
+    let allowed = 0;
+    for (let hours = 1; hours <= MAX_DURATION; hours++) {
+      if (startHour + hours > closingHour) break;
+      const candidate = `${String(startHour + hours - 1).padStart(2,"0")}:00`;
+      const slot = slotByTime.get(candidate);
+      if (!slot || slot.status !== "available" || isPastSlot(date, candidate)) break;
+      allowed = hours;
+    }
+    return allowed;
+  }, [court, startTime, startHour, slotByTime, date]);
+
+  // If the chosen duration no longer fits (start changed, a slot in the
+  // block just filled, or it would run past closing), clamp it down.
+  useEffect(() => {
+    if (startTime && maxDuration > 0 && duration > maxDuration) setDuration(maxDuration);
+  }, [startTime, maxDuration, duration]);
+
+  const courtTotal = startTime === "" ? 0 : Number(duration) * HOURLY_RATE;
   const total = selectedSlots.reduce((amount, slot) => {
     if (!slot) return amount;
-    const alreadyBooked = 4 - slot.remainingCapacity;
-    return amount + 600 * playerCount / (alreadyBooked + playerCount);
+    const alreadyBooked = MAX_PLAYERS - slot.remainingCapacity;
+    return amount + HOURLY_RATE * playerCount / (alreadyBooked + playerCount);
   }, 0);
   const playerOptions = [1, 2, 3, 4].filter(count => count <= availablePlayers);
   useEffect(() => {
     if (availablePlayers > 0 && playerCount > availablePlayers) setPlayerCount(availablePlayers);
   }, [availablePlayers, playerCount]);
+
   const handleSubmit = async e => {
     e.preventDefault(); setError("");
     if (!localStorage.getItem("token")) return navigate(`/login?redirect=${encodeURIComponent(`/book/${courtId}?date=${date}&start=${startTime}`)}`);
@@ -58,20 +147,49 @@ export default function BookCourt() {
       if (fresh) setCourt((fresh.courts || []).find(item => item.court._id === courtId) || null);
     } finally { setSubmitting(false); }
   };
+
   if (!court) return <main className="page-container"><h1 className="page-title">BOOK A PICKLEBALL COURT</h1><p>{error || "Loading court availability..."}</p><button className="primary-button" onClick={() => navigate("/courts")}>Back to all courts</button></main>;
-  const availableStarts = court.slots.filter(slot => slot.status === "available");
+
+  const endTime = startTime === "" ? "" : `${String(startHour + Number(duration)).padStart(2,"0")}:00`;
+  const selectableStarts = court.slots.filter(slot => slot.status === "available" && !isPastSlot(date, slot.startTime));
+  const hasBookableStarts = selectableStarts.length > 0;
+
+  const timeButtonClass = slot => {
+    const classes = ["time-button"];
+    if (slot.startTime === startTime) classes.push("selected");
+    else if (selectedSlotSet.has(slot.startTime)) classes.push("in-block");
+    return classes.join(" ");
+  };
+
+  const capacityLabel = slot => {
+    if (slot.status === "full") return "Full";
+    if (slot.status === "blocked") return "Unavailable";
+    if (isPastSlot(date, slot.startTime)) return "Past";
+    return slot.remainingCapacity === MAX_PLAYERS ? "Available" : `${slot.remainingCapacity} ${slot.remainingCapacity === 1 ? "spot" : "spots"}`;
+  };
+
   return <main className="page-container"><span className="eyebrow">YOUR GAME STARTS HERE</span><h1 className="page-title">CONFIRM YOUR BOOKING</h1>
     <form className="booking-layout" onSubmit={handleSubmit}>
       <section className="booking-card"><div className="booking-court-banner">INDOOR PICKLEBALL</div><h2>{court.court.name}</h2><div className="booking-price">₹600 <span>/ court / hour</span></div>
         <label htmlFor="date">Playing date</label><input id="date" className="booking-input" type="date" min={today()} value={date} onChange={e => { setDate(e.target.value); setStartTime(""); }} />
-        <label>Choose start time</label><div className="time-grid">{availableStarts.map(slot => <button type="button" key={slot.startTime} className={`time-button ${startTime === slot.startTime ? "selected" : ""}`} onClick={() => setStartTime(slot.startTime)}>{formatTime12h(slot.startTime)} ({slot.remainingCapacity} left)</button>)}</div>
-        {availableStarts.length === 0 && <p className="error-message">No available start times for this date.</p>}
-        <label htmlFor="duration">Duration</label><select id="duration" className="booking-input" value={duration} onChange={e => setDuration(Number(e.target.value))}>{[1,2,3,4].map(n => <option key={n} value={n}>{n} {n === 1 ? "hour" : "hours"}</option>)}</select>
+        <label>Choose start time</label><div className="time-grid">{court.slots.map(slot => {
+          const past = isPastSlot(date, slot.startTime);
+          const selectable = slot.status === "available" && !past;
+          return <button type="button" key={slot.startTime} disabled={!selectable} className={timeButtonClass(slot)} title={past ? "This time has already passed" : slot.blockedReason || slot.status} onClick={() => selectable && setStartTime(slot.startTime)}>{formatTime12h(slot.startTime)} ({capacityLabel(slot)})</button>;
+        })}</div>
+        {!hasBookableStarts && <p className="error-message">No available start times for this date.</p>}
+        <label htmlFor="duration">Duration</label><select id="duration" className="booking-input" value={duration} disabled={!startTime} onChange={e => setDuration(Number(e.target.value))}>{[1,2,3,4].map(n => {
+          const disabled = startTime !== "" && n > maxDuration;
+          const reason = disabled ? (startHour + n > closingHour ? " — past closing" : " — unavailable") : "";
+          return <option key={n} value={n} disabled={disabled}>{n} {n === 1 ? "hour" : "hours"}{reason}</option>;
+        })}</select>
+        {startTime && maxDuration === 0 && <p className="error-message">This start time can no longer be booked. Please choose another time.</p>}
+        {startTime && duration > maxDuration && maxDuration > 0 && <p className="booking-note">Only up to {maxDuration} {maxDuration === 1 ? "hour" : "hours"} available from {formatTime12h(startTime)}.</p>}
         <label htmlFor="players">Players in your booking</label><select id="players" className="booking-input" value={playerCount} onChange={e => setPlayerCount(Number(e.target.value))}>{playerOptions.map(n => <option key={n} value={n}>{n} {n === 1 ? "player" : "players"}</option>)}</select>
         {startTime && availablePlayers === 0 && <p className="error-message">There are not enough spaces for this duration. Choose another time or shorten the booking.</p>}
         <p className="booking-note">Up to four players can share each court hour. The fee is split equally across everyone booked for each hour; shares update as players join or cancel. Payment collection is not connected yet.</p>
       </section>
-      <aside className="booking-summary"><h2>Booking Summary</h2><p><strong>Court:</strong> {court.court.name}</p><p><strong>Date:</strong> {date}</p><p><strong>Time:</strong> {startTime ? `${formatTime12h(startTime)} – ${formatTime12h(`${String(Number(startTime.slice(0,2))+Number(duration)).padStart(2,"0")}:00`)}` : "Choose a time"}</p><p><strong>Duration:</strong> {duration} hour(s)</p><p><strong>Players:</strong> {playerCount}</p><div className="summary-total"><span>Estimated group share</span><strong>₹{total.toFixed(2)}</strong></div><p><strong>Each player pays: ₹{(total/playerCount).toFixed(2)}</strong></p>{error && <p className="error-message">{error}</p>}<button className="auth-button" disabled={submitting || !isAvailable}>{submitting ? "Confirming..." : "Confirm Booking"}</button><p className="booking-note">Availability is checked again by the server when you confirm.</p></aside>
+      <aside className="booking-summary"><h2>Booking Summary</h2><p><strong>Court:</strong> {court.court.name}</p><p><strong>Date:</strong> {formatBookingDate(date)}</p><p><strong>Time:</strong> {startTime ? `${formatTime12h(startTime)} – ${formatTime12h(endTime)}` : "Choose a time"}</p><p><strong>Duration:</strong> {duration} hour(s)</p><p><strong>Players:</strong> {playerCount}</p><div className="summary-total"><span>Total court cost</span><strong>₹{courtTotal.toFixed(2)}</strong></div><p><strong>Your group share: ₹{total.toFixed(2)}</strong></p><p><strong>Each player pays: ₹{(playerCount ? total/playerCount : 0).toFixed(2)}</strong></p>{error && <p className="error-message">{error}</p>}<button className="auth-button" disabled={submitting || !isAvailable}>{submitting ? "Confirming..." : "Confirm Booking"}</button><p className="booking-note">Availability is checked again by the server when you confirm.</p></aside>
     </form>
     <p style={{marginTop:20}}><button className="text-link" onClick={() => navigate("/courts")}>← See all courts and availability</button></p>
   </main>;
