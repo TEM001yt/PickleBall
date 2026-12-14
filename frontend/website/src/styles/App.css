@@ -844,7 +844,6 @@ a {
 .admin-form label { display: grid; gap: 8px; font-size: 14px; font-weight: 700; }
 .admin-form textarea { resize: vertical; }
 .admin-form-wide { grid-column: 1 / -1; }
-.court-type-note { align-self: center; color: #666; font-weight: 700; }
 .managed-card-list { display: grid; gap: 14px; }
 .managed-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; padding: 18px; background: #fff; border: 1px solid #e8e8e0; border-radius: 10px; }
 .managed-card h2, .managed-card h3 { margin-bottom: 8px; }

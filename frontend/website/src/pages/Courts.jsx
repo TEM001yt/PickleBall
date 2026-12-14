@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
+import { formatTime12h } from "../utils/timeFormat";
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 
@@ -40,14 +41,14 @@ export default function Courts() {
           <section className="availability-card" key={court._id}>
             <div className="availability-card-head"><div><span className="eyebrow">INDOOR PICKLEBALL</span><h2>{court.name}</h2></div><strong>₹600<span>/hour</span></strong></div>
             <div className="slot-grid">
-              {slots.map(slot => <button key={slot.startTime} disabled={slot.status !== "available"} className={`slot-choice ${slot.status}`} title={slot.status === "available" ? `Book ${slot.startTime} - ${slot.endTime}; ${slot.remainingCapacity} spaces left` : slot.blockedReason || slot.status} onClick={() => navigate(`/book/${court._id}?date=${date}&start=${slot.startTime}`)}>
-                {slot.startTime}<small>{slot.status === "available" ? `${slot.remainingCapacity} ${slot.remainingCapacity === 1 ? "space" : "spaces"} left` : slot.status === "full" ? "Full" : slot.blockedReason ? "Tournament" : "Unavailable"}</small>
+              {slots.map(slot => <button key={slot.startTime} disabled={slot.status !== "available"} className={`slot-choice ${slot.status}`} title={slot.status === "available" ? `Book ${formatTime12h(slot.startTime)} - ${formatTime12h(slot.endTime)}; ${slot.remainingCapacity} spaces left` : slot.blockedReason || slot.status} onClick={() => navigate(`/book/${court._id}?date=${date}&start=${slot.startTime}`)}>
+                {formatTime12h(slot.startTime)}<small>{slot.status === "available" ? `${slot.remainingCapacity} ${slot.remainingCapacity === 1 ? "space" : "spaces"} left` : slot.status === "full" ? "Full" : slot.blockedReason ? "Tournament" : "Unavailable"}</small>
               </button>)}
             </div>
           </section>
         ))}
       </div>
-      <p className="availability-footnote">Opening hours: 6:00 AM – 11:00 PM. Bookings are in one-hour blocks. If your preferred time is unavailable, choose another court above.</p>
+      <p className="availability-footnote">Opening hours: 5:00 AM – 11:00 PM. Bookings are in one-hour blocks. If your preferred time is unavailable, choose another court above.</p>
       <p><Link to="/my-bookings" className="text-link">View my bookings →</Link></p>
     </main>
   );

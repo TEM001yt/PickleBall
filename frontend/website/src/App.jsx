@@ -2,6 +2,7 @@
 import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
+import { getStoredAccountType } from "./utils/auth";
 
 import Home from "./pages/Home.jsx";
 import Courts from "./pages/Courts.jsx";
@@ -22,10 +23,9 @@ import Community from "./pages/Community.jsx";
 import "./styles/App.css";
 
 function RequireAdmin({ children }) {
-  const user = JSON.parse(localStorage.getItem("user") || "null");
   const token = localStorage.getItem("token");
 
-  if (!token || user?.role !== "admin") {
+  if (!token || getStoredAccountType() !== "admin") {
     return <Navigate to="/admin/login" replace />;
   }
 
@@ -33,11 +33,13 @@ function RequireAdmin({ children }) {
 }
 
 function PlayerOnlyRoute({ children }) {
-  const user = JSON.parse(localStorage.getItem("user") || "null");
   const token = localStorage.getItem("token");
 
-  // Redirect admins away from player-only routes
-  if (token && user?.role === "admin") {
+  // Only admin sessions are bounced to the dashboard. Signed-in players
+  // (judged by the token's accountType, not a possibly stale stored
+  // user object) — and guests — render the page: BookCourt prompts
+  // guests to log in when they confirm, keeping date/start in the URL.
+  if (token && getStoredAccountType() === "admin") {
     return <Navigate to="/admin" replace />;
   }
 

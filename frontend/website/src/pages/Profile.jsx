@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
+import { clearSession } from "../utils/auth";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -17,8 +18,9 @@ export default function Profile() {
         setUser(data.user);
 
       } catch (err) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+        // Only a real 401 (handled in apiRequest via clearSession) means
+        // the session is dead. Transient failures keep the stored
+        // token/user so the customer isn't logged out by a blip.
         setError(err.message);
 
       } finally {
@@ -30,8 +32,7 @@ export default function Profile() {
   }, []);
 
   const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearSession();
     navigate("/login");
   };
 

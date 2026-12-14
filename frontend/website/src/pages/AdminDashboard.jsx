@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CalendarClock } from "lucide-react";
 import { apiRequest } from "../services/api";
+import { formatTime12h, generateSlotOptions } from "../utils/timeFormat";
 
 const emptyCourt = { name: "" };
 const formatCurrency = amount => `₹${Number(amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
@@ -9,7 +10,7 @@ const getTodayDate = () => {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
-const blockTimeOptions = Array.from({ length: 18 }, (_, index) => `${String(index + 6).padStart(2, "0")}:00`);
+const blockTimeOptions = generateSlotOptions(5, 23);
 const createEmptyBlockForm = () => ({
   date: getTodayDate(),
   startTime: blockTimeOptions[0],
@@ -232,8 +233,7 @@ export default function AdminDashboard() {
               required
             />
           </label>
-          <p className="court-type-note">Court type: Indoor only</p>
-          <button className="primary-button" disabled={busy}>
+          <button className="primary-button" disabled={busy} style={{ alignSelf: "end" }}>
             {busy ? "Saving..." : "Add court"}
           </button>
         </form>
@@ -261,7 +261,7 @@ export default function AdminDashboard() {
                     <ul>
                       {court.blockedSlots.map(block => (
                         <li key={block._id}>
-                          <span>{block.date} · {block.startTime}–{block.endTime}</span>
+                          <span>{block.date} · {formatTime12h(block.startTime)}–{formatTime12h(block.endTime)}</span>
                           <span className="court-block-reason">{block.reason || "Unavailable"}</span>
                           <button
                             type="button"
@@ -322,7 +322,7 @@ export default function AdminDashboard() {
                         });
                       }}
                     >
-                      {blockTimeOptions.slice(0, -1).map(time => <option key={time} value={time}>{time}</option>)}
+                      {blockTimeOptions.slice(0, -1).map(time => <option key={time} value={time}>{formatTime12h(time)}</option>)}
                     </select>
                   </label>
                   <label>
@@ -332,7 +332,7 @@ export default function AdminDashboard() {
                       value={blockForm.endTime}
                       onChange={event => setBlockForm({ ...blockForm, endTime: event.target.value })}
                     >
-                      {blockTimeOptions.filter(time => time > blockForm.startTime).map(time => <option key={time} value={time}>{time}</option>)}
+                      {blockTimeOptions.filter(time => time > blockForm.startTime).map(time => <option key={time} value={time}>{formatTime12h(time)}</option>)}
                     </select>
                   </label>
                   <label>
@@ -372,7 +372,7 @@ export default function AdminDashboard() {
                   <td>{booking.user?.name || "Player"}<small>{booking.user?.email}</small></td>
                   <td>{booking.court?.name || "—"}</td>
                   <td>{booking.bookingDate}</td>
-                  <td>{booking.startTime}–{booking.endTime}</td>
+                  <td>{formatTime12h(booking.startTime)}–{formatTime12h(booking.endTime)}</td>
                   <td>{booking.playerCount || 1}</td>
                   <td>₹{booking.totalAmount}</td>
                   <td>{booking.status}</td>

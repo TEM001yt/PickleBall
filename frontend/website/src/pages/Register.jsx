@@ -7,6 +7,10 @@ export default function Register() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isAdminMode = searchParams.get("admin") === "true";
+  // Return-to-booking support (mirrors Login) so a guest who started a
+  // booking isn't dumped on /courts after creating an account.
+  const rawRedirect = searchParams.get("redirect") || "";
+  const redirect = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : null;
 
   const [form, setForm] = useState({
     name: "",
@@ -69,7 +73,7 @@ export default function Register() {
         localStorage.setItem("token", data.token);
         localStorage.setItem("user", JSON.stringify(data.user));
 
-        navigate("/courts");
+        navigate(redirect || "/courts");
       }
     } catch (err) {
       setError(err.message);

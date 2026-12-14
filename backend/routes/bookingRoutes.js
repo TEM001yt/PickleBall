@@ -39,7 +39,7 @@ const rebalanceBookingShares = async (bookings, session) => {
   }
 };
 
-// Availability grid for active courts, one-hour booking blocks, 06:00-23:00.
+// Availability grid for active courts, one-hour booking blocks, 05:00-23:00.
 router.get("/availability", async (req, res) => {
   try {
     const { bookingDate } = req.query;
@@ -49,7 +49,7 @@ router.get("/availability", async (req, res) => {
     const events = await TournamentEvent.find(eventDateQuery(bookingDate))
       .select("title startDate endDate eventDate");
     const slots = [];
-    for (let hour = 6; hour < 23; hour++) slots.push(`${String(hour).padStart(2, "0")}:00`);
+    for (let hour = 5; hour < 23; hour++) slots.push(`${String(hour).padStart(2, "0")}:00`);
     const result = courts.map(court => {
       const courtBookings = bookings.filter(b => b.court.toString() === court._id.toString());
       const playerCounts = getSlotPlayerCounts(courtBookings);
@@ -65,7 +65,7 @@ router.get("/availability", async (req, res) => {
       });
       return { court: { _id: court._id, name: court.name, hourlyRate: HOURLY_RATE, courtType: court.courtType }, slots: availability };
     });
-    res.json({ success: true, bookingDate, hourlyRate: HOURLY_RATE, operatingHours: { open: "06:00", close: "23:00" }, courts: result });
+    res.json({ success: true, bookingDate, hourlyRate: HOURLY_RATE, operatingHours: { open: "05:00", close: "23:00" }, courts: result });
   } catch (error) {
     console.error("Availability error:", error);
     res.status(500).json({ success: false, message: "Could not load court availability" });

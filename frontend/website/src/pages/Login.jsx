@@ -1,10 +1,15 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { apiRequest } from "../services/api";
 
 export default function Login() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Only allow same-app paths (e.g. /book/:courtId?date=…&start=…) so a
+  // crafted link can't bounce the user off-site after login.
+  const rawRedirect = searchParams.get("redirect") || "";
+  const redirect = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : null;
 
   const [form, setForm] = useState({
     email: "",
@@ -40,7 +45,7 @@ export default function Login() {
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
-      navigate("/courts");
+      navigate(redirect || "/courts");
 
     } catch (err) {
       setError(err.message);
@@ -85,7 +90,7 @@ export default function Login() {
         </button>
 
         <div className="auth-footer">
-          New player? <Link to="/register">Create Account</Link>
+          New player? <Link to={redirect ? `/register?redirect=${encodeURIComponent(redirect)}` : "/register"}>Create Account</Link>
         </div>
       </form>
     </main>

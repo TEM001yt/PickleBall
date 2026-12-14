@@ -1,0 +1,51 @@
+// Shared helpers for the token/user pair stored in localStorage by the
+// login and registration pages. Centralising the keys and JSON parsing
+// stops the route guards and pages from drifting out of sync — e.g. a
+// corrupt "user" entry throwing on every render, or a page wiping a
+// valid session because of a transient network error.
+
+export const TOKEN_KEY = "token";
+export const USER_KEY = "user";
+
+export const getStoredUser = () => {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+
+// Player and admin logins share the same token/user keys, so a stale
+// "user" entry from a previous admin session can outlive the session it
+// belonged to. The JWT's accountType claim (set by the backend on every
+// token) is the more reliable signal for UI routing — the backend still
+// re-validates the token on each request. Falls back to the stored
+// user's role for older tokens issued before the claim existed.
+export const getStoredAccountType = () => {
+  const token = getToken();
+  if (token) {
+    try {
+      const payload = token.split(".")[1];
+      const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+      const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
+      const claims = JSON.parse(atob(padded));
+      if (claims.accountType === "admin" || claims.accountType === "player") {
+        return claims.accountType;
+      }
+    } catch {
+      // Malformed/legacy token — fall through to the stored user role.
+    }
+  }
+  const role = getStoredUser()?.role;
+  return role === "admin" || role === "player" ? role : null;
+};
+
+// Only call this after a confirmed 401 (invalid/expired token) — never
+// for generic request failures, or a flaky network would log users out.
+export const clearSession = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+};

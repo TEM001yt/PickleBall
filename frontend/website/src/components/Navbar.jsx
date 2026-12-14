@@ -1,16 +1,17 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, UserRound } from "lucide-react";
 import { useState } from "react";
+import { clearSession, getStoredUser } from "../utils/auth";
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const user = getStoredUser();
   const isSignedIn = Boolean(localStorage.getItem("token"));
   const isAdminArea = location.pathname.startsWith("/admin");
   const isAdmin = isSignedIn && user?.role === "admin";
   const closeMenu = () => setMenuOpen(false);
-  const logout = () => { localStorage.removeItem("token"); localStorage.removeItem("user"); closeMenu(); navigate("/"); window.location.reload(); };
+  const logout = () => { clearSession(); closeMenu(); navigate("/"); window.location.reload(); };
   const brandDestination = isAdmin ? "/admin" : isAdminArea ? "/admin/login" : "/";
   return <header className="navbar"><Link to={brandDestination} className="brand" onClick={closeMenu}><span className="brand-icon">P</span>PICKLEBALL<span className="brand-dot">.</span></Link>
     <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X /> : <Menu />}</button>

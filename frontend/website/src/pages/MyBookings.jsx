@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
+import { formatTime12h } from "../utils/timeFormat";
 
 function MyBookings() {
   const [bookings, setBookings] = useState([]);
@@ -21,7 +22,9 @@ function MyBookings() {
     } catch (err) {
       setError(err.message);
 
-      if (!localStorage.getItem("token")) {
+      // apiRequest clears the session only on a real 401 — a missing
+      // token after a failed fetch means the session actually expired.
+      if (err.status === 401 || !localStorage.getItem("token")) {
         navigate("/login");
       }
     } finally {
@@ -118,7 +121,7 @@ function MyBookings() {
 
                 <div>
                   <span>Time</span>
-                  <strong>{booking.startTime} – {booking.endTime}</strong>
+                  <strong>{formatTime12h(booking.startTime)} – {formatTime12h(booking.endTime)}</strong>
                 </div>
 
 
