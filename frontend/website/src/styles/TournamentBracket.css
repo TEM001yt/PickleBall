@@ -286,11 +286,14 @@
   height: calc((var(--bracket-span) / 2) * (var(--bracket-row) + var(--bracket-gap)));
   left: calc(var(--bracket-link-width) * -1);
   width: var(--bracket-link-width);
-  border-top: 1.75px solid var(--fork-color);
-  border-bottom: 1.75px solid var(--fork-color);
+  /* The box spans the full gap so the bridge (right-center layer) reaches
+     the card edge; the top/bottom arms are left-half gradients that end
+     flush at the centered vertical spine with no overhang to the right. */
   background:
     linear-gradient(var(--fork-color), var(--fork-color)) right center / 50% 1.75px no-repeat,
-    linear-gradient(var(--fork-color), var(--fork-color)) center / 1.75px 100% no-repeat;
+    linear-gradient(var(--fork-color), var(--fork-color)) center / 1.75px 100% no-repeat,
+    linear-gradient(var(--fork-color), var(--fork-color)) left top / 50% 1.75px no-repeat,
+    linear-gradient(var(--fork-color), var(--fork-color)) left bottom / 50% 1.75px no-repeat;
 }
 
 @media (max-width: 560px) {
