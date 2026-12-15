@@ -11,9 +11,16 @@ const bookingSchema = new mongoose.Schema({
   playerCount: { type: Number, required: true, min: 1, max: 4, default: 1 },
   totalAmount: { type: Number, required: true, min: 0 },
   amountPerPlayer: { type: Number, required: true, min: 0 },
-  status: { type: String, enum: ["Confirmed", "Cancelled"], default: "Confirmed" }
+  status: { type: String, enum: ["Confirmed", "Cancelled"], default: "Confirmed" },
+  paymentStatus: { type: String, enum: ["Unpaid", "PendingVerification", "Paid", "RefundPending", "Refunded"], default: "Unpaid" },
+  paymentMethod: { type: String, enum: ["UPI"], default: "UPI" },
+  upiReference: { type: String, trim: true },
+  playerUpiId: { type: String, trim: true, lowercase: true },
+  paidAmount: { type: Number, min: 0 },
+  paidAt: { type: Date }
 }, { timestamps: true });
 
 bookingSchema.index({ court: 1, bookingDate: 1, status: 1 });
+bookingSchema.index({ status: 1, paymentStatus: 1 });
 
 module.exports = mongoose.model("Booking", bookingSchema);

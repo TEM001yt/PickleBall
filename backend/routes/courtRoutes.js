@@ -18,7 +18,7 @@ router.get("/", async (req, res) => {
 
 router.post("/", protect, adminOnly, async (req, res) => {
   try {
-    const { name } = req.body || {};
+    const { name, hourlyRate } = req.body || {};
 
     if (typeof name !== "string" || !name.trim()) {
       return res.status(400).json({
@@ -27,10 +27,18 @@ router.post("/", protect, adminOnly, async (req, res) => {
       });
     }
 
+    const rate = hourlyRate === undefined || hourlyRate === null || hourlyRate === "" ? 600 : Number(hourlyRate);
+    if (!Number.isFinite(rate) || rate <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Hourly rate must be a positive number"
+      });
+    }
+
     const court = await Court.create({
       name: name.trim(),
       courtType: "Indoor",
-      hourlyRate: 600,
+      hourlyRate: rate,
       isActive: true
     });
 
@@ -65,7 +73,13 @@ router.patch("/:id", protect, adminOnly, async (req, res) => {
     const updates = {};
     for (const key of allowed) if (req.body[key] !== undefined) updates[key] = req.body[key];
     updates.courtType = "Indoor";
-    updates.hourlyRate = 600;
+    if (req.body.hourlyRate !== undefined) {
+      const rate = Number(req.body.hourlyRate);
+      if (!Number.isFinite(rate) || rate <= 0) {
+        return res.status(400).json({ success: false, message: "Hourly rate must be a positive number" });
+      }
+      updates.hourlyRate = rate;
+    }
     const court = await Court.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
     if (!court) return res.status(404).json({ success: false, message: "Court not found" });
     res.json({ success: true, court, message: "Court updated" });

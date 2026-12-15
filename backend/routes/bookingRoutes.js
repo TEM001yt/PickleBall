@@ -1,6 +1,7 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Booking = require("../models/Booking");
+const User = require("../models/User");
 const Court = require("../models/Court");
 const TournamentEvent = require("../models/TournamentEvent");
 const protect = require("../middleware/authMiddleware");
@@ -29,8 +30,8 @@ const eventDateQuery = bookingDate => ({
   ]
 });
 
-const rebalanceBookingShares = async (bookings, session) => {
-  const shares = calculateBookingShares(bookings);
+const rebalanceBookingShares = async (bookings, session, hourlyRate) => {
+  const shares = calculateBookingShares(bookings, hourlyRate);
   for (const booking of bookings) {
     const share = shares.get(String(booking._id));
     booking.totalAmount = share.totalAmount;
@@ -63,7 +64,7 @@ router.get("/availability", async (req, res) => {
         const status = event || isBlocked ? "blocked" : remainingCapacity === 0 ? "full" : "available";
         return { startTime, endTime, status, remainingCapacity, blockedReason: event ? event.title : isBlocked ? "Unavailable" : "" };
       });
-      return { court: { _id: court._id, name: court.name, hourlyRate: HOURLY_RATE, courtType: court.courtType }, slots: availability };
+      return { court: { _id: court._id, name: court.name, hourlyRate: court.hourlyRate || HOURLY_RATE, courtType: court.courtType }, slots: availability };
     });
     res.json({ success: true, bookingDate, hourlyRate: HOURLY_RATE, operatingHours: { open: "05:00", close: "23:00" }, courts: result });
   } catch (error) {
@@ -74,7 +75,25 @@ router.get("/availability", async (req, res) => {
 
 router.post("/", protect, playerOnly, async (req, res) => {
   try {
-    const { courtId, bookingDate, startTime, durationHours = 1, playerCount = 1 } = req.body;
+    const { courtId, bookingDate, startTime, durationHours = 1, playerCount = 1, paymentMethod, paymentStatus, playerUpiId, upiReference, paidAmount } = req.body;
+
+    // All bookings now require upfront UPI payment
+    if (paymentMethod !== "UPI") {
+      return res.status(400).json({ success: false, message: "All bookings require upfront UPI payment." });
+    }
+
+    // Validate playerUpiId
+    const normalizedPlayerUpiId = String(playerUpiId || "").trim().toLowerCase();
+    if (!normalizedPlayerUpiId.includes("@") || !/^[a-z0-9.\-_]{2,64}@[a-z]{2,64}$/.test(normalizedPlayerUpiId)) {
+      return res.status(400).json({ success: false, message: "Enter a valid UPI ID (e.g. name@okicici) — we use it for payment verification and refunds." });
+    }
+
+    // Validate 12-digit UTR
+    const utr = String(upiReference || "").trim();
+    if (!/^\d{12}$/.test(utr)) {
+      return res.status(400).json({ success: false, message: "Enter the 12-digit UPI Transaction ID / UTR from your payment app (GPay, PhonePe, etc.)." });
+    }
+
     if (!courtId || !bookingDate || !startTime) return res.status(400).json({ success: false, message: "Court, date and start time are required" });
     if (!mongoose.isValidObjectId(courtId)) return res.status(400).json({ success: false, message: "Invalid court ID" });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate)) return res.status(400).json({ success: false, message: "Date must use YYYY-MM-DD" });
@@ -128,13 +147,22 @@ router.post("/", protect, playerOnly, async (req, res) => {
           durationHours: hours,
           playerCount: players,
           totalAmount: 0,
-          amountPerPlayer: 0
+          amountPerPlayer: 0,
+          paymentMethod: "UPI",
+          paymentStatus: "PendingVerification",
+          playerUpiId: normalizedPlayerUpiId,
+          upiReference: utr,
+          paidAmount: paidAmount || 0
         });
-        await rebalanceBookingShares([...existingBookings, booking], session);
+        await rebalanceBookingShares([...existingBookings, booking], session, currentCourt.hourlyRate || HOURLY_RATE);
       });
     } finally {
       await session.endSession();
     }
+
+    // Remember on the profile so the next checkout auto-fills it.
+    await User.findByIdAndUpdate(req.user._id, { upiId: normalizedPlayerUpiId });
+
     const populated = await Booking.findById(booking._id).populate("court", "name hourlyRate courtType").populate("user", "name email");
     res.status(201).json({ success: true, message: "Your pickleball court is booked!", booking: populated });
   } catch (error) {
@@ -150,6 +178,48 @@ router.post("/", protect, playerOnly, async (req, res) => {
     }
     console.error("Booking error:", error);
     res.status(500).json({ success: false, message: "Failed to create booking" });
+  }
+});
+
+router.post("/:id/submit-upi", protect, playerOnly, async (req, res) => {
+  try {
+    const { upiReference, playerUpiId } = req.body || {};
+
+    // The player's own UPI ID is required — it is how a refund is sent back
+    // if a paid booking is cancelled, and it is saved to the profile so
+    // future checkouts auto-fill it.
+    const normalizedPlayerUpiId = String(playerUpiId || "").trim().toLowerCase();
+    if (!normalizedPlayerUpiId.includes("@") || !/^[a-z0-9.\-_]{2,64}@[a-z]{2,64}$/.test(normalizedPlayerUpiId)) {
+      return res.status(400).json({ success: false, message: "Enter a valid UPI ID (e.g. name@okicici) — we use it for payment verification and refunds." });
+    }
+
+    // Require 12-digit UTR
+    const utr = String(upiReference || "").trim();
+    if (!/^\d{12}$/.test(utr)) {
+      return res.status(400).json({ success: false, message: "Enter the 12-digit UPI Transaction ID / UTR from your payment app (GPay, PhonePe, etc.)." });
+    }
+
+    const booking = await Booking.findOne({ _id: req.params.id, user: req.user._id, status: "Confirmed" });
+    if (!booking) return res.status(404).json({ success: false, message: "Confirmed booking not found" });
+    if (booking.paymentStatus === "Paid") {
+      return res.status(409).json({ success: false, message: "This booking is already marked as paid" });
+    }
+
+    booking.paymentStatus = "PendingVerification";
+    booking.paymentMethod = "UPI";
+    booking.upiReference = utr;
+    booking.playerUpiId = normalizedPlayerUpiId;
+    booking.paidAmount = booking.totalAmount;
+    await booking.save();
+
+    // Remember on the profile so the next checkout auto-fills it.
+    await User.findByIdAndUpdate(req.user._id, { upiId: normalizedPlayerUpiId });
+
+    const populated = await Booking.findById(booking._id).populate("court", "name hourlyRate courtType").populate("user", "name email");
+    res.json({ success: true, message: "UPI reference submitted. We will verify it shortly.", booking: populated });
+  } catch (error) {
+    console.error("UPI submission error:", error);
+    res.status(500).json({ success: false, message: "Could not submit UPI reference" });
   }
 });
 
@@ -175,6 +245,13 @@ router.patch("/:id/cancel", protect, async (req, res) => {
       await acquireCourtDayLock(currentBooking.court, currentBooking.bookingDate, session);
       cancelledBooking = await Booking.findOne(filter).session(session);
       if (!cancelledBooking) return;
+
+      // If booking was paid, mark as RefundPending so admin knows to refund
+      if (cancelledBooking.paymentStatus === "Paid") {
+        cancelledBooking.paymentStatus = "RefundPending";
+        // Keep paidAmount and upiReference intact for refund tracking
+      }
+
       cancelledBooking.status = "Cancelled";
       await cancelledBooking.save({ session });
 
@@ -183,7 +260,8 @@ router.patch("/:id/cancel", protect, async (req, res) => {
         bookingDate: currentBooking.bookingDate,
         status: "Confirmed"
       }).session(session);
-      await rebalanceBookingShares(remainingBookings, session);
+      const lockedCourt = await Court.findById(currentBooking.court).select("hourlyRate").session(session);
+      await rebalanceBookingShares(remainingBookings, session, lockedCourt?.hourlyRate || HOURLY_RATE);
     });
 
     if (!cancelledBooking) return res.status(404).json({ success: false, message: "Active booking not found" });

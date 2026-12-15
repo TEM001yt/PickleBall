@@ -19,16 +19,24 @@ const canFitPlayers = (bookings, slotKeys, players) => {
   return slotKeys.every(slotKey => (counts.get(slotKey) || 0) + players <= MAX_PLAYERS_PER_SLOT);
 };
 
-const calculateBookingShares = bookings => {
+const calculateBookingShares = (bookings, hourlyRate = HOURLY_RATE) => {
+  const rate = Number(hourlyRate) || HOURLY_RATE;
   const counts = getSlotPlayerCounts(bookings);
   const shares = new Map();
 
   for (const booking of bookings) {
     const players = Number(booking.playerCount) || 1;
-    const totalAmount = (booking.slotKeys || []).reduce((total, slotKey) => {
+    let totalAmount = (booking.slotKeys || []).reduce((total, slotKey) => {
       const playersInSlot = counts.get(slotKey) || 0;
-      return total + (playersInSlot ? HOURLY_RATE * players / playersInSlot : 0);
+      return total + (playersInSlot ? rate * players / playersInSlot : 0);
     }, 0);
+
+    // Once a booking is paid, the amount actually charged stays locked even
+    // if later joins/cancels would otherwise change its dynamic share.
+    if (booking.paymentStatus === "Paid" && Number(booking.paidAmount) > 0) {
+      totalAmount = Number(booking.paidAmount);
+    }
+
     const roundedTotal = Math.round((totalAmount + Number.EPSILON) * 100) / 100;
     shares.set(String(booking._id), {
       totalAmount: roundedTotal,

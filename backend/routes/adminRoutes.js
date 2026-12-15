@@ -105,11 +105,12 @@ router.use(protect, adminOnly);
 
 router.get("/dashboard", async (req, res) => {
   try {
-    const [courts, bookings, players, revenue, monthlyTotals, onlineRegistrations, sponsorEvents] = await Promise.all([
+    const [courts, bookings, players, revenue, collectedRevenueTotals, monthlyTotals, onlineRegistrations, sponsorEvents, refundPendingBookings] = await Promise.all([
       Court.find().sort({ name: 1 }),
       Booking.find({ status: "Confirmed" }).populate("court", "name").populate("user", "name email").sort({ bookingDate: -1, startTime: -1 }).limit(200),
       User.countDocuments({ role: "player" }),
       Booking.aggregate([{ $match: { status: "Confirmed" } }, { $group: { _id: null, total: { $sum: "$totalAmount" } } }]),
+      Booking.aggregate([{ $match: { status: "Confirmed", paymentStatus: "Paid" } }, { $group: { _id: null, total: { $sum: "$paidAmount" } } }]),
       Booking.aggregate([
         { $match: { status: "Confirmed" } },
         { $group: { _id: { $substrBytes: ["$bookingDate", 0, 7] }, revenue: { $sum: "$totalAmount" } } }
@@ -122,7 +123,17 @@ router.get("/dashboard", async (req, res) => {
         .limit(300),
       TournamentEvent.find({ "sponsors.0": { $exists: true } })
         .select("title startDate endDate sponsors")
-        .sort({ startDate: -1, title: 1 })
+        .sort({ startDate: -1, title: 1 }),
+      Booking.find({ status: "Cancelled", paymentStatus: "RefundPending" })
+        .populate("court", "name")
+        .populate("user", "name email upiId")
+        .sort({ bookingDate: -1, startTime: -1 })
+        // Auto-load the refund target: the ID captured at payment, else the
+        // player's saved profile UPI ID — so the QR renders with zero typing.
+        .then(bookings => bookings.map(b => ({
+          ...b.toObject(),
+          playerUpiId: b.playerUpiId || b.user?.upiId || ""
+        })))
     ]);
     const totalsByMonth = new Map(monthlyTotals.map(item => [item._id, item.revenue]));
     const now = new Date();
@@ -140,12 +151,68 @@ router.get("/dashboard", async (req, res) => {
       onlineRegistrations,
       sponsorEvents,
       revenue: revenue[0]?.total || 0,
+      collectedRevenue: collectedRevenueTotals[0]?.total || 0,
+      totalBookedValue: revenue[0]?.total || 0,
       monthlyRevenue,
-      currentMonthRevenue: currentMonth.revenue
+      currentMonthRevenue: currentMonth.revenue,
+      refundPendingBookings
     });
   } catch (error) {
     console.error("Admin dashboard error:", error);
     res.status(500).json({ success: false, message: "Could not load admin dashboard" });
+  }
+});
+
+router.patch("/bookings/:id/payment-status", async (req, res) => {
+  try {
+    const { paymentStatus, playerUpiId } = req.body || {};
+    const allowed = ["Paid", "Unpaid", "PendingVerification", "Refunded"];
+    if (!allowed.includes(paymentStatus)) {
+      return res.status(400).json({ success: false, message: `paymentStatus must be one of: ${allowed.join(", ")}` });
+    }
+
+    // Optional: let the admin save a manually-entered player UPI ID with
+    // the refund (same basic name@bank format check as submit-upi).
+    let normalizedPlayerUpiId = null;
+    if (playerUpiId) {
+      const upi = String(playerUpiId).trim().toLowerCase();
+      if (/^[a-z0-9.\-_]{2,64}@[a-z]{2,64}$/.test(upi)) {
+        normalizedPlayerUpiId = upi;
+      }
+      // Invalid formats are ignored silently — the QR was already used.
+    }
+
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ success: false, message: "Booking not found" });
+
+    // Only allow marking RefundPending -> Refunded (not backwards)
+    if (booking.paymentStatus === "RefundPending" && paymentStatus !== "Refunded") {
+      return res.status(400).json({ success: false, message: "RefundPending bookings can only be marked as Refunded" });
+    }
+
+    booking.paymentStatus = paymentStatus;
+    if (paymentStatus === "Paid") {
+      booking.paidAmount = booking.paidAmount || booking.totalAmount;
+      booking.paidAt = booking.paidAt || new Date();
+      if (!booking.paymentMethod) booking.paymentMethod = "UPI";
+    }
+    if (paymentStatus === "Unpaid") {
+      booking.upiReference = undefined;
+      booking.paidAmount = undefined;
+      booking.paidAt = undefined;
+    }
+    if (paymentStatus === "Refunded") {
+      // Keep paidAmount and upiReference for audit trail; clear paidAt is
+      // intentionally left alone (preserves the refund audit record).
+      if (normalizedPlayerUpiId) booking.playerUpiId = normalizedPlayerUpiId;
+    }
+    await booking.save();
+
+    const populated = await Booking.findById(booking._id).populate("court", "name").populate("user", "name email");
+    res.json({ success: true, message: `Booking marked ${paymentStatus}`, booking: populated });
+  } catch (error) {
+    console.error("Admin payment status error:", error);
+    res.status(500).json({ success: false, message: "Could not update payment status" });
   }
 });
 
