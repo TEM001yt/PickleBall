@@ -1,9 +1,8 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { apiRequest, getAssetUrl } from "../services/api";
-import BracketConnectors from "../components/BracketConnectors";
 import "../styles/TournamentBracket.css";
 
 const entryName = entry => entry ? [entry.playerName, entry.partnerName].filter(Boolean).join(" & ") : "Waiting for winner";
@@ -260,20 +259,6 @@ export default function Events() {
                       {brackets.map(bracket => {
                         const bracketDiv = bracket.division;
                         const totalRounds = bracket.totalRounds;
-                        const semiFinalRoundIndex = totalRounds - 2;
-                        const semiFinalTopMatch = bracket.rounds[semiFinalRoundIndex]?.[0];
-                        const semiFinalBottomMatch = bracket.rounds[semiFinalRoundIndex]?.[1];
-                        const finalMatch = bracket.rounds[totalRounds - 1]?.[0];
-                        const category = categories.find(c => c.key === bracketDiv);
-                        const isDoubles = category && categoryFormat(category) === "duo";
-
-                        // Winner info for connectors
-                        const winnerTopTop = semiFinalTopMatch?.winner ? (semiFinalTopMatch.winner._id === semiFinalTopMatch.player1?._id ? "top" : "bottom") : null;
-                        const winnerTopBottom = semiFinalBottomMatch?.winner ? (semiFinalBottomMatch.winner._id === semiFinalBottomMatch.player1?._id ? "top" : "bottom") : null;
-
-                        // Use ref callback pattern (not useRef in render loop)
-                        const refs = { semiFinalTop: null, semiFinalBottom: null, final: null };
-                        const setRef = (el, name) => { refs[name] = el; };
 
                         return (
                           <section className="division-bracket" key={bracketDiv}>
@@ -281,15 +266,6 @@ export default function Events() {
                               <span className="champion-badge">🏆 Champion: {bracket.champion}</span>
                             )}</h4>
                             <div className="tournament-rounds tournament-bracket-rounds">
-                              {/* SVG Connector Overlay */}
-                              <BracketConnectors
-                                semiFinalTopRef={refs.semiFinalTop}
-                                semiFinalBottomRef={refs.semiFinalBottom}
-                                finalRef={refs.final}
-                                isDoubles={isDoubles}
-                                winnerTopTop={winnerTopTop}
-                                winnerTopBottom={winnerTopBottom}
-                              />
                               {bracket.rounds.map((roundMatches, roundIndex) => (
                                 <section className="tournament-round" key={roundIndex}>
                                   <h4>{roundLabel(roundIndex + 1, totalRounds)}</h4>
@@ -319,23 +295,22 @@ export default function Events() {
                                       const winnerFromTop = hasWinner && match.player1 && match.winner._id === match.player1._id;
                                       const winnerFromBottom = hasWinner && match.player2 && match.winner._id === match.player2._id;
                                       const isBye = match.isBye;
-
-                                      // Assign refs for SVG connectors (semi-finals and final)
-                                      const isSemiFinalTop = roundIndex === semiFinalRoundIndex && match.matchNumber === 1;
-                                      const isSemiFinalBottom = roundIndex === semiFinalRoundIndex && match.matchNumber === 2;
-                                      const isFinal = isFinalRound;
+                                      // CSS fork connectors: outgoing stub when this match
+                                      // feeds a next-round card, incoming fork when this
+                                      // card is fed by two matches from the previous round.
+                                      const hasNextRound = roundIndex + 1 < totalRounds;
+                                      const hasFeeders = roundIndex > 0;
+                                      const feederMatches = hasFeeders
+                                        ? bracket.rounds[roundIndex - 1].filter(feeder => Math.ceil(feeder.matchNumber / 2) === match.matchNumber)
+                                        : [];
+                                      const hasFeederWinner = feederMatches.some(feeder => feeder.winner);
 
                                       return (
                                         <article
-                                          ref={(el) => {
-                                            if (isSemiFinalTop) setRef(el, "semiFinalTop");
-                                            else if (isSemiFinalBottom) setRef(el, "semiFinalBottom");
-                                            else if (isFinal) setRef(el, "final");
-                                          }}
-                                          className="tournament-match bracket-match"
+                                          className={`tournament-match bracket-match${hasNextRound ? " has-next" : ""}${hasFeeders ? " has-feeders" : ""}${hasWinner ? " has-winner" : ""}${hasFeederWinner ? " has-feeder-winner" : ""}`}
                                           key={match._id}
                                           aria-label={matchLabel}
-                                          style={{ gridRow: `${rowStart} / span ${rowSpan}` }}
+                                          style={{ gridRow: `${rowStart} / span ${rowSpan}`, "--bracket-span": rowSpan }}
                                         >
                                           <div
                                             className={`bracket-match-content${hasWinner ? " has-winner" : ""}${winnerFromTop ? " winner-top" : ""}${winnerFromBottom ? " winner-bottom" : ""}${isBye ? " is-bye" : ""}`}

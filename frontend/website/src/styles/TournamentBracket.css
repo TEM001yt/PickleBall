@@ -28,7 +28,7 @@
 .tournament-bracket-rounds {
   --bracket-link-width: 36px;
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--bracket-link-width);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -36,24 +36,11 @@
   position: relative;
 }
 
-/* Container for SVG connectors overlay */
-.bracket-connectors-container {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 10;
-}
-
 .tournament-bracket-rounds .tournament-round {
   display: grid;
   flex: 0 0 260px;
   align-content: start;
   gap: 14px;
-}
-
-/* Final round: center vertically between the two semi-final matches */
-.tournament-bracket-rounds .tournament-round:last-child {
-  align-content: center;
 }
 
 .tournament-bracket-rounds .tournament-round > h4 {
@@ -80,10 +67,12 @@
   padding: 8px 0;
 }
 
-/* Match card — EVERY match gets the same crisp rounded container */
+/* Match card — EVERY match gets the same crisp rounded container.
+   Flex row so the card wrapper is centered vertically within the grid
+   area's span: each next-round match lands halfway between its feeders. */
 .bracket-match {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   position: relative;
   min-width: 0;
   padding: 0;
@@ -106,7 +95,6 @@
   --bottom-row-mid: calc(var(--match-header-height) + var(--match-row-gap) + var(--match-row-height) + var(--match-row-gap) + var(--match-row-height) / 2);
   display: grid;
   grid-template-rows: var(--match-header-height) repeat(2, var(--match-row-height));
-  align-self: center;
   position: relative;
   z-index: 1;
   gap: var(--match-row-gap);
@@ -259,7 +247,51 @@
   background: transparent;
 }
 
-/* OLD CSS CONNECTORS REMOVED - now using SVG overlay in BracketConnectors.jsx */
+/* ── Pure-CSS fork connectors ──────────────────────────────────────────
+   A match that feeds a next-round card draws an outgoing stub to the
+   right (to the middle of the gap). The next-round card draws the fork
+   on its left: top/bottom arms at the exact centers of its two feeder
+   cards, a vertical spine midway across the gap, and a horizontal
+   bridge from the spine into the card. Geometry is derived from the
+   grid row vars + the card's row span, so lines stay exact for
+   2-round (Semi→Final), 3-round (QF→Semi→Final) and deeper brackets. */
+.bracket-match.has-next::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  height: 0;
+  width: calc(var(--bracket-link-width) / 2);
+  border-top: 1.75px solid #cbd5e1;
+}
+
+.bracket-match.has-next.has-winner::after {
+  border-top-color: #15803d;
+}
+
+.bracket-match.has-feeders {
+  --fork-color: #cbd5e1;
+}
+
+.bracket-match.has-feeders.has-feeder-winner {
+  --fork-color: #15803d;
+}
+
+.bracket-match.has-feeders::before {
+  content: "";
+  position: absolute;
+  /* top arm sits at the top feeder card's center; arms are one feeder
+     pitch apart, centered on this card's span */
+  top: calc((((var(--bracket-span) / 2) * var(--bracket-row)) + (((var(--bracket-span) / 2) - 1) * var(--bracket-gap))) / 2);
+  height: calc((var(--bracket-span) / 2) * (var(--bracket-row) + var(--bracket-gap)));
+  left: calc(var(--bracket-link-width) * -1);
+  width: var(--bracket-link-width);
+  border-top: 1.75px solid var(--fork-color);
+  border-bottom: 1.75px solid var(--fork-color);
+  background:
+    linear-gradient(var(--fork-color), var(--fork-color)) right center / 50% 1.75px no-repeat,
+    linear-gradient(var(--fork-color), var(--fork-color)) center / 1.75px 100% no-repeat;
+}
 
 @media (max-width: 560px) {
   .tournament-bracket-rounds {
