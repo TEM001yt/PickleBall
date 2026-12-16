@@ -481,14 +481,18 @@ router.post("/:id/register", protect, playerOnly, async (req, res) => {
   if (!playerName || playerName.length > 120) {
     return res.status(400).json({ success: false, message: "Provide a player name up to 120 characters." });
   }
-  const phoneValidation = validatePhone(phone);
-  if (!phoneValidation.isValid) {
-    return res.status(400).json({ success: false, message: phoneValidation.message });
+  let phoneNormalized = "";
+  let partnerPhoneNormalized = "";
+  try {
+    phoneNormalized = validatePhone(phone);
+  } catch (phoneError) {
+    return res.status(400).json({ success: false, message: phoneError.message });
   }
   if (partnerPhone) {
-    const partnerPhoneValidation = validateOptionalPhone(partnerPhone);
-    if (!partnerPhoneValidation.isValid) {
-      return res.status(400).json({ success: false, message: partnerPhoneValidation.message });
+    try {
+      partnerPhoneNormalized = validateOptionalPhone(partnerPhone);
+    } catch (phoneError) {
+      return res.status(400).json({ success: false, message: phoneError.message });
     }
   }
   try {
@@ -498,14 +502,14 @@ router.post("/:id/register", protect, playerOnly, async (req, res) => {
       playerName,
       partnerName,
       categoryKey,
-      phone: phoneValidation.normalized,
-      partnerPhone: partnerPhone ? validateOptionalPhone(partnerPhone).normalized : "",
+      phone: phoneNormalized,
+      partnerPhone: partnerPhoneNormalized,
       addedByAdmin: false
     });
     // Update user's phone if not already set
-    if (phoneValidation.normalized && !req.user.phone) {
+    if (phoneNormalized && !req.user.phone) {
       const User = require("../models/User");
-      await User.findByIdAndUpdate(req.user._id, { phone: phoneValidation.normalized });
+      await User.findByIdAndUpdate(req.user._id, { phone: phoneNormalized });
     }
     res.status(201).json({
       success: true,
@@ -525,14 +529,18 @@ router.post("/:id/entries", protect, adminOnly, async (req, res) => {
   if (typeof playerName !== "string" || !playerName.trim() || typeof partnerName !== "string" || typeof categoryKey !== "string") {
     return res.status(400).json({ success: false, message: "Provide a player name, category, and a partner name for doubles categories." });
   }
-  const phoneValidation = validatePhone(phone);
-  if (!phoneValidation.isValid) {
-    return res.status(400).json({ success: false, message: phoneValidation.message });
+  let phoneNormalized = "";
+  let partnerPhoneNormalized = "";
+  try {
+    phoneNormalized = validatePhone(phone);
+  } catch (phoneError) {
+    return res.status(400).json({ success: false, message: phoneError.message });
   }
   if (partnerPhone) {
-    const partnerPhoneValidation = validateOptionalPhone(partnerPhone);
-    if (!partnerPhoneValidation.isValid) {
-      return res.status(400).json({ success: false, message: partnerPhoneValidation.message });
+    try {
+      partnerPhoneNormalized = validateOptionalPhone(partnerPhone);
+    } catch (phoneError) {
+      return res.status(400).json({ success: false, message: phoneError.message });
     }
   }
   try {
@@ -541,8 +549,8 @@ router.post("/:id/entries", protect, adminOnly, async (req, res) => {
       playerName,
       partnerName,
       categoryKey: categoryKey.trim(),
-      phone: phoneValidation.normalized,
-      partnerPhone: partnerPhone ? validateOptionalPhone(partnerPhone).normalized : "",
+      phone: phoneNormalized,
+      partnerPhone: partnerPhoneNormalized,
       addedByAdmin: true
     });
     res.status(201).json({
@@ -559,9 +567,24 @@ router.patch("/:id/entries/:entryId", protect, adminOnly, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.params.entryId)) {
     return res.status(400).json({ success: false, message: "Invalid event or participant ID" });
   }
-  const { playerName, partnerName = "", categoryKey } = req.body || {};
+  const { playerName, partnerName = "", categoryKey, phone = "", partnerPhone = "" } = req.body || {};
   if (typeof playerName !== "string" || !playerName.trim() || typeof partnerName !== "string" || (categoryKey !== undefined && typeof categoryKey !== "string")) {
     return res.status(400).json({ success: false, message: "Provide a player name, category, and a partner name for doubles categories." });
+  }
+  let phoneNormalized = "";
+  let partnerPhoneNormalized = "";
+  try {
+    // Phone is required for admin edits, so use validatePhone
+    phoneNormalized = validatePhone(phone);
+  } catch (phoneError) {
+    return res.status(400).json({ success: false, message: phoneError.message });
+  }
+  if (partnerPhone) {
+    try {
+      partnerPhoneNormalized = validateOptionalPhone(partnerPhone);
+    } catch (phoneError) {
+      return res.status(400).json({ success: false, message: phoneError.message });
+    }
   }
 
   const session = await mongoose.startSession();
@@ -580,6 +603,8 @@ router.patch("/:id/entries/:entryId", protect, adminOnly, async (req, res) => {
       entry.playerName = playerName.trim();
       entry.partnerName = partnerName.trim();
       entry.categoryKey = selectedCategoryKey;
+      entry.phone = phoneNormalized;
+      entry.partnerPhone = partnerPhoneNormalized;
       await entry.save({ session });
       if (bracketReset) await event.save({ session });
     });
@@ -679,6 +704,59 @@ router.post("/:id/bracket", protect, adminOnly, async (req, res) => {
   }
 });
 
+router.post("/:id/randomize-bracket", protect, adminOnly, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid event ID" });
+  let session;
+  try {
+    session = await mongoose.startSession();
+    await session.withTransaction(async () => {
+      const event = await lockEventForUpdate(req.params.id, session);
+      if (!isEventOpenForManagement(event)) throw new RegistrationClosed();
+
+      const existingMatches = await TournamentMatch.find({ event: event._id }).session(session);
+      if (existingMatches.some(match => Boolean(match.winner) && !match.isBye)) {
+        throw new Error("Cannot randomize bracket after winners have been declared.");
+      }
+
+      const entries = await TournamentEntry.find({ event: event._id }).sort({ createdAt: 1, _id: 1 }).session(session);
+      if (entries.length < 2) throw new TooFewEntries();
+      if (!canGenerateBrackets(entries)) throw new DivisionNeedsMoreEntries();
+
+      if (existingMatches.length > 0) {
+        await TournamentMatch.deleteMany({ event: event._id }, { session });
+      }
+
+      const entriesByCategory = groupEntriesByCategory(entries);
+      const matches = buildBracketMatches(event._id, entriesByCategory);
+      await TournamentMatch.create(matches, { session, ordered: true });
+      const allMatches = await TournamentMatch.find({ event: event._id }).sort({ division: 1, roundNumber: 1, matchNumber: 1 }).session(session);
+      for (const categoryKey of Object.keys(entriesByCategory)) {
+        const categoryMatches = allMatches.filter(match => match.division === categoryKey);
+        synchronizeBracket(categoryMatches);
+        for (const match of categoryMatches) await match.save({ session });
+      }
+      if (!event.bracketCreatedAt) {
+        event.bracketCreatedAt = new Date();
+        await event.save({ session });
+      }
+    });
+    const event = await TournamentEvent.findById(req.params.id);
+    res.json({ success: true, message: "Bracket draw randomized with fresh matchups.", event: await getEventDetails(event, true) });
+  } catch (error) {
+    if (error instanceof EventNotFound) return res.status(404).json({ success: false, message: "Event not found" });
+    if (error.message === "Cannot randomize bracket after winners have been declared.") {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+    if (error instanceof RegistrationClosed) return res.status(409).json({ success: false, message: "Bracket can only be randomized before the event ends" });
+    if (error instanceof TooFewEntries) return res.status(409).json({ success: false, message: "At least two participants are required to create a bracket" });
+    if (error instanceof DivisionNeedsMoreEntries) return res.status(409).json({ success: false, message: "Each populated category needs at least two entries. Add another participant to every category before generating brackets." });
+    console.error("Randomize tournament bracket error:", error);
+    res.status(500).json({ success: false, message: "Could not randomize bracket" });
+  } finally {
+    if (session) await session.endSession();
+  }
+});
+
 router.patch("/matches/:matchId/winner", protect, adminOnly, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.matchId)) return res.status(400).json({ success: false, message: "Invalid match ID" });
   const { winnerId, score } = req.body || {};
@@ -694,9 +772,27 @@ router.patch("/matches/:matchId/winner", protect, adminOnly, async (req, res) =>
     return String(scoreStr)
       .split(",")
       .map(game => game.split("-").map(part => part.trim()))
-      .filter(parts => parts.length === 2 && parts.every(part => part !== "" && !isNaN(Number(part))));
+      .filter(parts => parts.length === 2 && parts.every(part => /^\d+$/.test(part)));
   };
   const games = parseScore(normalizedScore);
+
+  // Validate scores: both must be present, whole numbers 0-99, and not tied.
+  if (normalizedScore) {
+    if (games.length !== 1) {
+      return res.status(400).json({ success: false, message: "Score must be a single game (e.g. 11-8)." });
+    }
+    const [top, bottom] = games[0];
+    if (top === undefined || bottom === undefined) {
+      return res.status(400).json({ success: false, message: "Both player scores are required." });
+    }
+    const topNum = Number(top), bottomNum = Number(bottom);
+    if (topNum < 0 || topNum > 99 || bottomNum < 0 || bottomNum > 99) {
+      return res.status(400).json({ success: false, message: "Scores must be between 0 and 99." });
+    }
+    if (topNum === bottomNum) {
+      return res.status(400).json({ success: false, message: "Scores cannot be tied." });
+    }
+  }
   const hasBothSidesScored = games.length > 0 && games.every(g => g[0] !== "" && g[1] !== "");
 
   let session;

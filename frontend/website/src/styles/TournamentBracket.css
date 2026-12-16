@@ -6,7 +6,7 @@
 
 .division-bracket > h4 {
   margin: 0 0 18px;
-  color: #1a1a1a;
+  color: var(--text-primary);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: .02em;
@@ -17,9 +17,9 @@
   margin-left: 12px;
   padding: 4px 12px;
   border-radius: 999px;
-  background: #f0fdf4;
-  border: 1px solid #86efac;
-  color: #166534;
+  background: var(--accent-lime-subtle);
+  border: 1px solid var(--accent-lime);
+  color: var(--accent-lime-hover);
   font-size: 12px;
   font-weight: 700;
   vertical-align: middle;
@@ -46,8 +46,8 @@
 .tournament-bracket-rounds .tournament-round > h4 {
   margin: 0;
   padding: 12px 8px;
-  border-bottom: 1px solid #e7e5e4;
-  color: #78716c;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
   text-align: center;
   font-size: 10px;
   font-weight: 700;
@@ -101,14 +101,14 @@
   width: 100%;
   /* Consistent card wrapper for ALL matches (doubles & singles) */
   border-radius: 10px;
-  border: 1px solid #e7e5e4;
-  background: #fafafa;
-  box-shadow: 0 1px 2px rgba(0,0,0,.03);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
 }
 
 .bracket-match-content.has-winner {
-  border-color: #86efac;
-  box-shadow: 0 1px 3px rgba(22,101,52,.08);
+  border-color: var(--accent-lime);
+  box-shadow: 0 1px 3px rgba(22,101,52,.12);
 }
 
 /* Remove old singles special casing - all matches get card treatment now */
@@ -124,11 +124,52 @@
 }
 
 .match-header {
-  color: #9ca3af;
+  color: var(--text-secondary);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
+}
+
+/* Match status badges */
+.match-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.match-status.completed {
+  background: var(--accent-lime-subtle);
+  border: 1px solid var(--accent-lime);
+  color: var(--accent-lime-hover);
+}
+
+.match-status.ongoing {
+  background: var(--accent-lime-subtle);
+  border: 1px solid var(--accent-lime);
+  color: var(--accent-lime-hover);
+  animation: pulse-badge 2s ease-in-out infinite;
+}
+
+.match-status.pending {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+@keyframes pulse-badge {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
 }
 
 .match-actions {
@@ -141,7 +182,7 @@
   padding: 2px 6px;
   border: 0;
   background: transparent;
-  color: #9ca3af;
+  color: var(--text-secondary);
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
@@ -150,8 +191,8 @@
 }
 
 .match-action:hover:not(:disabled) {
-  background: #f0fdf4;
-  color: #166534;
+  background: var(--accent-lime-subtle);
+  color: var(--accent-lime-hover);
 }
 
 .match-action:disabled {
@@ -170,7 +211,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #1a1a1a;
+  color: var(--text-primary);
   text-align: left;
   font: inherit;
   font-size: 13px;
@@ -189,7 +230,7 @@
    W/L badge. The winner's points are highlighted; the loser's stay muted. */
 .match-score {
   flex: 0 0 auto;
-  color: #9ca3af;
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -206,7 +247,7 @@
 
 .match-competitor strong {
   flex: 0 0 auto;
-  color: #9ca3af;
+  color: var(--text-secondary);
   font-size: 10px;
   letter-spacing: .04em;
 }
@@ -216,33 +257,33 @@
 }
 
 .match-competitor.winner-selectable:hover {
-  background: #f0fdf4;
-  color: #166534;
+  background: var(--accent-lime-subtle);
+  color: var(--accent-lime-hover);
 }
 
 .match-competitor.winner-selectable:focus-visible {
-  outline: 2px solid #65a30d;
+  outline: 2px solid var(--accent-lime);
   outline-offset: 2px;
 }
 
 .match-competitor.winner-selected {
-  background: #f0fdf4;
-  color: #166534;
+  background: var(--accent-lime-subtle);
+  color: var(--accent-lime-hover);
   font-weight: 700;
-  box-shadow: inset 3px 0 #65a30d;
+  box-shadow: inset 3px 0 var(--accent-lime);
 }
 
 .match-competitor.winner-selected strong {
-  color: #166534;
+  color: var(--accent-lime-hover);
 }
 
 .match-competitor.winner-lost {
-  color: #a3a3a3;
+  color: var(--text-secondary);
   background: transparent;
 }
 
 .match-competitor.empty {
-  color: #d1d5db;
+  color: var(--text-secondary);
   cursor: default;
   background: transparent;
 }
@@ -262,7 +303,7 @@
   left: 100%;
   height: 0;
   width: calc(var(--bracket-link-width) / 2);
-  border-top: 1.75px solid #cbd5e1;
+  border-top: 1.75px solid var(--border-subtle);
 }
 
 .bracket-match.has-next.has-winner::after {
@@ -270,7 +311,7 @@
 }
 
 .bracket-match.has-feeders {
-  --fork-color: #cbd5e1;
+  --fork-color: var(--border-subtle);
 }
 
 .bracket-match.has-feeders.has-feeder-winner {

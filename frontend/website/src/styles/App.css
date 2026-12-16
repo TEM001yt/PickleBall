@@ -25,6 +25,7 @@
   --text-primary: #09090b;
   --text-secondary: #52525b;
   --border-subtle: #e4e4e7;
+  --border-color: var(--border-subtle);
   --accent-lime: #84cc16;
   --accent-lime-hover: #a3e635;
 
@@ -61,6 +62,7 @@
   --text-primary: #fafafa;
   --text-secondary: #a1a1aa;
   --border-subtle: #27272a;
+  --border-color: var(--border-subtle);
   --accent-lime: #bef264;
   --accent-lime-hover: #a3e635;
 
@@ -679,6 +681,13 @@ a {
 .error-message {
   color: #c62828;
   margin-top: 20px;
+}
+
+.inline-error {
+  color: #c62828;
+  margin-top: 8px;
+  font-size: 13px;
+  margin-left: 4px;
 }
 
 .muted {

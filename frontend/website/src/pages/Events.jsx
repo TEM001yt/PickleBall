@@ -17,7 +17,7 @@ const splitMatchScore = score => {
   const games = String(score || "")
     .split(",")
     .map(game => game.split("-").map(part => part.trim()))
-    .filter(parts => parts.length === 2 && parts.every(part => part !== ""));
+    .filter(parts => parts.length === 2 && parts.every(part => /^\d+$/.test(part)));
   return games.length ? games : null;
 };
 const sideScore = (games, isTop) => games ? games.map(game => game[isTop ? 0 : 1]).join(", ") : "";
@@ -331,6 +331,9 @@ export default function Events() {
                                           >
                                             <div className="match-header-row">
                                               <span className="match-header">{matchLabel}</span>
+                                              <span className={`match-status ${match.winner ? "completed" : (match.player1 && match.player2 && !match.isBye ? "ongoing" : "pending")}`}>
+                                                {match.winner ? "Completed" : (match.player1 && match.player2 && !match.isBye ? "Ongoing" : "Pending")}
+                                              </span>
                                             </div>
                                             {matchRow(match.player1, "player1", true)}
                                             {matchRow(match.player2, "player2", false)}

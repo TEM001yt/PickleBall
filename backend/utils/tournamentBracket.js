@@ -1,5 +1,18 @@
 const entryId = entry => entry ? String(entry._id || entry) : null;
 
+/**
+ * Fisher-Yates shuffle on a shallow copy of the entries array.
+ * Returns a new array; the input is not mutated.
+ */
+const shuffleEntries = entries => {
+  const copy = [...entries];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+
 const reconcileMatch = match => {
   const player1 = entryId(match.player1);
   const player2 = entryId(match.player2);
@@ -18,14 +31,44 @@ const buildBracketMatches = (event, entriesByDivision) => {
   const matches = [];
   for (const [division, entries] of Object.entries(entriesByDivision)) {
     if (!entries.length) continue;
+    // Randomize the draw: shuffle a shallow copy so matchups don't follow registration order.
+    const shuffled = shuffleEntries(entries);
     const roundCount = Math.ceil(Math.log2(entries.length));
     const bracketSize = 2 ** roundCount;
+    const matchCountRound1 = bracketSize / 2;
+    const byeCount = bracketSize - shuffled.length;
+
+    // Spread first-round byes across separate matches so no match pairs two byes.
+    const byeMatchIndices = new Set();
+    for (let b = 0; b < byeCount; b += 1) {
+      byeMatchIndices.add(Math.floor(b * matchCountRound1 / byeCount));
+    }
+
+    // Build Round 1 slots: bracketSize positions paired into matches.
+    const slots = new Array(bracketSize).fill(null);
+    let entryIndex = 0;
+    for (let m = 0; m < matchCountRound1; m += 1) {
+      const slot1 = m * 2;
+      const slot2 = m * 2 + 1;
+      if (byeMatchIndices.has(m)) {
+        // one bye in this match: entry in slot1, bye (null) in slot2
+        slots[slot1] = shuffled[entryIndex++];
+      } else {
+        slots[slot1] = shuffled[entryIndex++];
+        slots[slot2] = shuffled[entryIndex++];
+      }
+    }
+
     for (let roundNumber = 1; roundNumber <= roundCount; roundNumber += 1) {
       const matchCount = bracketSize / (2 ** roundNumber);
       for (let matchNumber = 1; matchNumber <= matchCount; matchNumber += 1) {
         const firstIndex = (matchNumber - 1) * 2;
-        const player1 = roundNumber === 1 ? entries[firstIndex]?._id || null : null;
-        const player2 = roundNumber === 1 ? entries[firstIndex + 1]?._id || null : null;
+        let player1 = null;
+        let player2 = null;
+        if (roundNumber === 1) {
+          player1 = slots[firstIndex] ? slots[firstIndex]._id || null : null;
+          player2 = slots[firstIndex + 1] ? slots[firstIndex + 1]._id || null : null;
+        }
         const winner = Boolean(player1) !== Boolean(player2) ? player1 || player2 : null;
         matches.push({
           event,
