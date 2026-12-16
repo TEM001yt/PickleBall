@@ -79,12 +79,42 @@ a {
   font-size: 14px;
 }
 
+@media (min-width: 1024px) and (max-width: 1280px) {
+  .navbar {
+    padding: 16px 5%;
+    gap: 18px;
+  }
+  .nav-links {
+    gap: 22px;
+  }
+  .nav-links a {
+    font-size: 13.5px;
+  }
+  .nav-actions {
+    gap: 16px;
+  }
+  .login-link {
+    font-size: 13.5px;
+  }
+  .nav-register {
+    padding: 13px 16px;
+    font-size: 13.5px;
+    gap: 0.4rem;
+  }
+}
+
+.nav-register svg,
+.primary-button svg {
+  flex-shrink: 0;
+}
+
 .nav-register,
 .primary-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 0.45rem;
+  white-space: nowrap;
   background: #d9f344;
   color: #111;
   padding: 13px 20px;
