@@ -491,6 +491,16 @@ export default function AdminEvents() {
                         {entryName(entry)}
                         <small>{entry.addedByAdmin ? "Added by admin" : "Registered online"}</small>
                       </span>
+                      <span className="participant-phone">
+                        {entry.phone ? (
+                          <>
+                            <a href={`tel:${entry.phone}`} className="phone-link">📞 {entry.phone}</a>
+                            <a href={`https://wa.me/91${entry.phone}`} target="_blank" rel="noopener noreferrer" className="phone-link whatsapp">💬 WhatsApp</a>
+                          </>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </span>
                       {eventDetails.canManageEntries && (
                         <div className="managed-actions">
                           <button type="button" className="table-action" disabled={busy} onClick={() => editParticipant(entry)}>Edit</button>

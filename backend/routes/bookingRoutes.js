@@ -9,6 +9,7 @@ const playerOnly = require("../middleware/playerMiddleware");
 const { MAX_PLAYERS_PER_SLOT, HOURLY_RATE, getSlotPlayerCounts, canFitPlayers, calculateBookingShares } = require("../utils/bookingPricing");
 const { ensureCourtDayLock, acquireCourtDayLock } = require("../utils/courtDayLock");
 const { eventBlocksBooking } = require("../utils/tournamentDates");
+const { validatePhone, validateOptionalPhone } = require("../utils/phoneValidation");
 const router = express.Router();
 
 const toMinutes = time => { const [h, m] = time.split(":").map(Number); return h * 60 + m; };
@@ -75,7 +76,25 @@ router.get("/availability", async (req, res) => {
 
 router.post("/", protect, playerOnly, async (req, res) => {
   try {
-    const { courtId, bookingDate, startTime, durationHours = 1, playerCount = 1, paymentMethod, paymentStatus, playerUpiId, upiReference, paidAmount } = req.body;
+    const { courtId, bookingDate, startTime, durationHours = 1, playerCount = 1, paymentMethod, paymentStatus, playerUpiId, upiReference, paidAmount, phone, partnerPhone } = req.body;
+
+    // Validate required phone number
+    let normalizedPhone;
+    try {
+      normalizedPhone = validatePhone(phone, "Phone number");
+    } catch (phoneError) {
+      return res.status(400).json({ success: false, message: phoneError.message });
+    }
+
+    // Validate optional partner phone for doubles
+    let normalizedPartnerPhone = "";
+    if (players > 1) {
+      try {
+        normalizedPartnerPhone = validateOptionalPhone(partnerPhone, "Partner's phone number");
+      } catch (phoneError) {
+        return res.status(400).json({ success: false, message: phoneError.message });
+      }
+    }
 
     // All bookings now require upfront UPI payment
     if (paymentMethod !== "UPI") {
@@ -152,6 +171,8 @@ router.post("/", protect, playerOnly, async (req, res) => {
           paymentStatus: "PendingVerification",
           playerUpiId: normalizedPlayerUpiId,
           upiReference: utr,
+          phone: normalizedPhone,
+          partnerPhone: normalizedPartnerPhone,
           paidAmount: paidAmount || 0
         });
         await rebalanceBookingShares([...existingBookings, booking], session, currentCourt.hourlyRate || HOURLY_RATE);
@@ -160,10 +181,13 @@ router.post("/", protect, playerOnly, async (req, res) => {
       await session.endSession();
     }
 
-    // Remember on the profile so the next checkout auto-fills it.
-    await User.findByIdAndUpdate(req.user._id, { upiId: normalizedPlayerUpiId });
+    // Remember phone and UPI on the profile so the next checkout auto-fills it.
+    await User.findByIdAndUpdate(req.user._id, {
+      upiId: normalizedPlayerUpiId,
+      phone: normalizedPhone
+    });
 
-    const populated = await Booking.findById(booking._id).populate("court", "name hourlyRate courtType").populate("user", "name email");
+    const populated = await Booking.findById(booking._id).populate("court", "name hourlyRate courtType").populate("user", "name email phone");
     res.status(201).json({ success: true, message: "Your pickleball court is booked!", booking: populated });
   } catch (error) {
     if (error instanceof SlotCapacityError) {
@@ -183,11 +207,29 @@ router.post("/", protect, playerOnly, async (req, res) => {
 
 router.post("/:id/submit-upi", protect, playerOnly, async (req, res) => {
   try {
-    const { upiReference, playerUpiId } = req.body || {};
+    const { upiReference, playerUpiId, phone, partnerPhone } = req.body || {};
+
+    // Validate required phone number
+    let normalizedPhone;
+    try {
+      normalizedPhone = validatePhone(phone, "Phone number");
+    } catch (phoneError) {
+      return res.status(400).json({ success: false, message: phoneError.message });
+    }
+
+    // Validate optional partner phone for doubles
+    let normalizedPartnerPhone = "";
+    if (booking.playerCount > 1) {
+      try {
+        normalizedPartnerPhone = validateOptionalPhone(partnerPhone, "Partner's phone number");
+      } catch (phoneError) {
+        return res.status(400).json({ success: false, message: phoneError.message });
+      }
+    }
 
     // The player's own UPI ID is required — it is how a refund is sent back
     // if a paid booking is cancelled, and it is saved to the profile so
-    // future checkouts auto-fill it.
+    // future checkouts auto-fills it.
     const normalizedPlayerUpiId = String(playerUpiId || "").trim().toLowerCase();
     if (!normalizedPlayerUpiId.includes("@") || !/^[a-z0-9.\-_]{2,64}@[a-z]{2,64}$/.test(normalizedPlayerUpiId)) {
       return res.status(400).json({ success: false, message: "Enter a valid UPI ID (e.g. name@okicici) — we use it for payment verification and refunds." });
@@ -209,13 +251,18 @@ router.post("/:id/submit-upi", protect, playerOnly, async (req, res) => {
     booking.paymentMethod = "UPI";
     booking.upiReference = utr;
     booking.playerUpiId = normalizedPlayerUpiId;
+    booking.phone = normalizedPhone;
+    booking.partnerPhone = normalizedPartnerPhone;
     booking.paidAmount = booking.totalAmount;
     await booking.save();
 
-    // Remember on the profile so the next checkout auto-fills it.
-    await User.findByIdAndUpdate(req.user._id, { upiId: normalizedPlayerUpiId });
+    // Remember phone and UPI on the profile so the next checkout auto-fills it.
+    await User.findByIdAndUpdate(req.user._id, {
+      upiId: normalizedPlayerUpiId,
+      phone: normalizedPhone
+    });
 
-    const populated = await Booking.findById(booking._id).populate("court", "name hourlyRate courtType").populate("user", "name email");
+    const populated = await Booking.findById(booking._id).populate("court", "name hourlyRate courtType").populate("user", "name email phone");
     res.json({ success: true, message: "UPI reference submitted. We will verify it shortly.", booking: populated });
   } catch (error) {
     console.error("UPI submission error:", error);

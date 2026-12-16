@@ -50,6 +50,7 @@ export default function BookCourt() {
   const [submitting, setSubmitting] = useState(false);
   const [upiReference, setUpiReference] = useState("");
   const [playerUpiId, setPlayerUpiId] = useState(() => getStoredUser()?.upiId || "");
+  const [phone, setPhone] = useState(() => getStoredUser()?.phone || "");
   const [upiModalOpen, setUpiModalOpen] = useState(false);
   const [upiModalSubmitting, setUpiModalSubmitting] = useState(false);
   const [upiModalError, setUpiModalError] = useState("");
@@ -111,6 +112,11 @@ export default function BookCourt() {
       setUpiModalError("Enter a valid UPI ID (e.g. name@okicici) — we use it for payment verification and refunds.");
       return;
     }
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (phoneDigits.length !== 10) {
+      setUpiModalError("Enter a valid 10-digit Indian phone number.");
+      return;
+    }
     const utr = upiReference.trim();
     if (!/^\d{12}$/.test(utr)) {
       setUpiModalError("Enter the 12-digit UPI Transaction ID / UTR from your payment app (GPay, PhonePe, etc.).");
@@ -131,7 +137,8 @@ export default function BookCourt() {
           paymentStatus: "PendingVerification",
           playerUpiId: playerUpiId.trim(),
           upiReference: utr,
-          paidAmount: total
+          paidAmount: total,
+          phone: phoneDigits
         })
       });
       setUpiModalOpen(false);
@@ -280,6 +287,9 @@ export default function BookCourt() {
             <p className="upi-modal-step">Step 2: Enter your UPI ID for verification &amp; refunds</p>
             <label htmlFor="modal-playerUpiId">Your UPI ID (for verification &amp; refunds)</label>
             <input id="modal-playerUpiId" className="booking-input" placeholder="e.g. name@okicici" value={playerUpiId} onChange={e => setPlayerUpiId(e.target.value)} required />
+            <p className="upi-modal-step">Step 3: Phone number for booking confirmation</p>
+            <label htmlFor="modal-phone">Your Phone Number (10 digits, required)</label>
+            <input id="modal-phone" className="booking-input" type="tel" placeholder="e.g. 9876543210" value={phone} onChange={e => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} required />
             <label htmlFor="modal-upiReference">UPI Transaction ID / UTR (12 digits, required)</label>
             <input id="modal-upiReference" className="booking-input" placeholder="12-digit UTR from GPay/PhonePe" value={upiReference} onChange={e => setUpiReference(e.target.value)} required />
             {upiModalError && <p className="error-message">{upiModalError}</p>}

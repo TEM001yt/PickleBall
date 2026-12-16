@@ -107,7 +107,7 @@ router.get("/dashboard", async (req, res) => {
   try {
     const [courts, bookings, players, revenue, collectedRevenueTotals, monthlyTotals, onlineRegistrations, sponsorEvents, refundPendingBookings] = await Promise.all([
       Court.find().sort({ name: 1 }),
-      Booking.find({ status: "Confirmed" }).populate("court", "name").populate("user", "name email").sort({ bookingDate: -1, startTime: -1 }).limit(200),
+      Booking.find({ status: "Confirmed" }).populate("court", "name").populate("user", "name email phone").sort({ bookingDate: -1, startTime: -1 }).limit(200),
       User.countDocuments({ role: "player" }),
       Booking.aggregate([{ $match: { status: "Confirmed" } }, { $group: { _id: null, total: { $sum: "$totalAmount" } } }]),
       Booking.aggregate([{ $match: { status: "Confirmed", paymentStatus: "Paid" } }, { $group: { _id: null, total: { $sum: "$paidAmount" } } }]),
@@ -116,8 +116,8 @@ router.get("/dashboard", async (req, res) => {
         { $group: { _id: { $substrBytes: ["$bookingDate", 0, 7] }, revenue: { $sum: "$totalAmount" } } }
       ]),
       TournamentEntry.find({ addedByAdmin: false })
-        .select("playerName partnerName categoryKey user event createdAt")
-        .populate("user", "name email")
+        .select("playerName partnerName categoryKey user event createdAt phone partnerPhone")
+        .populate("user", "name email phone")
         .populate("event", "title startDate endDate categories")
         .sort({ createdAt: -1 })
         .limit(300),
@@ -126,7 +126,7 @@ router.get("/dashboard", async (req, res) => {
         .sort({ startDate: -1, title: 1 }),
       Booking.find({ status: "Cancelled", paymentStatus: "RefundPending" })
         .populate("court", "name")
-        .populate("user", "name email upiId")
+        .populate("user", "name email phone upiId")
         .sort({ bookingDate: -1, startTime: -1 })
         // Auto-load the refund target: the ID captured at payment, else the
         // player's saved profile UPI ID — so the QR renders with zero typing.

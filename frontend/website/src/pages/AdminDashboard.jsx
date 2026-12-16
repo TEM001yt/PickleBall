@@ -291,7 +291,7 @@ export default function AdminDashboard() {
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
-                <tr><th>Player</th><th>Court</th><th>Date</th><th>Time</th><th>Paid Amount</th><th>Player UPI ID</th><th>UPI Reference</th><th>Action</th></tr>
+                <tr><th>Player</th><th>Court</th><th>Date</th><th>Time</th><th>Paid Amount</th><th>Player UPI ID</th><th>UPI Reference</th><th>Phone</th><th>Action</th></tr>
               </thead>
               <tbody>
                 {data.refundPendingBookings.map(booking => (
@@ -317,6 +317,16 @@ export default function AdminDashboard() {
                       )}
                     </td>
                     <td><code>{booking.upiReference || "—"}</code></td>
+                    <td>
+                      {booking.user?.phone ? (
+                        <>
+                          <a href={`tel:${booking.user.phone}`} className="phone-link">📞 {booking.user.phone}</a>
+                          <a href={`https://wa.me/91${booking.user.phone}`} target="_blank" rel="noopener noreferrer" className="phone-link whatsapp">💬 WhatsApp</a>
+                        </>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
                     <td>
                       {(() => {
                         const manualUpiId = String(manualRefundUpiIds[booking._id] || "").trim();
@@ -536,7 +546,7 @@ export default function AdminDashboard() {
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
-              <tr><th>Player</th><th>Court</th><th>Date</th><th>Time</th><th>Players</th><th>Total</th><th>Status</th><th>Payment</th><th>Action</th></tr>
+              <tr><th>Player</th><th>Court</th><th>Date</th><th>Time</th><th>Players</th><th>Total</th><th>Status</th><th>Payment</th><th>Phone</th><th>Action</th></tr>
             </thead>
             <tbody>
               {data.bookings.map(booking => (
@@ -559,6 +569,16 @@ export default function AdminDashboard() {
                       {booking.paymentStatus === "Paid" && booking.paidAmount != null ? ` · ₹${booking.paidAmount} collected` : ""}
                       {(booking.paymentStatus === "RefundPending" || booking.paymentStatus === "Refunded") && booking.paidAmount != null ? ` · ₹${booking.paidAmount} paid` : ""}
                     </small>
+                  </td>
+                  <td>
+                    {booking.user?.phone ? (
+                      <>
+                        <a href={`tel:${booking.user.phone}`} className="phone-link">📞 {booking.user.phone}</a>
+                        <a href={`https://wa.me/91${booking.user.phone}`} target="_blank" rel="noopener noreferrer" className="phone-link whatsapp">💬 WhatsApp</a>
+                      </>
+                    ) : (
+                      <span className="muted">—</span>
+                    )}
                   </td>
                   <td>
                     {booking.paymentStatus === "Unpaid" || booking.paymentStatus === "PendingVerification" ? (
@@ -721,7 +741,7 @@ export default function AdminDashboard() {
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
-              <tr><th>Player</th><th>Email</th><th>Tournament</th><th>Category</th><th>Partner</th><th>Registered</th></tr>
+              <tr><th>Player</th><th>Email</th><th>Tournament</th><th>Category</th><th>Partner</th><th>Phone</th><th>Registered</th></tr>
             </thead>
             <tbody>
               {onlineRegistrations.map(entry => {
@@ -733,6 +753,16 @@ export default function AdminDashboard() {
                     <td>{entry.event?.title || "Tournament removed"}</td>
                     <td>{category?.name || "—"}</td>
                     <td>{entry.partnerName || "—"}</td>
+                    <td>
+                      {entry.phone ? (
+                        <>
+                          <a href={`tel:${entry.phone}`} className="phone-link">📞 {entry.phone}</a>
+                          <a href={`https://wa.me/91${entry.phone}`} target="_blank" rel="noopener noreferrer" className="phone-link whatsapp">💬 WhatsApp</a>
+                        </>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
                     <td>{new Date(entry.createdAt).toLocaleDateString()}</td>
                   </tr>
                 );

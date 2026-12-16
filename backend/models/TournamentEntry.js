@@ -6,6 +6,8 @@ const tournamentEntrySchema = new mongoose.Schema({
   playerName: { type: String, required: true, trim: true },
   partnerName: { type: String, trim: true, default: "" },
   categoryKey: { type: String, required: true, trim: true },
+  phone: { type: String, trim: true, default: "" },
+  partnerPhone: { type: String, trim: true, default: "" },
   addedByAdmin: { type: Boolean, default: false }
 }, { timestamps: true });
 

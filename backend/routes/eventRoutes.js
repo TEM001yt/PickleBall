@@ -20,6 +20,10 @@ const playerOnly = require("../middleware/playerMiddleware");
 const { ensureCourtDayLock, acquireCourtDayLock } = require("../utils/courtDayLock");
 const { normalizeSponsors } = require("../utils/tournamentSponsors");
 const {
+  validatePhone,
+  validateOptionalPhone
+} = require("../utils/phoneValidation");
+const {
   uploadTournamentImage,
   hasValidImageSignature,
   storedImagePath,
@@ -90,6 +94,8 @@ const serializeEntry = entry => entry ? {
   playerName: entry.playerName,
   partnerName: entry.partnerName || "",
   categoryKey: getEntryCategoryKey(entry),
+  phone: entry.phone || "",
+  partnerPhone: entry.partnerPhone || "",
   addedByAdmin: Boolean(entry.addedByAdmin)
 } : null;
 
@@ -418,7 +424,7 @@ router.patch("/:id/promotion", protect, adminOnly, uploadTournamentImage, async 
   }
 });
 
-const addEntry = async ({ eventId, user, playerName, partnerName, categoryKey, addedByAdmin }) => {
+const addEntry = async ({ eventId, user, playerName, partnerName, categoryKey, phone = "", partnerPhone = "", addedByAdmin }) => {
   const session = await mongoose.startSession();
   let entry;
   let bracketReset = false;
@@ -438,6 +444,8 @@ const addEntry = async ({ eventId, user, playerName, partnerName, categoryKey, a
         playerName: playerName.trim(),
         partnerName: partnerName.trim(),
         categoryKey,
+        phone: phone.trim(),
+        partnerPhone: partnerPhone.trim(),
         addedByAdmin
       }], { session });
       entry = created;
@@ -468,8 +476,20 @@ router.post("/:id/register", protect, playerOnly, async (req, res) => {
     : typeof submittedPlayerName === "string" ? submittedPlayerName.trim() : "";
   const partnerName = typeof req.body?.partnerName === "string" ? req.body.partnerName : "";
   const categoryKey = typeof req.body?.categoryKey === "string" ? req.body.categoryKey.trim() : "";
+  const phone = typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+  const partnerPhone = typeof req.body?.partnerPhone === "string" ? req.body.partnerPhone.trim() : "";
   if (!playerName || playerName.length > 120) {
     return res.status(400).json({ success: false, message: "Provide a player name up to 120 characters." });
+  }
+  const phoneValidation = validatePhone(phone);
+  if (!phoneValidation.isValid) {
+    return res.status(400).json({ success: false, message: phoneValidation.message });
+  }
+  if (partnerPhone) {
+    const partnerPhoneValidation = validateOptionalPhone(partnerPhone);
+    if (!partnerPhoneValidation.isValid) {
+      return res.status(400).json({ success: false, message: partnerPhoneValidation.message });
+    }
   }
   try {
     const { entry, bracketReset } = await addEntry({
@@ -478,8 +498,15 @@ router.post("/:id/register", protect, playerOnly, async (req, res) => {
       playerName,
       partnerName,
       categoryKey,
+      phone: phoneValidation.normalized,
+      partnerPhone: partnerPhone ? validateOptionalPhone(partnerPhone).normalized : "",
       addedByAdmin: false
     });
+    // Update user's phone if not already set
+    if (phoneValidation.normalized && !req.user.phone) {
+      const User = require("../models/User");
+      await User.findByIdAndUpdate(req.user._id, { phone: phoneValidation.normalized });
+    }
     res.status(201).json({
       success: true,
       message: bracketReset
@@ -494,9 +521,19 @@ router.post("/:id/register", protect, playerOnly, async (req, res) => {
 
 router.post("/:id/entries", protect, adminOnly, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid event ID" });
-  const { playerName, partnerName = "", categoryKey } = req.body || {};
+  const { playerName, partnerName = "", categoryKey, phone = "", partnerPhone = "" } = req.body || {};
   if (typeof playerName !== "string" || !playerName.trim() || typeof partnerName !== "string" || typeof categoryKey !== "string") {
     return res.status(400).json({ success: false, message: "Provide a player name, category, and a partner name for doubles categories." });
+  }
+  const phoneValidation = validatePhone(phone);
+  if (!phoneValidation.isValid) {
+    return res.status(400).json({ success: false, message: phoneValidation.message });
+  }
+  if (partnerPhone) {
+    const partnerPhoneValidation = validateOptionalPhone(partnerPhone);
+    if (!partnerPhoneValidation.isValid) {
+      return res.status(400).json({ success: false, message: partnerPhoneValidation.message });
+    }
   }
   try {
     const { entry, bracketReset } = await addEntry({
@@ -504,6 +541,8 @@ router.post("/:id/entries", protect, adminOnly, async (req, res) => {
       playerName,
       partnerName,
       categoryKey: categoryKey.trim(),
+      phone: phoneValidation.normalized,
+      partnerPhone: partnerPhone ? validateOptionalPhone(partnerPhone).normalized : "",
       addedByAdmin: true
     });
     res.status(201).json({

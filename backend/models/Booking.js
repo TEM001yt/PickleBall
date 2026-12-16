@@ -16,6 +16,8 @@ const bookingSchema = new mongoose.Schema({
   paymentMethod: { type: String, enum: ["UPI"], default: "UPI" },
   upiReference: { type: String, trim: true },
   playerUpiId: { type: String, trim: true, lowercase: true },
+  phone: { type: String, trim: true, default: "" },
+  partnerPhone: { type: String, trim: true, default: "" },
   paidAmount: { type: Number, min: 0 },
   paidAt: { type: Date }
 }, { timestamps: true });

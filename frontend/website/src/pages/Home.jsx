@@ -1,33 +1,58 @@
-
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
   CalendarDays,
   MapPin,
-  Users
+  Users,
+  Clock,
+  Trophy,
 } from "lucide-react";
 
 export default function Home() {
   const courtsLink = localStorage.getItem("token") ? "/courts" : "/login";
+
+  const steps = [
+    {
+      number: "01",
+      title: "Pick a court",
+      body: "Choose any available court and time slot that works for you.",
+    },
+    {
+      number: "02",
+      title: "Book your spot",
+      body: "Confirm your booking and pay securely online in seconds.",
+    },
+    {
+      number: "03",
+      title: "Show up & play",
+      body: "Walk in, grab a paddle, and own the game.",
+    },
+  ];
+
+  const amenities = [
+    { label: "Open play", value: "Up to 4 players per court" },
+    { label: "Rate", value: "₹600 / hour" },
+    { label: "Hours", value: "5:00 AM – 11:00 PM" },
+    { label: "Standby", value: "Walk-in welcome, subject to availability" },
+    { label: "Cancellation", value: "Free up to 3 hours before play" },
+  ];
 
   return (
     <main>
       <section className="hero">
         <div className="hero-content">
           <span className="eyebrow">
-            PLAY. CONNECT. COMPETE.
+            INDOOR PICKLEBALL CLUB
           </span>
 
           <h1>
-            FIND YOUR
-            <br />
-            <span>COURT.</span>
-            OWN THE GAME.
+            Book your court.<br />
+            <span>Own the game.</span>
           </h1>
 
           <p>
-            Discover courts, meet players and book your
-            next pickleball game in just a few clicks.
+            Reserve a court, join open play, or sign up for the next
+            tournament in just a few taps.
           </p>
 
           <div className="hero-actions">
@@ -35,8 +60,8 @@ export default function Home() {
               Book a Court <ArrowRight size={19} />
             </Link>
 
-            <Link to="/register" className="secondary-button">
-              Join the Community
+            <Link to="/events" className="secondary-button">
+              Upcoming Tournaments
             </Link>
           </div>
 
@@ -58,18 +83,105 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="intro-section">
-        <span className="eyebrow">WELCOME TO PICKLEBALL</span>
-        <h2>MORE THAN A GAME.</h2>
-        <p>
-          Your place to discover courts, book playing time
-          and connect with the pickleball community.
-        </p>
+      <section className="court-highlights">
+        <div className="section-head">
+          <span className="eyebrow">Live Court Highlights</span>
+          <h2>Courts are waiting.</h2>
+        </div>
 
-        <Link to={courtsLink} className="text-link">
-          Explore Courts <ArrowRight size={18} />
-        </Link>
+        <div className="highlights-grid">
+          <div className="highlight-card">
+            <div className="highlight-icon">
+              <Clock size={20} />
+            </div>
+            <div className="highlight-body">
+              <h3>Open Play</h3>
+              <p>Up to 4 players per court, all skill levels welcome.</p>
+            </div>
+          </div>
+
+          <div className="highlight-card">
+            <div className="highlight-icon">
+              <div className="highlight-rupee">₹</div>
+            </div>
+            <div className="highlight-body">
+              <h3>₹600 / hour</h3>
+              <p>Transparent hourly rate, no hidden fees.</p>
+            </div>
+          </div>
+
+          <div className="highlight-card">
+            <div className="highlight-icon">
+              <Trophy size={20} />
+            </div>
+            <div className="highlight-body">
+              <h3>Tournaments</h3>
+              <p>Weekly brackets and community events.</p>
+            </div>
+          </div>
+        </div>
       </section>
+
+      <section className="how-it-works">
+        <div className="section-head">
+          <span className="eyebrow">How it works</span>
+          <h2>Book in three steps.</h2>
+        </div>
+
+        <div className="steps-grid">
+          {steps.map((step) => (
+            <div className="step-card" key={step.number}>
+              <div className="step-number">{step.number}</div>
+              <div className="step-body">
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="amenities-rules">
+        <div className="section-head">
+          <span className="eyebrow">Venue &amp; rules</span>
+          <h2>Know before you play.</h2>
+        </div>
+
+        <div className="amenities-grid">
+          {amenities.map((item) => (
+            <div className="amenity-card" key={item.label}>
+              <span className="amenity-label">{item.label}</span>
+              <span className="amenity-value">{item.value}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer className="site-footer">
+        <div className="footer-brand">
+          <span className="brand-icon">P</span>PICKLEBALL<span className="brand-dot">.</span>
+        </div>
+
+        <div className="footer-links">
+          <div className="footer-group">
+            <span className="footer-group-title">Quick links</span>
+            <Link to="/">Home</Link>
+            <Link to="/courts">Courts</Link>
+            <Link to="/events">Events</Link>
+            <Link to="/community">Community</Link>
+          </div>
+
+          <div className="footer-group">
+            <span className="footer-group-title">Account</span>
+            <Link to="/login">Login</Link>
+            <Link to="/register">Join Now</Link>
+          </div>
+        </div>
+
+        <div className="footer-note">
+          Indoor Pickleball Club &bull; Hours: 5:00 AM – 11:00 PM
+        </div>
+      </footer>
     </main>
   );
 }

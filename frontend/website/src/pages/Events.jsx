@@ -45,6 +45,8 @@ export default function Events() {
   const [playerNames, setPlayerNames] = useState({});
   const [partnerNames, setPartnerNames] = useState({});
   const [categoryKeys, setCategoryKeys] = useState({});
+  const [phones, setPhones] = useState({});
+  const [partnerPhones, setPartnerPhones] = useState({});
   const [error, setError] = useState("");
   const [registeringId, setRegisteringId] = useState("");
   const [success, setSuccess] = useState("");
@@ -95,12 +97,21 @@ export default function Events() {
       const categoryKey = categoryKeys[event._id] || event.categories?.[0]?.key;
       const category = event.categories?.find(item => item.key === categoryKey);
       if (!category) throw new Error("Select a tournament category.");
+
+      const phone = phones[event._id]?.replace(/\D/g, "") || user?.phone || "";
+      if (phone.length !== 10) throw new Error("Enter a valid 10-digit phone number.");
+
+      const partnerPhone = partnerPhones[event._id]?.replace(/\D/g, "") || "";
+      if (partnerPhone && partnerPhone.length !== 10) throw new Error("Partner phone must be a valid 10-digit number.");
+
       const data = await apiRequest(`/api/events/${event._id}/register`, {
         method: "POST",
         body: JSON.stringify({
           playerName: playerNames[event._id] ?? user?.name ?? "",
           categoryKey,
-          partnerName: categoryFormat(category) === "duo" ? partnerNames[event._id] || "" : ""
+          partnerName: categoryFormat(category) === "duo" ? partnerNames[event._id] || "" : "",
+          phone,
+          partnerPhone
         })
       });
       setSuccess(data.message);
@@ -406,6 +417,29 @@ export default function Events() {
                               value={partnerNames[item._id] || ""}
                               onChange={formEvent => setPartnerNames({ ...partnerNames, [item._id]: formEvent.target.value })}
                               required
+                            />
+                          </label>
+                        )}
+                        <label>
+                          Phone number (10 digits, required)
+                          <input
+                            className="booking-input"
+                            type="tel"
+                            placeholder="e.g. 9876543210"
+                            value={phones[item._id] || user?.phone || ""}
+                            onChange={formEvent => setPhones({ ...phones, [item._id]: formEvent.target.value.replace(/\D/g, "").slice(0, 10) })}
+                            required
+                          />
+                        </label>
+                        {selectedCategory && categoryFormat(selectedCategory) === "duo" && (
+                          <label>
+                            Partner phone number (10 digits, optional)
+                            <input
+                              className="booking-input"
+                              type="tel"
+                              placeholder="e.g. 9876543210"
+                              value={partnerPhones[item._id] || ""}
+                              onChange={formEvent => setPartnerPhones({ ...partnerPhones, [item._id]: formEvent.target.value.replace(/\D/g, "").slice(0, 10) })}
                             />
                           </label>
                         )}
