@@ -3,12 +3,14 @@ import { useEffect, useState, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
 import { formatTime12h } from "../utils/timeFormat";
+import FeedbackMessage from "../components/FeedbackMessage";
 
 function MyBookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [success, setSuccess] = useState("");
+  const [bookingFeedback, setBookingFeedback] = useState({});
   const [cancellingId, setCancellingId] = useState(null);
   const [activeFilter, setActiveFilter] = useState("upcoming"); // "upcoming" | "cancelled" | "all"
 
@@ -18,12 +20,12 @@ function MyBookings() {
   const fetchBookings = async () => {
     try {
       setLoading(true);
-      setError("");
+      setLoadError("");
 
       const data = await apiRequest("/api/bookings/my");
       setBookings(data.bookings || []);
     } catch (err) {
-      setError(err.message);
+      setLoadError(err.message);
 
       if (err.status === 401 || !localStorage.getItem("token")) {
         navigate("/login");
@@ -45,10 +47,14 @@ function MyBookings() {
     const bookingDateTime = new Date(`${booking.bookingDate}T${booking.startTime}`);
     const isPast = bookingDateTime < new Date();
     const isPaid = booking.paymentStatus === "Paid";
+    const isMockPayment = booking.paymentStatus === "Mock";
 
     let confirmMessage = "Are you sure you want to cancel this booking?";
     if (isPaid) {
       confirmMessage += "\n\nRazorpay will process the refund after cancellation. If it cannot be completed, the booking will remain marked Paid and you should contact the venue.";
+    }
+    if (isMockPayment) {
+      confirmMessage += "\n\nThis test booking did not charge money; no refund is needed.";
     }
     if (isPast) {
       confirmMessage += "\n\nThis booking has already passed.";
@@ -59,6 +65,11 @@ function MyBookings() {
     if (!confirmed) return;
     if (isPast) return;
 
+    setBookingFeedback(current => {
+      const next = { ...current };
+      delete next[bookingId];
+      return next;
+    });
     try {
       setCancellingId(bookingId);
 
@@ -67,10 +78,18 @@ function MyBookings() {
       });
 
       await fetchBookings();
-      if (result.refundFailed) setError(result.message);
-      else setSuccess(result.message || "Booking cancelled.");
+      setBookingFeedback(current => ({
+        ...current,
+        [bookingId]: {
+          type: result.refundFailed ? "error" : "success",
+          message: result.message || "Booking cancelled."
+        }
+      }));
     } catch (err) {
-      setError(err.message);
+      setBookingFeedback(current => ({
+        ...current,
+        [bookingId]: { type: "error", message: err.message }
+      }));
     } finally {
       setCancellingId(null);
     }
@@ -166,10 +185,11 @@ function MyBookings() {
         </Link>
       </div>
 
-      {error && <div className="booking-error">{error}</div>}
-      {success && <div className="booking-success">{success}</div>}
+      <section className="booking-results">
+        <FeedbackMessage>{loadError}</FeedbackMessage>
+        {success && <div className="booking-success">{success}</div>}
 
-      <div className="booking-filter-tabs">
+        <div className="booking-filter-tabs">
         <button
           className={`filter-tab ${activeFilter === "upcoming" ? "active" : ""}`}
           onClick={() => setActiveFilter("upcoming")}
@@ -188,9 +208,15 @@ function MyBookings() {
         >
           All <span className="filter-count">{filterCounts.all}</span>
         </button>
-      </div>
+        </div>
 
-      {filteredBookings.length === 0 ? (
+      {Object.entries(bookingFeedback)
+        .filter(([bookingId]) => !filteredBookings.some(booking => booking._id === bookingId))
+        .map(([bookingId, notice]) => (
+          <FeedbackMessage key={bookingId} type={notice.type}>{notice.message}</FeedbackMessage>
+        ))}
+
+      {filteredBookings.length === 0 ? (loadError ? null : (
         <div className="empty-bookings">
           <h2>
             {activeFilter === "upcoming"
@@ -217,10 +243,13 @@ function MyBookings() {
             </Link>
           )}
         </div>
-      ) : (
+      )) : (
         <div className="my-bookings-list">
           {filteredBookings.map((booking) => {
-            const paymentStatus = booking.paymentStatus === "Refunded" ? "Refunded" : "Paid";
+            const isMockPayment = booking.paymentStatus === "Mock";
+            const paymentStatus = isMockPayment
+              ? "Mock · not charged"
+              : booking.paymentStatus || "Paid";
             const statusLower = (booking.status || "").toLowerCase();
             const isConfirmed = statusLower === "confirmed";
             const isCancelled = statusLower === "cancelled";
@@ -251,7 +280,7 @@ function MyBookings() {
                     >
                       {booking.status}
                     </span>
-                    <span className="payment-status payment-paid">
+                    <span className={`payment-status ${isMockPayment ? "payment-mock" : "payment-paid"}`}>
                       {paymentStatus}
                     </span>
                     {booking.razorpayPaymentId && (
@@ -310,11 +339,17 @@ function MyBookings() {
                     )}
                   </div>
                 </div>
+                {bookingFeedback[booking._id] && (
+                  <FeedbackMessage type={bookingFeedback[booking._id].type}>
+                    {bookingFeedback[booking._id].message}
+                  </FeedbackMessage>
+                )}
               </div>
             );
           })}
         </div>
       )}
+      </section>
     </div>
   );
 }

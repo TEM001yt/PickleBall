@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
 import { formatTime12h } from "../utils/timeFormat";
+import FeedbackMessage from "../components/FeedbackMessage";
 
 const pad = n => String(n).padStart(2, "0");
 const toISODate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -96,47 +97,49 @@ export default function Courts() {
           ))}
         </div>
       </div>
-      <div className="availability-legend"><span><i className="dot available-dot" /> Available spots</span><span><i className="dot booked-dot" /> Full</span><span><i className="dot blocked-dot" /> Unavailable / passed</span></div>
-      {loading && <p>Checking court availability...</p>}
-      {error && <p className="error-message">{error}</p>}
-      {!loading && !error && courts.length === 0 && <p>No courts are active. Please contact the administrator.</p>}
-      <div className="availability-courts">
-        {courts.map(({ court, slots }) => {
-          const firstBookable = slots.find(slot => slotView(slot).bookable);
-          return (
-            <section className="availability-card" key={court._id}>
-              <div className="availability-card-head">
-                <div><span className="eyebrow">INDOOR PICKLEBALL</span><h2>{court.name}</h2></div>
-                <div className="availability-card-actions">
-                  <strong>₹600<span>/hour</span></strong>
-                  <button
-                    type="button"
-                    className="book-court-button"
-                    disabled={!firstBookable}
-                    title={firstBookable ? `Book ${court.name}` : "No bookable times on this date"}
-                    onClick={() => firstBookable && navigate(`/book/${court._id}?date=${date}&start=${firstBookable.startTime}`)}
-                  >Book Court</button>
-                </div>
-              </div>
-              <div className="slot-grid">
-                {slots.map(slot => {
-                  const view = slotView(slot);
-                  return (
+      <section className="availability-results">
+        <div className="availability-legend"><span><i className="dot available-dot" /> Available spots</span><span><i className="dot booked-dot" /> Full</span><span><i className="dot blocked-dot" /> Unavailable / passed</span></div>
+        {loading && <p>Checking court availability...</p>}
+        <FeedbackMessage>{error}</FeedbackMessage>
+        {!loading && !error && courts.length === 0 && <p>No courts are active. Please contact the administrator.</p>}
+        <div className="availability-courts">
+          {courts.map(({ court, slots }) => {
+            const firstBookable = slots.find(slot => slotView(slot).bookable);
+            return (
+              <section className="availability-card" key={court._id}>
+                <div className="availability-card-head">
+                  <div><span className="eyebrow">INDOOR PICKLEBALL</span><h2>{court.name}</h2></div>
+                  <div className="availability-card-actions">
+                    <strong>₹600<span>/hour</span></strong>
                     <button
-                      key={slot.startTime}
-                      disabled={!view.bookable}
-                      className={`slot-choice ${view.state}`}
-                      title={view.bookable ? view.title : view.title}
-                      onClick={() => view.bookable && navigate(`/book/${court._id}?date=${date}&start=${slot.startTime}`)}
-                    >{formatTime12h(slot.startTime)}<small>{view.label}</small></button>
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })}
-      </div>
-      <p className="availability-footnote">Opening hours: 5:00 AM – 11:00 PM. Bookings are in one-hour blocks. Each court hour fits up to 4 players, and the fee is split across everyone booked. If your preferred time is unavailable, choose another court above.</p>
+                      type="button"
+                      className="book-court-button"
+                      disabled={!firstBookable}
+                      title={firstBookable ? `Book ${court.name}` : "No bookable times on this date"}
+                      onClick={() => firstBookable && navigate(`/book/${court._id}?date=${date}&start=${firstBookable.startTime}`)}
+                    >Book Court</button>
+                  </div>
+                </div>
+                <div className="slot-grid">
+                  {slots.map(slot => {
+                    const view = slotView(slot);
+                    return (
+                      <button
+                        key={slot.startTime}
+                        disabled={!view.bookable}
+                        className={`slot-choice ${view.state}`}
+                        title={view.bookable ? view.title : view.title}
+                        onClick={() => view.bookable && navigate(`/book/${court._id}?date=${date}&start=${slot.startTime}`)}
+                      >{formatTime12h(slot.startTime)}<small>{view.label}</small></button>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+        <p className="availability-footnote">Opening hours: 5:00 AM – 11:00 PM. Bookings are in one-hour blocks. Each court hour fits up to 4 players, and the fee is split across everyone booked. If your preferred time is unavailable, choose another court above.</p>
+      </section>
       <p><Link to="/my-bookings" className="text-link">View my bookings →</Link></p>
     </main>
   );

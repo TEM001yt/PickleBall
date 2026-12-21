@@ -179,7 +179,7 @@ const rebalanceBookingShares = async (bookings, session, hourlyRate) => {
       const playersInSlot = counts.get(slotKey) || 0;
       return total + (playersInSlot ? (rate * players) / playersInSlot : 0);
     }, 0);
-    if (booking.paymentStatus === "Paid" && Number(booking.paidAmount) > 0) {
+    if (["Paid", "Mock"].includes(booking.paymentStatus) && Number(booking.paidAmount) > 0) {
       totalAmount = Number(booking.paidAmount);
     }
     const roundedTotal = Math.round((totalAmount + Number.EPSILON) * 100) / 100;

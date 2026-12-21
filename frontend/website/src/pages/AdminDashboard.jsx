@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CalendarClock } from "lucide-react";
 import { apiRequest } from "../services/api";
 import { formatTime12h, generateSlotOptions } from "../utils/timeFormat";
+import FeedbackMessage from "../components/FeedbackMessage";
 
 const emptyCourt = { name: "", hourlyRate: 600 };
 const formatCurrency = amount => `₹${Number(amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
@@ -35,9 +36,24 @@ export default function AdminDashboard() {
   const [newCourt, setNewCourt] = useState(emptyCourt);
   const [blockingCourtId, setBlockingCourtId] = useState("");
   const [blockForm, setBlockForm] = useState(createEmptyBlockForm);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [feedback, setFeedback] = useState({});
   const [busy, setBusy] = useState(false);
+
+  const showFeedback = (key, type, message) => {
+    setFeedback(current => ({ ...current, [key]: { type, message } }));
+  };
+  const clearFeedback = key => {
+    setFeedback(current => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  };
+  const renderFeedback = key => {
+    const notice = feedback[key];
+    return notice && <FeedbackMessage type={notice.type}>{notice.message}</FeedbackMessage>;
+  };
 
   const monthlyRevenue = data.monthlyRevenue || [];
   const maxMonthlyRevenue = Math.max(1, ...monthlyRevenue.map(item => Number(item.revenue) || 0));
@@ -52,9 +68,9 @@ export default function AdminDashboard() {
       ]);
       setData(dashboard);
       setPlayers(playerData.players || []);
-      setError("");
+      setLoadError("");
     } catch (requestError) {
-      setError(requestError.message);
+      setLoadError(requestError.message);
     }
   };
 
@@ -65,8 +81,7 @@ export default function AdminDashboard() {
   const addCourt = async event => {
     event.preventDefault();
     setBusy(true);
-    setError("");
-    setSuccess("");
+    clearFeedback("addCourt");
 
     try {
       const result = await apiRequest("/api/courts", {
@@ -83,10 +98,10 @@ export default function AdminDashboard() {
         courts: [...current.courts, result.court].sort((first, second) => first.name.localeCompare(second.name))
       }));
       setNewCourt({ ...emptyCourt });
-      setSuccess("Court added successfully.");
+      showFeedback("addCourt", "success", "Court added successfully.");
       await load();
     } catch (requestError) {
-      setError(requestError.message);
+      showFeedback("addCourt", "error", requestError.message);
     } finally {
       setBusy(false);
     }
@@ -96,6 +111,8 @@ export default function AdminDashboard() {
     const name = window.prompt("Court name", court.name);
     if (name === null) return;
 
+    const key = `court:${court._id}`;
+    clearFeedback(key);
     setBusy(true);
     try {
       await apiRequest(`/api/courts/${court._id}`, {
@@ -103,8 +120,9 @@ export default function AdminDashboard() {
         body: JSON.stringify({ name })
       });
       await load();
+      showFeedback(key, "success", `Court name updated for ${court.name}.`);
     } catch (requestError) {
-      setError(requestError.message);
+      showFeedback(key, "error", requestError.message);
     } finally {
       setBusy(false);
     }
@@ -113,30 +131,32 @@ export default function AdminDashboard() {
   const updateCourtPrice = async court => {
     const answer = window.prompt("Hourly rate (₹) for this court", court.hourlyRate ?? 600);
     if (answer === null) return;
+    const key = `court:${court._id}`;
     const hourlyRate = Number(answer);
     if (!Number.isFinite(hourlyRate) || hourlyRate <= 0) {
-      setError("Hourly rate must be a positive number.");
+      showFeedback(key, "error", "Hourly rate must be a positive number.");
       return;
     }
 
     setBusy(true);
-    setError("");
-    setSuccess("");
+    clearFeedback(key);
     try {
       await apiRequest(`/api/courts/${court._id}`, {
         method: "PATCH",
         body: JSON.stringify({ hourlyRate })
       });
-      setSuccess(`Hourly rate updated for ${court.name}.`);
+      showFeedback(key, "success", `Hourly rate updated for ${court.name}.`);
       await load();
     } catch (requestError) {
-      setError(requestError.message);
+      showFeedback(key, "error", requestError.message);
     } finally {
       setBusy(false);
     }
   };
 
   const toggleCourt = async court => {
+    const key = `court:${court._id}`;
+    clearFeedback(key);
     setBusy(true);
     try {
       await apiRequest(`/api/courts/${court._id}`, {
@@ -144,8 +164,9 @@ export default function AdminDashboard() {
         body: JSON.stringify({ isActive: !court.isActive })
       });
       await load();
+      showFeedback(key, "success", `${court.name} ${court.isActive ? "deactivated" : "activated"}.`);
     } catch (requestError) {
-      setError(requestError.message);
+      showFeedback(key, "error", requestError.message);
     } finally {
       setBusy(false);
     }
@@ -153,20 +174,20 @@ export default function AdminDashboard() {
 
   const blockTime = async (court, event) => {
     event.preventDefault();
+    const key = `court:${court._id}`;
+    clearFeedback(key);
     setBusy(true);
-    setError("");
-    setSuccess("");
     try {
       await apiRequest(`/api/courts/${court._id}/blocks`, {
         method: "POST",
         body: JSON.stringify(blockForm)
       });
-      setSuccess(`Blocked time added for ${court.name}.`);
+      showFeedback(key, "success", `Blocked time added for ${court.name}.`);
       setBlockingCourtId("");
       setBlockForm(createEmptyBlockForm());
       await load();
     } catch (requestError) {
-      setError(requestError.message);
+      showFeedback(key, "error", requestError.message);
     } finally {
       setBusy(false);
     }
@@ -174,15 +195,15 @@ export default function AdminDashboard() {
 
   const unblockTime = async (court, block) => {
     if (!window.confirm(`Unblock ${court.name} on ${block.date} from ${block.startTime} to ${block.endTime}?`)) return;
+    const key = `court:${court._id}`;
+    clearFeedback(key);
     setBusy(true);
-    setError("");
-    setSuccess("");
     try {
       await apiRequest(`/api/courts/${court._id}/blocks/${block._id}`, { method: "DELETE" });
-      setSuccess(`Blocked time removed from ${court.name}.`);
+      showFeedback(key, "success", `Blocked time removed from ${court.name}.`);
       await load();
     } catch (requestError) {
-      setError(requestError.message);
+      showFeedback(key, "error", requestError.message);
     } finally {
       setBusy(false);
     }
@@ -190,16 +211,15 @@ export default function AdminDashboard() {
 
   const cancelBooking = async id => {
     if (!window.confirm("Cancel this booking?")) return;
+    const key = `booking:${id}`;
+    clearFeedback(key);
     setBusy(true);
-    setError("");
-    setSuccess("");
     try {
       const result = await apiRequest(`/api/bookings/${id}/cancel`, { method: "PATCH" });
       await load();
-      if (result.refundFailed) setError(result.message);
-      else setSuccess(result.message || "Booking cancelled.");
+      showFeedback(key, result.refundFailed ? "error" : "success", result.message || "Booking cancelled.");
     } catch (requestError) {
-      setError(requestError.message);
+      showFeedback(key, "error", requestError.message);
     } finally {
       setBusy(false);
     }
@@ -210,31 +230,33 @@ export default function AdminDashboard() {
       <span className="eyebrow">VENUE CONTROL CENTRE</span>
       <h1 className="page-title">ADMIN DASHBOARD</h1>
       <p className="page-description">Manage indoor courts, bookings, registered players, tournaments and community links.</p>
-      {error && <p className="error-message">{error}</p>}
-      {success && <p className="success-message">{success}</p>}
 
-      <div className="admin-stats">
-        <article>
-          <span>Active courts</span>
-          <strong>{data.courts.filter(court => court.isActive).length}</strong>
-        </article>
-        <article>
-          <span>Registered players</span>
-          <strong>{data.playerCount}</strong>
-        </article>
-        <article>
-          <span>This month’s revenue</span>
-          <strong>{formatCurrency(data.currentMonthRevenue)}</strong>
-        </article>
-        <article>
-          <span>Total booked value</span>
-          <strong>{formatCurrency(data.totalBookedValue ?? data.revenue)}</strong>
-        </article>
-        <article>
-          <span>Collected revenue</span>
-          <strong>{formatCurrency(data.collectedRevenue)}</strong>
-        </article>
-      </div>
+      <section className="admin-section admin-overview">
+        <h2>Overview</h2>
+        <FeedbackMessage>{loadError}</FeedbackMessage>
+        <div className="admin-stats">
+          <article>
+            <span>Active courts</span>
+            <strong>{data.courts.filter(court => court.isActive).length}</strong>
+          </article>
+          <article>
+            <span>Registered players</span>
+            <strong>{data.playerCount}</strong>
+          </article>
+          <article>
+            <span>This month’s revenue</span>
+            <strong>{formatCurrency(data.currentMonthRevenue)}</strong>
+          </article>
+          <article>
+            <span>Total booked value</span>
+            <strong>{formatCurrency(data.totalBookedValue ?? data.revenue)}</strong>
+          </article>
+          <article>
+            <span>Collected revenue</span>
+            <strong>{formatCurrency(data.collectedRevenue)}</strong>
+          </article>
+        </div>
+      </section>
 
       <section className="admin-section revenue-section">
         <h2>Monthly revenue</h2>
@@ -281,6 +303,9 @@ export default function AdminDashboard() {
           <button className="primary-button" disabled={busy} style={{ alignSelf: "end" }}>
             {busy ? "Saving..." : "Add court"}
           </button>
+          {feedback.addCourt && (
+            <div className="admin-form-feedback">{renderFeedback("addCourt")}</div>
+          )}
         </form>
       </section>
 
@@ -340,6 +365,7 @@ export default function AdminDashboard() {
                   {court.isActive ? "Deactivate" : "Activate"}
                 </button>
               </div>
+              {renderFeedback(`court:${court._id}`)}
               {blockingCourtId === court._id && (
                 <form className="court-block-form" onSubmit={event => blockTime(court, event)}>
                   <label>
@@ -423,13 +449,13 @@ export default function AdminDashboard() {
                   <td>₹{booking.totalAmount}</td>
                   <td>{booking.status}</td>
                   <td className="admin-payment-cell">
-                    <span className="payment-status payment-paid">
-                      {booking.paymentStatus === "Refunded" ? "Refunded" : "Paid"}
+                    <span className={`payment-status ${booking.paymentStatus === "Mock" ? "payment-mock" : "payment-paid"}`}>
+                      {booking.paymentStatus === "Mock" ? "Mock · not charged" : booking.paymentStatus || "Paid"}
                     </span>
                     {booking.razorpayPaymentId && <small>Payment ID: <code>{booking.razorpayPaymentId}</code></small>}
                     <small>
-                      Razorpay
-                      {booking.paidAmount != null ? ` · ₹${booking.paidAmount} paid` : ""}
+                      {booking.paymentMethod === "Mock" ? "Mock mode" : "Razorpay"}
+                      {booking.paidAmount != null ? ` · ₹${booking.paidAmount} ${booking.paymentMethod === "Mock" ? "simulated" : "paid"}` : ""}
                     </small>
                   </td>
                   <td>
@@ -455,6 +481,7 @@ export default function AdminDashboard() {
                         Cancel
                       </button>
                     )}
+                    {renderFeedback(`booking:${booking._id}`)}
                   </td>
                 </tr>
               ))}

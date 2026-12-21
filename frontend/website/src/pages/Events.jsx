@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { apiRequest, getAssetUrl } from "../services/api";
+import FeedbackMessage from "../components/FeedbackMessage";
 import "../styles/TournamentBracket.css";
 
 const entryName = entry => entry ? [entry.playerName, entry.partnerName].filter(Boolean).join(" & ") : "Waiting for winner";
@@ -47,9 +48,10 @@ export default function Events() {
   const [categoryKeys, setCategoryKeys] = useState({});
   const [phones, setPhones] = useState({});
   const [partnerPhones, setPartnerPhones] = useState({});
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [registrationError, setRegistrationError] = useState("");
+  const [registrationSuccess, setRegistrationSuccess] = useState({});
   const [registeringId, setRegisteringId] = useState("");
-  const [success, setSuccess] = useState("");
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
   const user = JSON.parse(localStorage.getItem("user") || "null");
@@ -64,9 +66,9 @@ export default function Events() {
         const entries = await apiRequest("/api/events/my-entries");
         setRegisteredEventIds(new Set(entries.eventIds || []));
       }
-      setError("");
+      setLoadError("");
     } catch (requestError) {
-      setError(requestError.message);
+      setLoadError(requestError.message);
     }
   };
 
@@ -85,8 +87,7 @@ export default function Events() {
 
   const register = async (event, formEvent) => {
     formEvent.preventDefault();
-    setError("");
-    setSuccess("");
+    setRegistrationError("");
     if (!token || user?.role !== "player") {
       navigate("/login");
       return;
@@ -114,12 +115,12 @@ export default function Events() {
           partnerPhone
         })
       });
-      setSuccess(data.message);
+      setRegistrationSuccess(current => ({ ...current, [event._id]: data.message }));
       setRegistrationModalOpen(false);
       setRegisteredEventIds(current => new Set([...current, event._id]));
       await loadEvents();
     } catch (requestError) {
-      setError(requestError.message);
+      setRegistrationError(requestError.message);
     } finally {
       setRegisteringId("");
     }
@@ -132,9 +133,9 @@ export default function Events() {
       <span className="eyebrow">WHAT’S HAPPENING</span>
       <h1 className="page-title">EVENTS</h1>
       <p className="page-description">Select a tournament card to view its details and open the registration form.</p>
-      {error && <p className="error-message">{error}</p>}
-      {success && <p className="success-message">{success}</p>}
-      {events.length === 0 && !error ? <p>No upcoming events are scheduled.</p> : (
+      <section className="events-listing">
+      <FeedbackMessage>{loadError}</FeedbackMessage>
+      {events.length === 0 ? (loadError ? null : <p>No upcoming events are scheduled.</p>) : (
         <>
           <div className="event-pick-grid">
             {events.map(item => {
@@ -153,8 +154,7 @@ export default function Events() {
                     aria-pressed={selectedEventId === item._id}
                     onClick={() => {
                       setSelectedEventId(item._id);
-                      setSuccess("");
-                      setError("");
+                      setRegistrationError("");
                     }}
                   >
                     <span className="event-pick-card-content">
@@ -174,8 +174,7 @@ export default function Events() {
                         className="primary-button"
                         onClick={() => {
                           setSelectedEventId(item._id);
-                          setSuccess("");
-                          setError("");
+                          setRegistrationError("");
                           setRegistrationModalOpen(true);
                         }}
                       >
@@ -185,6 +184,9 @@ export default function Events() {
                       <Link to="/login">Log in to register</Link>
                     ) : <span>Registration unavailable</span>}
                   </div>
+                  {registrationSuccess[item._id] && (
+                    <FeedbackMessage type="success">{registrationSuccess[item._id]}</FeedbackMessage>
+                  )}
                 </article>
               );
             })}
@@ -255,7 +257,7 @@ export default function Events() {
                         type="button"
                         className="primary-button"
                         onClick={() => {
-                          setError("");
+                          setRegistrationError("");
                           setRegistrationModalOpen(true);
                         }}
                       >
@@ -370,7 +372,7 @@ export default function Events() {
                       </button>
                       <h2 id="registration-modal-title">Register for {item.title}</h2>
                       <p>{eventDateLabel(item)} · {item.participantCount} / {item.maxEntries} entries</p>
-                      {error && <p className="error-message">{error}</p>}
+                      <FeedbackMessage>{registrationError}</FeedbackMessage>
                       <form className="event-register-form registration-modal-form" onSubmit={formEvent => register(item, formEvent)}>
                         <label>
                           Player name
@@ -467,6 +469,7 @@ export default function Events() {
           ) : <p className="registration-status">Choose a tournament card above to view details and register.</p>}
         </>
       )}
+      </section>
     </main>
   );
 }

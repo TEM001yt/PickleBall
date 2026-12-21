@@ -74,6 +74,7 @@ export default function BookCourt() {
   const [duration, setDuration] = useState(1);
   const [playerCount, setPlayerCount] = useState(1);
   const [court, setCourt] = useState(null);
+  const [paymentMode, setPaymentMode] = useState("razorpay");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [phone, setPhone] = useState(() => getStoredUser()?.phone || "");
@@ -89,6 +90,7 @@ export default function BookCourt() {
     apiRequest(`/api/bookings/availability?bookingDate=${date}`)
       .then(data => {
         const selected = (data.courts || []).find(item => item.court._id === courtId);
+        setPaymentMode(data.paymentMode || "razorpay");
         setCourt(selected || null);
       }).catch(err => setError(err.message));
   }, [date, courtId]);
@@ -130,6 +132,28 @@ export default function BookCourt() {
           phone: phoneDigits
         })
       });
+
+      if (order.paymentMode === "mock") {
+        const data = await apiRequest("/api/bookings", {
+          method: "POST",
+          body: JSON.stringify({
+            courtId,
+            bookingDate: date,
+            startTime,
+            durationHours: Number(duration),
+            playerCount: Number(playerCount),
+            phone: phoneDigits,
+            paymentMethod: "Mock",
+            mockOrderId: order.orderId
+          })
+        });
+        navigate("/my-bookings", { state: { successMessage: data.message } });
+        return;
+      }
+
+      if (order.paymentMode && order.paymentMode !== "razorpay") {
+        throw new Error("Unsupported payment mode. Please refresh and try again.");
+      }
 
       await loadRazorpayCheckout();
       let paymentHandled = false;
@@ -186,7 +210,12 @@ export default function BookCourt() {
       });
       checkout.open();
     } catch (err) {
-      setError(err.message || "Unable to start checkout. Please try again.");
+      const message = err.message?.trim().toLowerCase();
+      setError(err.status === 403
+        ? "Only player accounts can book courts. Sign in with a player account to continue."
+        : err.status >= 500 && message === "access denied"
+          ? "Razorpay denied the order request. Check the backend's test API key pair and Razorpay account permissions."
+          : err.message || "Unable to start checkout. Please try again.");
       setSubmitting(false);
     }
   };
@@ -291,8 +320,8 @@ export default function BookCourt() {
         <label htmlFor="phone">Phone Number (10 digits, required)</label>
         <input id="phone" className="booking-input" type="tel" inputMode="numeric" placeholder="e.g. 9876543210" value={phone} onChange={event => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} required />
         {error && <p className="error-message">{error}</p>}
-        <button type="submit" className="auth-button" disabled={!isAvailable || submitting}>{submitting ? "Opening checkout..." : `Proceed to Pay ₹${total.toFixed(2)}`}</button>
-        <p className="booking-note">Availability is checked again by the server when you confirm.</p></aside>
+        <button type="submit" className="auth-button" disabled={!isAvailable || submitting}>{submitting ? paymentMode === "mock" ? "Confirming test booking..." : "Opening checkout..." : `${paymentMode === "mock" ? "Confirm Mock Booking" : "Proceed to Pay"} ₹${total.toFixed(2)}`}</button>
+        <p className="booking-note">{paymentMode === "mock" ? "Mock payment is active. No money will be charged; availability is checked again by the server." : "Availability is checked again by the server when you confirm."}</p></aside>
     </form>
     <p style={{marginTop:20}}><button className="text-link" onClick={() => navigate("/courts")}>← See all courts and availability</button></p>
 

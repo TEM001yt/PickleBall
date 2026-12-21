@@ -679,8 +679,19 @@ a {
 }
 
 .error-message {
-  color: #c62828;
-  margin-top: 20px;
+  color: #b42318;
+  background: rgba(180, 35, 24, 0.1);
+  border: 1px solid rgba(180, 35, 24, 0.3);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  line-height: 1.5;
+}
+
+[data-theme="dark"] .error-message {
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.24);
+  border-color: rgba(248, 113, 113, 0.35);
 }
 
 .inline-error {
@@ -1177,7 +1188,46 @@ a {
 }
 
 .booking-summary .auth-button {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent-lime);
+  color: var(--accent-dark);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
   margin-top: 25px;
+  transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+}
+
+.booking-summary .auth-button:hover:not(:disabled) {
+  background: var(--accent-lime-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(132, 204, 22, 0.2);
+}
+
+.booking-summary .auth-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.booking-summary .auth-button:focus-visible {
+  outline: 3px solid var(--accent-lime);
+  outline-offset: 3px;
+}
+
+.booking-summary .auth-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
 .booking-note {
@@ -1190,9 +1240,11 @@ a {
 .success-message {
   color: var(--text-secondary);
   background: var(--bg-elevated);
-  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  padding: 12px 14px;
   border-radius: 6px;
-  margin-top: 15px;
+  margin: 12px 0;
+  line-height: 1.5;
 }
 
 @media (max-width: 800px) {
@@ -1300,6 +1352,11 @@ a {
 .payment-paid {
   background: var(--bg-elevated);
   color: var(--accent-lime-hover);
+}
+
+.payment-mock {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
 }
 
 .admin-payment-cell small {
@@ -1446,6 +1503,7 @@ a {
 .admin-form label { display: grid; gap: 8px; font-size: 14px; font-weight: 700; color: var(--text-primary); }
 .admin-form textarea { resize: vertical; }
 .admin-form-wide { grid-column: 1 / -1; }
+.admin-form-feedback { grid-column: 1 / -1; }
 .managed-card-list { display: grid; gap: 14px; }
 .managed-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; padding: 18px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; }
 .managed-card h2, .managed-card h3 { margin-bottom: 8px; color: var(--text-primary); }

@@ -25,6 +25,16 @@ test("quotes an empty slot at the full court rate and splits later joins", () =>
   assert.equal(nextShare, 300);
 });
 
+test("keeps a mock-paid booking share fixed as other players join", () => {
+  const shares = calculateBookingShares([
+    { _id: "mock", slotKeys: ["10:00"], playerCount: 1, paymentStatus: "Mock", paidAmount: 600 },
+    { _id: "later", slotKeys: ["10:00"], playerCount: 1 }
+  ]);
+
+  assert.equal(shares.get("mock").totalAmount, 600);
+  assert.equal(shares.get("later").totalAmount, 300);
+});
+
 test("checks capacity for every requested hour", () => {
   const bookings = [
     { slotKeys: ["10:00", "11:00"], playerCount: 2 },

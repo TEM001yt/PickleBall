@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
+import FeedbackMessage from "../components/FeedbackMessage";
 
 const today = () => {
   const date = new Date();
@@ -129,8 +130,10 @@ export default function AdminUpcomingEvents() {
   const [sponsors, setSponsors] = useState([]);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [selectionError, setSelectionError] = useState("");
+  const [promotionFeedback, setPromotionFeedback] = useState(null);
+  const [bannerFeedback, setBannerFeedback] = useState(null);
   const [busy, setBusy] = useState(false);
   const [loadingTournaments, setLoadingTournaments] = useState(true);
   const [showManageParticipants, setShowManageParticipants] = useState(false);
@@ -143,10 +146,10 @@ export default function AdminUpcomingEvents() {
         if (result.success && result.events) {
           setTournaments(result.events);
         } else {
-          setError(result.message || "Could not load tournaments");
+          setLoadError(result.message || "Could not load tournaments");
         }
       } catch (err) {
-        setError(err.message || "Could not load tournaments");
+        setLoadError(err.message || "Could not load tournaments");
       } finally {
         setLoadingTournaments(false);
       }
@@ -179,8 +182,9 @@ export default function AdminUpcomingEvents() {
       setImagePreview("");
       setImageFile(null);
     }
-    setError("");
-    setSuccess("");
+    setSelectionError("");
+    setPromotionFeedback(null);
+    setBannerFeedback(null);
   }, [selectedTournamentId, tournaments]);
 
   const handleTournamentSelect = event => {
@@ -190,13 +194,12 @@ export default function AdminUpcomingEvents() {
   const updatePromotion = async event => {
     event.preventDefault();
     if (!selectedTournament) {
-      setError("Please select a tournament first");
+      setSelectionError("Please select a tournament first.");
       return;
     }
     const formElement = event.currentTarget;
     setBusy(true);
-    setError("");
-    setSuccess("");
+    setPromotionFeedback(null);
     try {
       const body = new FormData();
       body.append("sponsors", JSON.stringify(sponsors));
@@ -205,7 +208,7 @@ export default function AdminUpcomingEvents() {
         method: "PATCH",
         body
       });
-      setSuccess(result.message);
+      setPromotionFeedback({ type: "success", message: result.message });
       setSelectedTournament(prev => prev ? { ...prev, ...result.event } : null);
       if (result.event?.image) {
         setImagePreview(result.event.image);
@@ -213,7 +216,7 @@ export default function AdminUpcomingEvents() {
       setImageFile(null);
       formElement.reset();
     } catch (requestError) {
-      setError(requestError.message);
+      setPromotionFeedback({ type: "error", message: requestError.message });
     } finally {
       setBusy(false);
     }
@@ -222,8 +225,7 @@ export default function AdminUpcomingEvents() {
   const removeBanner = async () => {
     if (!selectedTournament) return;
     setBusy(true);
-    setError("");
-    setSuccess("");
+    setBannerFeedback(null);
     try {
       const body = new FormData();
       body.append("sponsors", JSON.stringify(sponsors));
@@ -232,12 +234,12 @@ export default function AdminUpcomingEvents() {
         method: "PATCH",
         body
       });
-      setSuccess(result.message);
+      setBannerFeedback({ type: "success", message: result.message });
       setSelectedTournament(prev => prev ? { ...prev, ...result.event } : null);
       setImagePreview("");
       setImageFile(null);
     } catch (requestError) {
-      setError(requestError.message);
+      setBannerFeedback({ type: "error", message: requestError.message });
     } finally {
       setBusy(false);
     }
@@ -269,10 +271,9 @@ export default function AdminUpcomingEvents() {
         Select an existing tournament to manage its banner and sponsor contributions.
         Tournaments are created in the <strong>Events</strong> section first.
       </p>
-      {error && <p className="error-message">{error}</p>}
-      {success && <p className="success-message">{success}</p>}
-
       <section className="tournament-selector-section">
+        <FeedbackMessage>{loadError}</FeedbackMessage>
+        <FeedbackMessage>{selectionError}</FeedbackMessage>
         <label className="tournament-selector-label">
           Select Tournament
           <select
@@ -289,7 +290,7 @@ export default function AdminUpcomingEvents() {
             ))}
           </select>
         </label>
-        {tournaments.length === 0 && (
+        {tournaments.length === 0 && !loadError && (
           <p className="no-tournaments-hint">
             No tournaments exist yet. <a href="/admin/events">Create one in Events →</a>
           </p>
@@ -317,6 +318,7 @@ export default function AdminUpcomingEvents() {
                   >
                     Remove banner
                   </button>
+                  {bannerFeedback && <FeedbackMessage type={bannerFeedback.type}>{bannerFeedback.message}</FeedbackMessage>}
                 </>
               ) : (
                 <div className="admin-event-banner-placeholder">Banner preview</div>
@@ -340,6 +342,13 @@ export default function AdminUpcomingEvents() {
             <button className="primary-button" disabled={busy}>
               {busy ? "Saving..." : "Save banner & sponsors"}
             </button>
+            {promotionFeedback && (
+              <div className="admin-form-feedback">
+                <FeedbackMessage type={promotionFeedback.type}>
+                  {promotionFeedback.message}
+                </FeedbackMessage>
+              </div>
+            )}
           </form>
         </>
       )}

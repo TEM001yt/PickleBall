@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "../services/api";
+import FeedbackMessage from "../components/FeedbackMessage";
 import "../styles/TournamentBracket.css";
 
 const today = () => {
@@ -115,11 +116,18 @@ export default function AdminEvents() {
   const [entryForm, setEntryForm] = useState(emptyEntry);
   const playerNameInputRef = useRef(null);
   const [editingEntryId, setEditingEntryId] = useState("");
-  const [loadError, setLoadError] = useState("");
+  const [eventsError, setEventsError] = useState("");
+  const [detailsError, setDetailsError] = useState("");
+  const [deleteEventError, setDeleteEventError] = useState({});
   const [createEventError, setCreateEventError] = useState("");
   const [participantError, setParticipantError] = useState("");
+  const [participantSuccess, setParticipantSuccess] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+  const [categorySuccess, setCategorySuccess] = useState("");
   const [bracketError, setBracketError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [bracketSuccess, setBracketSuccess] = useState("");
+  const [createEventSuccess, setCreateEventSuccess] = useState("");
+  const [scheduledSuccess, setScheduledSuccess] = useState("");
   const [busy, setBusy] = useState(false);
   const [scoreEntryMatch, setScoreEntryMatch] = useState(null);
   const [topScore, setTopScore] = useState("");
@@ -129,9 +137,9 @@ export default function AdminEvents() {
     try {
       const data = await apiRequest("/api/events/manage");
       setEvents(data.events || []);
-      setLoadError("");
+      setEventsError("");
     } catch (requestError) {
-      setLoadError(requestError.response?.data?.message || requestError.message);
+      setEventsError(requestError.response?.data?.message || requestError.message);
     }
   };
 
@@ -146,9 +154,9 @@ export default function AdminEvents() {
           ? current.categoryKey
           : data.event.categories?.[0]?.key || ""
       }));
-      setLoadError("");
+      setDetailsError("");
     } catch (requestError) {
-      setLoadError(requestError.response?.data?.message || requestError.message);
+      setDetailsError(requestError.response?.data?.message || requestError.message);
     }
   };
 
@@ -160,10 +168,10 @@ export default function AdminEvents() {
     event.preventDefault();
     setBusy(true);
     setCreateEventError("");
-    setSuccess("");
+    setCreateEventSuccess("");
     try {
       const data = await apiRequest("/api/events", { method: "POST", body: JSON.stringify(form) });
-      setSuccess(data.message);
+      setCreateEventSuccess(data.message);
       setForm({ ...emptyEvent, startDate: today(), endDate: today() });
       await loadEvents();
     } catch (requestError) {
@@ -187,7 +195,7 @@ export default function AdminEvents() {
     }
     setBusy(true);
     setParticipantError("");
-    setSuccess("");
+    setParticipantSuccess("");
     try {
       const endpoint = editingEntryId
         ? `/api/events/${eventDetails._id}/entries/${editingEntryId}`
@@ -201,7 +209,7 @@ export default function AdminEvents() {
           partnerName: categoryFormat(category) === "duo" ? entryForm.partnerName : ""
         })
       });
-      setSuccess(data.message);
+      setParticipantSuccess(data.message);
       // Clear names only — keep the selected category so the admin can add
       // the next participant to the same category without re-selecting it.
       setEntryForm(current => ({ ...emptyEntry, categoryKey: current.categoryKey }));
@@ -235,8 +243,8 @@ export default function AdminEvents() {
     if (!eventDetails) return;
     if (eventDetails.bracketCreatedAt && !window.confirm("Changing categories will clear the current bracket and selected winners. Continue?")) return;
     setBusy(true);
-    setBracketError("");
-    setSuccess("");
+    setCategoryError("");
+    setCategorySuccess("");
     try {
       const data = await apiRequest(`/api/events/${eventDetails._id}/categories`, {
         method: "PATCH",
@@ -250,10 +258,10 @@ export default function AdminEvents() {
           ? current.categoryKey
           : data.event.categories?.[0]?.key || ""
       }));
-      setSuccess(data.message);
+      setCategorySuccess(data.message);
       await loadEvents();
     } catch (requestError) {
-      setBracketError(requestError.response?.data?.message || requestError.message);
+      setCategoryError(requestError.response?.data?.message || requestError.message);
     } finally {
       setBusy(false);
     }
@@ -267,10 +275,10 @@ export default function AdminEvents() {
     if (!window.confirm(`Delete ${entryName(entry)} from this event?${bracketWarning}`)) return;
     setBusy(true);
     setParticipantError("");
-    setSuccess("");
+    setParticipantSuccess("");
     try {
       const data = await apiRequest(`/api/events/${eventDetails._id}/entries/${entry._id}`, { method: "DELETE" });
-      setSuccess(data.message);
+      setParticipantSuccess(data.message);
       cancelParticipantEdit();
       await Promise.all([loadEventDetails(eventDetails._id), loadEvents()]);
     } catch (requestError) {
@@ -284,11 +292,11 @@ export default function AdminEvents() {
     if (!eventDetails) return;
     setBusy(true);
     setBracketError("");
-    setSuccess("");
+    setBracketSuccess("");
     try {
       const data = await apiRequest(`/api/events/${eventDetails._id}/bracket`, { method: "POST" });
       setEventDetails(data.event);
-      setSuccess(data.message);
+      setBracketSuccess(data.message);
       await loadEvents();
     } catch (requestError) {
       setBracketError(requestError.response?.data?.message || requestError.message);
@@ -301,11 +309,11 @@ export default function AdminEvents() {
     if (!eventDetails) return;
     setBusy(true);
     setBracketError("");
-    setSuccess("");
+    setBracketSuccess("");
     try {
       const data = await apiRequest(`/api/events/${eventDetails._id}/randomize-bracket`, { method: "POST" });
       setEventDetails(data.event);
-      setSuccess(data.message);
+      setBracketSuccess(data.message);
       await loadEvents();
     } catch (requestError) {
       setBracketError(requestError.response?.data?.message || requestError.message);
@@ -318,14 +326,14 @@ export default function AdminEvents() {
     if (!eventDetails) return;
     setBusy(true);
     setBracketError("");
-    setSuccess("");
+    setBracketSuccess("");
     try {
       const data = await apiRequest(`/api/events/matches/${match._id}/winner`, {
         method: "PATCH",
         body: JSON.stringify({ winnerId, score })
       });
       setEventDetails(data.event);
-      setSuccess(data.message);
+      setBracketSuccess(data.message);
       setScoreEntryMatch(null);
       setTopScore("");
       setBottomScore("");
@@ -369,15 +377,18 @@ export default function AdminEvents() {
   const deleteEvent = async item => {
     if (!window.confirm("Remove this event, its participants, and its bracket?")) return;
     setBusy(true);
-    setLoadError("");
-    setSuccess("");
+    setDeleteEventError(current => ({ ...current, [item._id]: "" }));
+    setScheduledSuccess("");
     try {
       const data = await apiRequest(`/api/events/${item._id}`, { method: "DELETE" });
       if (eventDetails?._id === item._id) setEventDetails(null);
-      setSuccess(data.message);
+      setScheduledSuccess(data.message);
       await loadEvents();
     } catch (requestError) {
-      setLoadError(requestError.response?.data?.message || requestError.message);
+      setDeleteEventError(current => ({
+        ...current,
+        [item._id]: requestError.response?.data?.message || requestError.message
+      }));
     } finally {
       setBusy(false);
     }
@@ -422,8 +433,6 @@ export default function AdminEvents() {
       <span className="eyebrow">VENUE CONTROL CENTRE</span>
       <h1 className="page-title">MANAGE TOURNAMENTS</h1>
       <p className="page-description">Create date-range tournaments that reserve all active courts, add participants, advance winners, and record scores.</p>
-      {loadError && <p className="error-message">{loadError}</p>}
-      {success && <p className="success-message">{success}</p>}
 
       <section className="admin-section">
         <h2>Add event</h2>
@@ -433,14 +442,21 @@ export default function AdminEvents() {
           <label>End date<input className="booking-input" type="date" min={form.startDate} value={form.endDate} onChange={event => setForm({ ...form, endDate: event.target.value })} required /></label>
           <label>Maximum entries<input className="booking-input" type="number" min="2" max="128" value={form.maxEntries} onChange={event => setForm({ ...form, maxEntries: Number(event.target.value) })} required /></label>
           <label className="admin-form-wide">Description<textarea className="booking-input" rows="4" value={form.details} onChange={event => setForm({ ...form, details: event.target.value })} required /></label>
-          {createEventError && <p className="inline-error">{createEventError}</p>}
+          {(createEventError || createEventSuccess) && (
+            <div className="admin-form-feedback">
+              <FeedbackMessage>{createEventError}</FeedbackMessage>
+              <FeedbackMessage type="success">{createEventSuccess}</FeedbackMessage>
+            </div>
+          )}
           <button className="primary-button" disabled={busy}>{busy ? "Saving..." : "Add tournament"}</button>
         </form>
       </section>
 
       <section className="admin-section">
         <h2>Scheduled events</h2>
-        {events.length === 0 ? <p>No events scheduled yet.</p> : (
+        <FeedbackMessage>{eventsError}</FeedbackMessage>
+        <FeedbackMessage type="success">{scheduledSuccess}</FeedbackMessage>
+        {events.length === 0 ? (eventsError ? null : <p>No events scheduled yet.</p>) : (
           <div className="managed-card-list">
             {events.map(item => (
               <article className="managed-card" key={item._id}>
@@ -454,6 +470,7 @@ export default function AdminEvents() {
                   <button className="table-action" onClick={() => loadEventDetails(item._id)}>Manage participants</button>
                   <button className="table-action" disabled={busy} onClick={() => deleteEvent(item)}>Remove event</button>
                 </div>
+                <FeedbackMessage>{deleteEventError[item._id]}</FeedbackMessage>
               </article>
             ))}
           </div>
@@ -466,6 +483,7 @@ export default function AdminEvents() {
             <h2>{eventDetails.title}</h2>
             <button className="table-action" onClick={() => setEventDetails(null)}>Close</button>
           </div>
+          <FeedbackMessage>{detailsError}</FeedbackMessage>
           <p>{eventDateLabel(eventDetails)} · {eventDetails.participantCount} / {eventDetails.maxEntries} entries</p>
 
           <section className="admin-section category-management">
@@ -474,6 +492,8 @@ export default function AdminEvents() {
             {managedCategories.length === 0 && <p>Add and save a category before registering participants.</p>}
             {managedCategories.length > 0 && categoriesIncomplete && <p>Enter a name and select a division and format for each category.</p>}
             <button type="button" className="primary-button" disabled={busy || !eventDetails.canManageEntries || !managedCategories.length || categoriesIncomplete} onClick={saveCategories}>Save categories</button>
+            <FeedbackMessage>{categoryError}</FeedbackMessage>
+            <FeedbackMessage type="success">{categorySuccess}</FeedbackMessage>
             {!eventDetails.canManageEntries && <p className="registration-status">Categories are locked after the event ends.</p>}
           </section>
 
@@ -493,7 +513,6 @@ export default function AdminEvents() {
                 <label className="admin-form-wide">Partner phone number<sup>*</sup><input className="booking-input" type="tel" placeholder="e.g. 9876543210" required value={entryForm.partnerPhone} onChange={event => setEntryForm({ ...entryForm, partnerPhone: event.target.value })} /></label>
               )}
               <p className="admin-form-wide">Participants only compete against entries in the same category.</p>
-              {participantError && <p className="inline-error">{participantError}</p>}
               <div className="managed-actions">
                 <button className="primary-button" disabled={busy}>{editingEntryId ? "Save participant" : "Add participant"}</button>
                 {editingEntryId && <button type="button" className="table-action" disabled={busy} onClick={cancelParticipantEdit}>Cancel edit</button>}
@@ -507,6 +526,8 @@ export default function AdminEvents() {
               Refresh registrations
             </button>
           </div>
+          <FeedbackMessage>{participantError}</FeedbackMessage>
+          <FeedbackMessage type="success">{participantSuccess}</FeedbackMessage>
           {participantGroups.map(group => (
             <details className="participant-group" key={group.division}>
               <summary className="participant-group-summary">
@@ -546,12 +567,13 @@ export default function AdminEvents() {
 
           {!eventDetails.bracketCreatedAt && (
             <>
-              {bracketError && <p className="inline-error">{bracketError}</p>}
               <button className="primary-button" disabled={busy || !canGenerateBrackets} onClick={generateBracket}>
                 Generate category brackets
               </button>
             </>
           )}
+          {!scoreEntryMatch && <FeedbackMessage>{bracketError}</FeedbackMessage>}
+          <FeedbackMessage type="success">{bracketSuccess}</FeedbackMessage>
           {!eventDetails.bracketCreatedAt && !canGenerateBrackets && eventDetails.participantCount > 0 && (
             <p className="registration-status">Each populated category needs at least two entries before brackets can be generated.</p>
           )}
@@ -705,7 +727,7 @@ export default function AdminEvents() {
             <h2 style={{ margin: 0, fontSize: "1.125rem", fontWeight: 800 }}>Set match score</h2>
             <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text-secondary)" }}>{matchEntryName(scoreEntryMatch.player1, scoreEntryMatch)} vs {matchEntryName(scoreEntryMatch.player2, scoreEntryMatch)}</p>
           </div>
-          {bracketError && <p className="error-message">{bracketError}</p>}
+          <FeedbackMessage>{bracketError}</FeedbackMessage>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
             <label style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
               <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--text-secondary)" }}>{matchEntryName(scoreEntryMatch.player1, scoreEntryMatch)} score</span>

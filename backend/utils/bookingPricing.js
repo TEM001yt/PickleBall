@@ -33,7 +33,7 @@ const calculateBookingShares = (bookings, hourlyRate = HOURLY_RATE) => {
 
     // Once a booking is paid, the amount actually charged stays locked even
     // if later joins/cancels would otherwise change its dynamic share.
-    if (booking.paymentStatus === "Paid" && Number(booking.paidAmount) > 0) {
+    if (["Paid", "Mock"].includes(booking.paymentStatus) && Number(booking.paidAmount) > 0) {
       totalAmount = Number(booking.paidAmount);
     }
 

@@ -47,6 +47,7 @@ By default, the frontend calls `http://localhost:5000`. For another backend URL,
 ## Booking behavior
 - Choose a date on **Book a Court**.
 - The availability board lists remaining spaces for each court and hourly slot; full or blocked slots cannot be selected.
+- Local development defaults to mock payments: bookings are marked as mock and no payment provider is contacted or money charged. Set `PAYMENT_MODE=razorpay` in the backend environment to test Razorpay instead. Mock payments are disabled in production.
 - Tournament events reserve every active court for every date from the selected start date through end date, inclusive, and cannot overlap existing confirmed bookings or other events.
 - Players can register for open tournaments from **Events**, optionally including a partner; admins can add, edit, or remove participants and manage brackets from **Admin → Events**. Brackets show who advances, not match scores, and registration closes when the bracket is generated. Each populated division needs at least two entries before brackets can be generated.
 - Community links are public so players can join the listed WhatsApp or Instagram groups.
@@ -55,7 +56,7 @@ By default, the frontend calls `http://localhost:5000`. For another backend URL,
 
 ## Important notes
 - The ₹600 rate is enforced server-side as the common rate, not trusted from the browser.
-- The recorded split is informational only. No Razorpay/online payment gateway or split-payment collection is configured.
+- The recorded split is informational only; it does not collect or distribute payments among players.
 - On backend startup, the legacy unique court/time index is removed so multiple players can share a slot. The database must support MongoDB transactions (the configured database is a replica set).
 - Court operating hours are currently fixed at 06:00–23:00 in the booking API. They can be moved into an admin settings screen in a later update.
 - The project still contains other pre-existing pages/features that were not redesigned in this update.
