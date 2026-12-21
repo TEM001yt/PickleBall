@@ -6,10 +6,13 @@ const Court = require("../models/Court");
 const TournamentEvent = require("../models/TournamentEvent");
 const protect = require("../middleware/authMiddleware");
 const playerOnly = require("../middleware/playerMiddleware");
-const { MAX_PLAYERS_PER_SLOT, HOURLY_RATE, getSlotPlayerCounts, canFitPlayers, calculateBookingShares } = require("../utils/bookingPricing");
+const { MAX_PLAYERS_PER_SLOT, HOURLY_RATE, getSlotPlayerCounts, canFitPlayers, calculateBookingShares, calculateBookingShare } = require("../utils/bookingPricing");
 const { ensureCourtDayLock, acquireCourtDayLock } = require("../utils/courtDayLock");
 const { eventBlocksBooking } = require("../utils/tournamentDates");
 const { validatePhone, validateOptionalPhone } = require("../utils/phoneValidation");
+const crypto = require("crypto");
+const getRazorpay = require("../utils/razorpayClient");
+
 const router = express.Router();
 
 const toMinutes = time => { const [h, m] = time.split(":").map(Number); return h * 60 + m; };
@@ -40,6 +43,89 @@ const rebalanceBookingShares = async (bookings, session, hourlyRate) => {
     await booking.save({ session });
   }
 };
+
+// Create a Razorpay order for an upcoming booking (player-authenticated).
+// The amount is the player's group share in paise, returned to the client so
+// the frontend can open the Razorpay checkout and pass back payment details.
+router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
+  try {
+    const { courtId, bookingDate, startTime, durationHours = 1, playerCount = 1, phone } = req.body;
+
+    // Validate required phone number
+    let normalizedPhone;
+    try {
+      normalizedPhone = validatePhone(phone, "Phone number");
+    } catch (phoneError) {
+      return res.status(400).json({ success: false, message: phoneError.message });
+    }
+
+    if (!courtId || !bookingDate || !startTime)
+      return res.status(400).json({ success: false, message: "Court, date and start time are required" });
+    if (!mongoose.isValidObjectId(courtId))
+      return res.status(400).json({ success: false, message: "Invalid court ID" });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate))
+      return res.status(400).json({ success: false, message: "Date must use YYYY-MM-DD" });
+    const dateCheck = new Date(`${bookingDate}T00:00:00.000Z`);
+    if (Number.isNaN(dateCheck.getTime()) || dateCheck.toISOString().slice(0, 10) !== bookingDate)
+      return res.status(400).json({ success: false, message: "Invalid booking date" });
+    const today = new Date().toISOString().slice(0, 10);
+    if (bookingDate < today)
+      return res.status(400).json({ success: false, message: "Past dates cannot be booked" });
+    if (!/^([01]\d|2[0-3]):00$/.test(startTime))
+      return res.status(400).json({ success: false, message: "Select a whole-hour start time" });
+    const hours = Number(durationHours);
+    const players = Number(playerCount);
+    if (!Number.isInteger(hours) || hours < 1 || hours > 4 || toMinutes(startTime) + hours * 60 > 1380)
+      return res.status(400).json({ success: false, message: "Choose a duration from 1 to 4 hours within opening hours" });
+    if (!Number.isInteger(players) || players < 1 || players > 4)
+      return res.status(400).json({ success: false, message: "Player count must be between 1 and 4" });
+
+    const court = await Court.findOne({ _id: courtId, isActive: true });
+    if (!court)
+      return res.status(404).json({ success: false, message: "Court not found or inactive" });
+
+    const endTime = formatTime(toMinutes(startTime) + hours * 60);
+    const slotKeys = getHourlySlots(startTime, endTime);
+
+    await ensureCourtDayLock(court._id, bookingDate);
+
+    const existingBookings = await Booking.find({
+      court: court._id,
+      bookingDate,
+      status: "Confirmed",
+    });
+    if (!canFitPlayers(existingBookings, slotKeys, players))
+      return res.status(409).json({
+        success: false,
+        message: "This time slot is full or does not have enough spaces left. Please choose another slot or reduce the number of players.",
+      });
+
+    // Group share of the court's hourly rate for this slot, in rupees.
+    const rate = Number(court.hourlyRate || HOURLY_RATE);
+    const totalAmount = calculateBookingShare(existingBookings, slotKeys, players, rate);
+    const amountInPaise = Math.round(totalAmount * 100);
+    if (!Number.isInteger(amountInPaise) || amountInPaise < 100) {
+      return res.status(400).json({ success: false, message: "The booking amount must be at least ₹1.00." });
+    }
+
+    const order = await getRazorpay().orders.create({
+      amount: amountInPaise,
+      currency: "INR",
+      receipt: `rcpt_${Date.now()}`,
+      notes: { courtId, bookingDate, startTime, durationHours: hours, playerCount: players, phone: normalizedPhone },
+    });
+
+    res.json({ orderId: order.id, amount: amountInPaise, currency: "INR", keyId: process.env.RAZORPAY_KEY_ID });
+  } catch (err) {
+    console.error("Razorpay order error:", {
+      message: err.message,
+      statusCode: err.statusCode,
+      error: err.error,
+      stack: err.stack
+    });
+    res.status(500).json({ success: false, message: err.error?.description || err.message });
+  }
+});
 
 // Availability grid for active courts, one-hour booking blocks, 05:00-23:00.
 router.get("/availability", async (req, res) => {
@@ -75,8 +161,27 @@ router.get("/availability", async (req, res) => {
 });
 
 router.post("/", protect, playerOnly, async (req, res) => {
+  let razorpayPaymentId;
   try {
-    const { courtId, bookingDate, startTime, durationHours = 1, playerCount = 1, paymentMethod, paymentStatus, playerUpiId, upiReference, paidAmount, phone, partnerPhone } = req.body;
+    const {
+      courtId,
+      bookingDate,
+      startTime,
+      durationHours = 1,
+      playerCount = 1,
+      paymentMethod,
+      paidAmount,
+      phone,
+      partnerPhone,
+      razorpayOrderId,
+      razorpayPaymentId: submittedRazorpayPaymentId,
+      razorpaySignature,
+    } = req.body;
+    razorpayPaymentId = submittedRazorpayPaymentId;
+
+    if (paymentMethod !== "Razorpay") {
+      return res.status(400).json({ success: false, message: "Bookings must be paid through Razorpay." });
+    }
 
     // Validate required phone number
     let normalizedPhone;
@@ -85,6 +190,9 @@ router.post("/", protect, playerOnly, async (req, res) => {
     } catch (phoneError) {
       return res.status(400).json({ success: false, message: phoneError.message });
     }
+
+    const hours = Number(durationHours);
+    const players = Number(playerCount);
 
     // Validate optional partner phone for doubles
     let normalizedPartnerPhone = "";
@@ -96,24 +204,28 @@ router.post("/", protect, playerOnly, async (req, res) => {
       }
     }
 
-    // All bookings now require upfront UPI payment
-    if (paymentMethod !== "UPI") {
-      return res.status(400).json({ success: false, message: "All bookings require upfront UPI payment." });
+    if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+      return res.status(400).json({
+        success: false,
+        message: "Razorpay order ID, payment ID and signature are required.",
+      });
+    }
+    if (!process.env.RAZORPAY_KEY_SECRET) {
+      return res.status(503).json({
+        success: false,
+        message: "Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+      });
+    }
+    const expected = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+      .digest("hex");
+    if (expected !== razorpaySignature) {
+      return res.status(400).json({ success: false, message: "Invalid Razorpay payment signature." });
     }
 
-    // Validate playerUpiId
-    const normalizedPlayerUpiId = String(playerUpiId || "").trim().toLowerCase();
-    if (!normalizedPlayerUpiId.includes("@") || !/^[a-z0-9.\-_]{2,64}@[a-z]{2,64}$/.test(normalizedPlayerUpiId)) {
-      return res.status(400).json({ success: false, message: "Enter a valid UPI ID (e.g. name@okicici) — we use it for payment verification and refunds." });
-    }
-
-    // Validate 12-digit UTR
-    const utr = String(upiReference || "").trim();
-    if (!/^\d{12}$/.test(utr)) {
-      return res.status(400).json({ success: false, message: "Enter the 12-digit UPI Transaction ID / UTR from your payment app (GPay, PhonePe, etc.)." });
-    }
-
-    if (!courtId || !bookingDate || !startTime) return res.status(400).json({ success: false, message: "Court, date and start time are required" });
+    if (!courtId || !bookingDate || !startTime)
+      return res.status(400).json({ success: false, message: "Court, date and start time are required" });
     if (!mongoose.isValidObjectId(courtId)) return res.status(400).json({ success: false, message: "Invalid court ID" });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate)) return res.status(400).json({ success: false, message: "Date must use YYYY-MM-DD" });
     const dateCheck = new Date(`${bookingDate}T00:00:00.000Z`);
@@ -121,8 +233,6 @@ router.post("/", protect, playerOnly, async (req, res) => {
     const today = new Date().toISOString().slice(0, 10);
     if (bookingDate < today) return res.status(400).json({ success: false, message: "Past dates cannot be booked" });
     if (!/^([01]\d|2[0-3]):00$/.test(startTime)) return res.status(400).json({ success: false, message: "Select a whole-hour start time" });
-    const hours = Number(durationHours);
-    const players = Number(playerCount);
     if (!Number.isInteger(hours) || hours < 1 || hours > 4 || toMinutes(startTime) + hours * 60 > 1380) return res.status(400).json({ success: false, message: "Choose a duration from 1 to 4 hours within opening hours" });
     if (!Number.isInteger(players) || players < 1 || players > 4) return res.status(400).json({ success: false, message: "Player count must be between 1 and 4" });
     const court = await Court.findOne({ _id: courtId, isActive: true });
@@ -167,13 +277,14 @@ router.post("/", protect, playerOnly, async (req, res) => {
           playerCount: players,
           totalAmount: 0,
           amountPerPlayer: 0,
-          paymentMethod: "UPI",
-          paymentStatus: "PendingVerification",
-          playerUpiId: normalizedPlayerUpiId,
-          upiReference: utr,
+          paymentMethod: "Razorpay",
+          paymentStatus: "Paid",
+          razorpayOrderId,
+          razorpayPaymentId,
           phone: normalizedPhone,
           partnerPhone: normalizedPartnerPhone,
-          paidAmount: paidAmount || 0
+          paidAmount,
+          paidAt: new Date()
         });
         await rebalanceBookingShares([...existingBookings, booking], session, currentCourt.hourlyRate || HOURLY_RATE);
       });
@@ -181,9 +292,8 @@ router.post("/", protect, playerOnly, async (req, res) => {
       await session.endSession();
     }
 
-    // Remember phone and UPI on the profile so the next checkout auto-fills it.
+    // Remember phone on the profile so the next checkout auto-fills it.
     await User.findByIdAndUpdate(req.user._id, {
-      upiId: normalizedPlayerUpiId,
       phone: normalizedPhone
     });
 
@@ -191,82 +301,47 @@ router.post("/", protect, playerOnly, async (req, res) => {
     res.status(201).json({ success: true, message: "Your pickleball court is booked!", booking: populated });
   } catch (error) {
     if (error instanceof SlotCapacityError) {
-      return res.status(409).json({ success: false, message: "This time slot is full or does not have enough spaces left. Please choose another slot or reduce the number of players." });
+      // Razorpay payment was already captured; refund it automatically since
+      // the slot could not be reserved.
+      let refundFailed = false;
+      if (razorpayPaymentId) {
+        try {
+          await getRazorpay().payments.refund(razorpayPaymentId);
+        } catch (refundError) {
+          console.error("Razorpay auto-refund on slot conflict failed:", refundError);
+          refundFailed = true;
+        }
+      }
+      return res.status(409).json({
+        success: false,
+        message: refundFailed
+          ? "This time slot is full and the payment refund could not be completed. Please contact the venue."
+          : "This time slot is full or does not have enough spaces left. Please choose another slot or reduce the number of players."
+      });
     }
     if (error instanceof CourtUnavailableError) return res.status(404).json({ success: false, message: "Court not found or inactive" });
     if (error instanceof TournamentConflictError) {
-      return res.status(409).json({ success: false, message: "A tournament is scheduled during this time. Please choose another time." });
+      let refundFailed = false;
+      if (razorpayPaymentId) {
+        try {
+          await getRazorpay().payments.refund(razorpayPaymentId);
+        } catch (refundError) {
+          console.error("Razorpay auto-refund on tournament conflict failed:", refundError);
+          refundFailed = true;
+        }
+      }
+      return res.status(409).json({
+        success: false,
+        message: refundFailed
+          ? "A tournament is scheduled during this time and the payment refund could not be completed. Please contact the venue."
+          : "A tournament is scheduled during this time. Please choose another time."
+      });
     }
     if (error.message === "COURT_TIME_BLOCKED") {
       return res.status(409).json({ success: false, message: "This court is unavailable during the selected time. Please choose another court or time." });
     }
     console.error("Booking error:", error);
     res.status(500).json({ success: false, message: "Failed to create booking" });
-  }
-});
-
-router.post("/:id/submit-upi", protect, playerOnly, async (req, res) => {
-  try {
-    const { upiReference, playerUpiId, phone, partnerPhone } = req.body || {};
-
-    // Validate required phone number
-    let normalizedPhone;
-    try {
-      normalizedPhone = validatePhone(phone, "Phone number");
-    } catch (phoneError) {
-      return res.status(400).json({ success: false, message: phoneError.message });
-    }
-
-    // Validate optional partner phone for doubles
-    let normalizedPartnerPhone = "";
-    if (booking.playerCount > 1) {
-      try {
-        normalizedPartnerPhone = validateOptionalPhone(partnerPhone, "Partner's phone number");
-      } catch (phoneError) {
-        return res.status(400).json({ success: false, message: phoneError.message });
-      }
-    }
-
-    // The player's own UPI ID is required — it is how a refund is sent back
-    // if a paid booking is cancelled, and it is saved to the profile so
-    // future checkouts auto-fills it.
-    const normalizedPlayerUpiId = String(playerUpiId || "").trim().toLowerCase();
-    if (!normalizedPlayerUpiId.includes("@") || !/^[a-z0-9.\-_]{2,64}@[a-z]{2,64}$/.test(normalizedPlayerUpiId)) {
-      return res.status(400).json({ success: false, message: "Enter a valid UPI ID (e.g. name@okicici) — we use it for payment verification and refunds." });
-    }
-
-    // Require 12-digit UTR
-    const utr = String(upiReference || "").trim();
-    if (!/^\d{12}$/.test(utr)) {
-      return res.status(400).json({ success: false, message: "Enter the 12-digit UPI Transaction ID / UTR from your payment app (GPay, PhonePe, etc.)." });
-    }
-
-    const booking = await Booking.findOne({ _id: req.params.id, user: req.user._id, status: "Confirmed" });
-    if (!booking) return res.status(404).json({ success: false, message: "Confirmed booking not found" });
-    if (booking.paymentStatus === "Paid") {
-      return res.status(409).json({ success: false, message: "This booking is already marked as paid" });
-    }
-
-    booking.paymentStatus = "PendingVerification";
-    booking.paymentMethod = "UPI";
-    booking.upiReference = utr;
-    booking.playerUpiId = normalizedPlayerUpiId;
-    booking.phone = normalizedPhone;
-    booking.partnerPhone = normalizedPartnerPhone;
-    booking.paidAmount = booking.totalAmount;
-    await booking.save();
-
-    // Remember phone and UPI on the profile so the next checkout auto-fills it.
-    await User.findByIdAndUpdate(req.user._id, {
-      upiId: normalizedPlayerUpiId,
-      phone: normalizedPhone
-    });
-
-    const populated = await Booking.findById(booking._id).populate("court", "name hourlyRate courtType").populate("user", "name email phone");
-    res.json({ success: true, message: "UPI reference submitted. We will verify it shortly.", booking: populated });
-  } catch (error) {
-    console.error("UPI submission error:", error);
-    res.status(500).json({ success: false, message: "Could not submit UPI reference" });
   }
 });
 
@@ -279,6 +354,7 @@ router.get("/my", protect, playerOnly, async (req, res) => {
 
 router.patch("/:id/cancel", protect, async (req, res) => {
   let session;
+  let refundFailed = false;
   try {
     const filter = { _id: req.params.id, status: "Confirmed" };
     if (!req.admin) filter.user = req.user._id;
@@ -293,10 +369,20 @@ router.patch("/:id/cancel", protect, async (req, res) => {
       cancelledBooking = await Booking.findOne(filter).session(session);
       if (!cancelledBooking) return;
 
-      // If booking was paid, mark as RefundPending so admin knows to refund
+      // Refund paid bookings immediately through Razorpay.
       if (cancelledBooking.paymentStatus === "Paid") {
-        cancelledBooking.paymentStatus = "RefundPending";
-        // Keep paidAmount and upiReference intact for refund tracking
+        if (cancelledBooking.razorpayPaymentId) {
+          try {
+            await getRazorpay().payments.refund(cancelledBooking.razorpayPaymentId);
+            cancelledBooking.paymentStatus = "Refunded";
+          } catch (refundError) {
+            console.error("Razorpay refund on cancel failed:", refundError);
+            refundFailed = true;
+          }
+        } else {
+          console.error("Could not refund cancelled booking: Razorpay payment ID is missing.", cancelledBooking._id);
+          refundFailed = true;
+        }
       }
 
       cancelledBooking.status = "Cancelled";
@@ -313,7 +399,14 @@ router.patch("/:id/cancel", protect, async (req, res) => {
 
     if (!cancelledBooking) return res.status(404).json({ success: false, message: "Active booking not found" });
     const populated = await Booking.findById(cancelledBooking._id).populate("court", "name hourlyRate courtType");
-    res.json({ success: true, message: "Booking cancelled", booking: populated });
+    res.json({
+      success: true,
+      refundFailed,
+      message: refundFailed
+        ? "Booking cancelled, but the refund could not be completed automatically. Please contact the venue."
+        : "Booking cancelled",
+      booking: populated
+    });
   } catch (error) {
     console.error("Booking cancellation error:", error);
     res.status(500).json({ success: false, message: "Failed to cancel booking" });

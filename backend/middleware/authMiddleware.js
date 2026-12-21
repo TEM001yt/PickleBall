@@ -33,7 +33,7 @@ const protect = async (req, res, next) => {
         });
       }
       req.admin = admin;
-    } else if (accountType === "player") {
+    } else if (accountType === "player" || accountType === "user") {
       const user = await User.findById(decoded.id);
       if (!user) {
         return res.status(401).json({

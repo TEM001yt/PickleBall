@@ -807,38 +807,114 @@ a {
 /* Authentication pages */
 
 .auth-container {
-  min-height: 85vh;
-  padding: 50px 20px;
+  min-height: calc(100vh - 72px);
+  padding: clamp(24px, 5vw, 56px) 20px;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: var(--bg);
+  background: var(--bg-base);
 }
 
 .auth-card {
   width: 100%;
-  max-width: 450px;
+  max-width: 440px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  padding: 38px;
-  border-radius: var(--radius-lg);
+  padding: clamp(24px, 5vw, 36px);
+  border-radius: 20px;
   box-shadow: var(--shadow);
 }
 
+.auth-switchers {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+
+.auth-switcher-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-switcher-label {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.auth-segment-track {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-base);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.08);
+}
+
+.auth-segment {
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition), border-color var(--transition), transform var(--transition);
+}
+
+.auth-segment:hover:not(:disabled) {
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.auth-segment.is-active {
+  border-color: var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.12);
+}
+
+.auth-segment:focus-visible {
+  outline: 2px solid var(--accent-lime);
+  outline-offset: 2px;
+}
+
+.auth-segment:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.auth-eyebrow {
+  color: var(--accent-lime);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
 .auth-card h1 {
-  font-size: 35px;
-  margin: 14px 0 8px;
+  font-size: clamp(27px, 5vw, 32px);
+  line-height: 1.15;
+  margin: 10px 0 8px;
   color: var(--text-primary);
 }
 
-.auth-card > p {
+.auth-intro {
   color: var(--text-muted);
-  margin-bottom: 25px;
+  margin-bottom: 22px;
+  font-size: 14px;
 }
 
 .auth-card label {
   display: block;
-  margin: 18px 0 8px;
+  margin: 15px 0 7px;
   font-weight: 700;
   font-size: 14px;
   color: var(--text-primary);
@@ -846,31 +922,45 @@ a {
 
 .auth-card input {
   width: 100%;
-  padding: 14px;
+  min-height: 48px;
+  padding: 12px 14px;
   border: 1px solid var(--border-subtle);
-  border-radius: 6px;
+  border-radius: 10px;
   outline: none;
   font-size: 15px;
   background: var(--surface);
   color: var(--text-primary);
+  font-family: inherit;
 }
 
 .auth-card input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.15);
+  border-color: var(--accent-lime);
+  box-shadow: 0 0 0 3px rgba(132, 204, 22, 0.16);
 }
 
-.auth-button {
+.auth-card .auth-button {
   width: 100%;
-  padding: 15px;
-  margin-top: 25px;
+  min-height: 52px;
+  padding: 14px 16px;
+  margin-top: 24px;
   border: none;
-  border-radius: 6px;
-  background: var(--accent);
-  color: var(--accent-dark);
+  border-radius: 12px;
+  background: var(--accent-lime);
+  color: #09090b;
   font-weight: 900;
   cursor: pointer;
-  font-size: 15px;
+  font-size: 16px;
+  transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+}
+
+.auth-card .auth-button:hover:not(:disabled) {
+  background: var(--accent-lime-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(132, 204, 22, 0.2);
+}
+
+.auth-card .auth-button:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .auth-button:disabled {
@@ -878,26 +968,35 @@ a {
   cursor: not-allowed;
 }
 
-.auth-footer {
-  text-align: center;
-  margin-top: 22px;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.auth-footer a {
-  color: var(--accent-hover);
-  font-weight: 800;
-}
-
 .auth-error {
-  background: rgba(180, 35, 24, 0.15);
-  color: var(--accent-hover);
+  background: rgba(180, 35, 24, 0.1);
+  color: #b42318;
   padding: 12px;
-  border-radius: 6px;
+  border-radius: 10px;
   font-size: 14px;
-  margin: 15px 0;
+  margin: 0 0 12px;
   border: 1px solid rgba(180, 35, 24, 0.3);
+}
+
+[data-theme="dark"] .auth-error {
+  background: rgba(127, 29, 29, 0.24);
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+@media (max-width: 420px) {
+  .auth-container {
+    padding-inline: 14px;
+  }
+
+  .auth-card {
+    padding: 22px 18px;
+  }
+
+  .auth-switcher-row {
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 8px;
+  }
 }
 
 .profile-card {
@@ -1198,51 +1297,9 @@ a {
   font-weight: bold;
 }
 
-.payment-unpaid {
-  background: var(--bg-elevated);
-  color: #ef4444;
-}
-
-.payment-pending {
-  background: var(--bg-elevated);
-  color: #f59e0b;
-}
-
 .payment-paid {
   background: var(--bg-elevated);
   color: var(--accent-lime-hover);
-}
-
-.upi-payment-box {
-  border: 1px dashed var(--text-secondary);
-  border-radius: 12px;
-  padding: 16px;
-  margin-top: 12px;
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-}
-
-.upi-payment-box p,
-.upi-payment-box small {
-  margin: 6px 0;
-  color: var(--text-primary);
-}
-
-.booking-upi-form {
-  margin-top: 20px;
-  padding: 18px 0 4px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.booking-upi-form label {
-  display: block;
-  color: var(--text-secondary);
-  margin-bottom: 8px;
-}
-
-.booking-upi-form .booking-input {
-  margin-bottom: 10px;
-  max-width: 420px;
 }
 
 .admin-payment-cell small {
@@ -1750,57 +1807,6 @@ a {
   margin-bottom: 20px;
 }
 
-.refund-qr-details {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 16px;
-  margin: 16px 0;
-}
-
-.refund-qr-details div {
-  margin: 8px 0;
-}
-
-.refund-qr-details code {
-  background: var(--bg-card);
-  padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid var(--border-subtle);
-}
-
-.refund-upi-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.refund-qr-image {
-  text-align: center;
-  margin: 16px 0;
-}
-
-.refund-qr-image img {
-  max-width: 100%;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  background: var(--bg-card);
-  padding: 8px;
-}
-
-.refund-qr-image p {
-  margin-top: 12px;
-  color: var(--text-secondary);
-}
-
-.refund-qr-image a {
-  color: var(--accent-lime);
-  font-weight: 800;
-  text-decoration: underline;
-}
-
 .modal-footer {
   display: flex;
   justify-content: flex-end;
@@ -1880,6 +1886,12 @@ a {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.razorpay-payment-id {
+  color: var(--text-secondary);
+  font-size: 11px;
+  overflow-wrap: anywhere;
 }
 
 .my-booking-details {
@@ -1978,93 +1990,6 @@ a {
   font-weight: 700;
 }
 
-/* UPI Payment Modal improvements */
-.upi-payment-modal .upi-modal-step:first-child {
-  margin-top: 4px;
-}
-
-.upi-payment-modal .upi-id-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 4px 0 8px;
-}
-
-.upi-payment-modal .upi-id-row code {
-  flex: 1;
-  font-size: 15px;
-  background: var(--bg-elevated);
-  padding: 10px 12px;
-  border-radius: 6px;
-  text-align: center;
-  color: var(--text-primary);
-}
-
-.upi-payment-modal .upi-qr {
-  width: 220px;
-  height: 220px;
-  margin: 8px auto;
-  display: block;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  background: var(--bg-card);
-  padding: 12px;
-}
-
-.upi-payment-modal hr {
-  border: none;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.upi-payment-modal label {
-  font-weight: 600;
-  font-size: 13px;
-  margin-top: 4px;
-  display: block;
-  color: var(--text-primary);
-}
-
-.upi-payment-modal .booking-input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  font-size: 14px;
-  background: var(--bg-card);
-  color: var(--text-primary);
-}
-
-.upi-payment-modal .error-message {
-  color: #b42318;
-  font-size: 13px;
-  margin: 4px 0 0;
-}
-
-.upi-payment-modal .modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.upi-payment-modal .modal-footer button {
-  min-width: 140px;
-}
-
-@media (max-width: 480px) {
-  .upi-payment-modal .upi-qr {
-    width: 200px;
-    height: 200px;
-  }
-  .upi-payment-modal .modal-footer {
-    flex-direction: column-reverse;
-  }
-  .upi-payment-modal .modal-footer button {
-    width: 100%;
-  }
-}
-
 @media (max-width: 700px) {
   .my-booking-details {
     grid-template-columns: repeat(2, 1fr);
@@ -2082,95 +2007,5 @@ a {
   .booking-status-row {
     width: 100%;
     justify-content: space-between;
-  }
-}
-
-/* UPI Payment Modal */
-.upi-payment-modal {
-  max-width: 480px;
-}
-.upi-modal-body {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.upi-modal-step {
-  font-weight: 700;
-  margin: 0;
-  color: var(--text-primary);
-}
-.upi-modal-step:first-child {
-  margin-top: 4px;
-}
-.upi-payment-modal .upi-id-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 4px 0 8px;
-}
-.upi-payment-modal .upi-id-row code {
-  flex: 1;
-  font-size: 15px;
-  background: var(--bg-elevated);
-  padding: 10px 12px;
-  border-radius: 6px;
-  text-align: center;
-  color: var(--text-primary);
-}
-.upi-payment-modal .upi-qr {
-  width: 220px;
-  height: 220px;
-  margin: 8px auto;
-  display: block;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  background: var(--bg-card);
-  padding: 12px;
-}
-.upi-payment-modal hr {
-  border: none;
-  border-top: 1px solid var(--border-subtle);
-}
-.upi-payment-modal label {
-  font-weight: 600;
-  font-size: 13px;
-  margin-top: 4px;
-  color: var(--text-primary);
-}
-.upi-payment-modal .booking-input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  font-size: 14px;
-  background: var(--bg-card);
-  color: var(--text-primary);
-}
-.upi-payment-modal .error-message {
-  color: #b42318;
-  font-size: 13px;
-  margin: 4px 0 0;
-}
-.upi-payment-modal .modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border-subtle);
-}
-.upi-payment-modal .modal-footer button {
-  min-width: 140px;
-}
-
-@media (max-width: 480px) {
-  .upi-payment-modal .upi-qr {
-    width: 200px;
-    height: 200px;
-  }
-  .upi-payment-modal .modal-footer {
-    flex-direction: column-reverse;
-  }
-  .upi-payment-modal .modal-footer button {
-    width: 100%;
   }
 }

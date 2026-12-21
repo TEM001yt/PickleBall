@@ -3,23 +3,6 @@ import { useEffect, useState, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
 import { formatTime12h } from "../utils/timeFormat";
-import UpiPaymentPanel, { buildUpiLink, VENUE_UPI_ID } from "../components/UpiPaymentPanel";
-import { getStoredUser } from "../utils/auth";
-
-const paymentLabel = status => ({
-  Unpaid: "Payment due",
-  PendingVerification: "UPI pending verification",
-  Paid: "Paid",
-  RefundPending: "Refund pending",
-  Refunded: "Refunded"
-}[status] || status || "Payment due");
-
-const paymentClass = status => status === "Paid"
-  ? "payment-paid"
-  : status === "PendingVerification" ? "payment-pending"
-  : status === "RefundPending" ? "payment-pending"
-  : status === "Refunded" ? "payment-paid"
-  : "payment-unpaid";
 
 function MyBookings() {
   const [bookings, setBookings] = useState([]);
@@ -27,11 +10,6 @@ function MyBookings() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [cancellingId, setCancellingId] = useState(null);
-  const [upiInputs, setUpiInputs] = useState({});
-  const [playerUpiIdInputs, setPlayerUpiIdInputs] = useState({});
-  const [savedUpiId, setSavedUpiId] = useState(() => getStoredUser()?.upiId || "");
-  const [submittingUpiId, setSubmittingUpiId] = useState(null);
-  const [openUpiBookingId, setOpenUpiBookingId] = useState(null);
   const [activeFilter, setActiveFilter] = useState("upcoming"); // "upcoming" | "cancelled" | "all"
 
   const navigate = useNavigate();
@@ -60,25 +38,6 @@ function MyBookings() {
   }, []);
 
   useEffect(() => {
-    if (!localStorage.getItem("token")) return;
-    apiRequest("/api/users/me")
-      .then(data => { if (data.user?.upiId) setSavedUpiId(data.user.upiId); })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (!savedUpiId) return;
-    setPlayerUpiIdInputs(current => {
-      const next = { ...current };
-      let changed = false;
-      bookings.forEach(booking => {
-        if (!String(next[booking._id] || "").trim()) { next[booking._id] = savedUpiId; changed = true; }
-      });
-      return changed ? next : current;
-    });
-  }, [bookings, savedUpiId]);
-
-  useEffect(() => {
     if (location.state?.successMessage) setSuccess(location.state.successMessage);
   }, [location.state]);
 
@@ -89,7 +48,7 @@ function MyBookings() {
 
     let confirmMessage = "Are you sure you want to cancel this booking?";
     if (isPaid) {
-      confirmMessage += "\n\nThis booking has been paid. Cancellation will require a manual UPI refund from the venue admin — please contact them directly to process your refund.";
+      confirmMessage += "\n\nRazorpay will process the refund after cancellation. If it cannot be completed, the booking will remain marked Paid and you should contact the venue.";
     }
     if (isPast) {
       confirmMessage += "\n\nThis booking has already passed.";
@@ -103,46 +62,17 @@ function MyBookings() {
     try {
       setCancellingId(bookingId);
 
-      await apiRequest(`/api/bookings/${bookingId}/cancel`, {
+      const result = await apiRequest(`/api/bookings/${bookingId}/cancel`, {
         method: "PATCH"
       });
 
       await fetchBookings();
+      if (result.refundFailed) setError(result.message);
+      else setSuccess(result.message || "Booking cancelled.");
     } catch (err) {
       setError(err.message);
     } finally {
       setCancellingId(null);
-    }
-  };
-
-  const submitUpi = async (booking) => {
-    const reference = String(upiInputs[booking._id] || "").trim();
-    const playerUpiId = String(playerUpiIdInputs[booking._id] || "").trim();
-
-    if (!/^[a-z0-9.\-_]{2,64}@[a-z]{2,64}$/i.test(playerUpiId)) {
-      setError("Enter a valid UPI ID (e.g. name@okicici) — we use it for payment verification and refunds.");
-      return;
-    }
-    if (!/^\d{12}$/.test(reference)) {
-      setError("Enter the 12-digit UPI Transaction ID / UTR from your payment app (GPay, PhonePe, etc.).");
-      return;
-    }
-
-    try {
-      setSubmittingUpiId(booking._id);
-      setError("");
-      const data = await apiRequest(`/api/bookings/${booking._id}/submit-upi`, {
-        method: "POST",
-        body: JSON.stringify({ upiReference: reference, playerUpiId })
-      });
-      setSuccess(data.message || "UPI reference submitted. We will verify it shortly.");
-      setSavedUpiId(playerUpiId);
-      setOpenUpiBookingId(null);
-      await fetchBookings();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmittingUpiId(null);
     }
   };
 
@@ -290,14 +220,12 @@ function MyBookings() {
       ) : (
         <div className="my-bookings-list">
           {filteredBookings.map((booking) => {
-            const paymentStatus = booking.paymentStatus || "Unpaid";
+            const paymentStatus = booking.paymentStatus === "Refunded" ? "Refunded" : "Paid";
             const statusLower = (booking.status || "").toLowerCase();
             const isConfirmed = statusLower === "confirmed";
             const isCancelled = statusLower === "cancelled";
-            const canSubmitUpi = isConfirmed && paymentStatus !== "Paid";
             const totalAmount = Number(booking.totalAmount) || 0;
             const amountPerPlayer = Number(booking.amountPerPlayer) || 0;
-            const paidAmount = Number(booking.paidAmount) || totalAmount;
             const isPast = isBookingPast(booking);
             const dayLabel = getDayLabel(booking.bookingDate);
             const isToday = dayLabel === "Today";
@@ -323,9 +251,12 @@ function MyBookings() {
                     >
                       {booking.status}
                     </span>
-                    <span className={`payment-status ${paymentClass(paymentStatus)}`}>
-                      {paymentLabel(paymentStatus)}
+                    <span className="payment-status payment-paid">
+                      {paymentStatus}
                     </span>
+                    {booking.razorpayPaymentId && (
+                      <code className="razorpay-payment-id">Payment ID: {booking.razorpayPaymentId}</code>
+                    )}
                   </div>
                 </div>
 
@@ -355,58 +286,6 @@ function MyBookings() {
                     <strong>₹{totalAmount.toFixed(2)} (₹{amountPerPlayer.toFixed(2)} each)</strong>
                   </div>
                 </div>
-
-                {canSubmitUpi && (
-                  <div className="booking-upi-form">
-                    {openUpiBookingId === booking._id ? (
-                      <>
-                        <UpiPaymentPanel amount={totalAmount}>
-                          <label htmlFor={`playerUpiId-${booking._id}`}>Your UPI ID (for payment verification &amp; refunds)</label>
-                          <input
-                            id={`playerUpiId-${booking._id}`}
-                            className="booking-input"
-                            placeholder="e.g. name@okicici"
-                            value={playerUpiIdInputs[booking._id] || ""}
-                            onChange={event => setPlayerUpiIdInputs(current => ({ ...current, [booking._id]: event.target.value }))}
-                            required
-                          />
-                          <label htmlFor={`upi-${booking._id}`}>UPI Transaction ID / UTR (12 digits, required)</label>
-                          <input
-                            id={`upi-${booking._id}`}
-                            className="booking-input"
-                            placeholder="12-digit UTR from GPay/PhonePe"
-                            value={upiInputs[booking._id] || ""}
-                            onChange={event => setUpiInputs(current => ({ ...current, [booking._id]: event.target.value }))}
-                            required
-                          />
-                          <div>
-                            <button
-                              className="primary-button"
-                              onClick={() => submitUpi(booking)}
-                              disabled={submittingUpiId === booking._id}
-                            >
-                              {submittingUpiId === booking._id ? "Submitting..." : `I’ve Paid ₹${totalAmount.toFixed(2)} via UPI`}
-                            </button>{" "}
-                            <button
-                              className="cancel-booking-btn"
-                              onClick={() => setOpenUpiBookingId(null)}
-                              disabled={submittingUpiId === booking._id}
-                            >
-                              Close
-                            </button>
-                          </div>
-                        </UpiPaymentPanel>
-                      </>
-                    ) : (
-                      <button
-                        className="primary-button"
-                        onClick={() => setOpenUpiBookingId(booking._id)}
-                      >
-                        {paymentStatus === "PendingVerification" ? "Update UPI reference" : "Pay via UPI"}
-                      </button>
-                    )}
-                  </div>
-                )}
 
                 <div className="my-booking-bottom">
                   <small>Booking ID: {booking._id}</small>

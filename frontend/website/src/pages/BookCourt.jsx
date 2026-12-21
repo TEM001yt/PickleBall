@@ -3,7 +3,6 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { apiRequest } from "../services/api";
 import { formatTime12h, getOperatingHours } from "../utils/timeFormat";
 import { getStoredAccountType, getStoredUser } from "../utils/auth";
-import { buildUpiLink, VENUE_UPI_ID } from "../components/UpiPaymentPanel";
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const HOURLY_RATE = 600; // fallback only; each court now carries its own rate
@@ -11,6 +10,35 @@ const MAX_PLAYERS = 4;
 const MAX_DURATION = 4;
 const { close: CLOSE_HOUR } = getOperatingHours(); // "23:00" — last slot ends 11:00 PM
 const closingHour = Number(CLOSE_HOUR.slice(0, 2));
+const RAZORPAY_CHECKOUT_URL = "https://checkout.razorpay.com/v1/checkout.js";
+let razorpayCheckoutPromise;
+
+const loadRazorpayCheckout = () => {
+  if (window.Razorpay) return Promise.resolve();
+  if (!razorpayCheckoutPromise) {
+    razorpayCheckoutPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = RAZORPAY_CHECKOUT_URL;
+      script.async = true;
+      script.onload = () => {
+        if (window.Razorpay) {
+          resolve();
+        } else {
+          razorpayCheckoutPromise = null;
+          script.remove();
+          reject(new Error("Razorpay Checkout could not be initialized. Please try again."));
+        }
+      };
+      script.onerror = () => {
+        razorpayCheckoutPromise = null;
+        script.remove();
+        reject(new Error("Unable to load Razorpay Checkout. Check your connection and try again."));
+      };
+      document.body.appendChild(script);
+    });
+  }
+  return razorpayCheckoutPromise;
+};
 
 // "2026-12-14" -> "Mon, 14 Dec 2026" (parsed in local time to avoid TZ shift)
 const formatBookingDate = isoDate => {
@@ -48,12 +76,7 @@ export default function BookCourt() {
   const [court, setCourt] = useState(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [upiReference, setUpiReference] = useState("");
-  const [playerUpiId, setPlayerUpiId] = useState(() => getStoredUser()?.upiId || "");
   const [phone, setPhone] = useState(() => getStoredUser()?.phone || "");
-  const [upiModalOpen, setUpiModalOpen] = useState(false);
-  const [upiModalSubmitting, setUpiModalSubmitting] = useState(false);
-  const [upiModalError, setUpiModalError] = useState("");
 
   // If the router pushes a new ?start= on this same mounted page
   // (e.g. navigating back from /courts), honor it instead of stale state.
@@ -70,18 +93,6 @@ export default function BookCourt() {
       }).catch(err => setError(err.message));
   }, [date, courtId]);
 
-  // Pre-fill the UPI ID from the saved profile (the login payload may not
-  // carry it yet, so confirm against /api/users/me). Never overwrite
-  // something the player has already typed.
-  useEffect(() => {
-    if (!localStorage.getItem("token")) return;
-    apiRequest("/api/users/me")
-      .then(data => {
-        const saved = data.user?.upiId || "";
-        if (saved) setPlayerUpiId(current => (current.trim() ? current : saved));
-      }).catch(() => {});
-  }, []);
-
   // Keep the URL-param preselection honest: once availability loads,
   // clear an invalid start (e.g. ?start=05:00 when that slot just filled
   // or has already passed today) instead of leaving a ghost selection,
@@ -97,35 +108,18 @@ export default function BookCourt() {
     }
   }, [court, startTime, date]);
 
-  const openUpiModal = () => {
-    setUpiModalError("");
-    setUpiModalOpen(true);
-  };
-
-  const closeUpiModal = () => {
-    setUpiModalOpen(false);
-    setUpiReference("");
-  };
-
-  const handleUpiModalSubmit = async () => {
-    if (!/^[a-z0-9.\-_]{2,64}@[a-z]{2,64}$/i.test(playerUpiId.trim())) {
-      setUpiModalError("Enter a valid UPI ID (e.g. name@okicici) — we use it for payment verification and refunds.");
-      return;
-    }
+  const handleSubmit = async event => {
+    event.preventDefault();
+    setError("");
+    if (!localStorage.getItem("token")) return navigate(`/login?redirect=${encodeURIComponent(`/book/${courtId}?date=${date}&start=${startTime}`)}`);
+    if (getStoredAccountType() === "admin") return setError("Admin accounts cannot make player bookings.");
+    if (!isAvailable) return setError("That time is no longer available. Please choose another court or time.");
     const phoneDigits = phone.replace(/\D/g, "");
-    if (phoneDigits.length !== 10) {
-      setUpiModalError("Enter a valid 10-digit Indian phone number.");
-      return;
-    }
-    const utr = upiReference.trim();
-    if (!/^\d{12}$/.test(utr)) {
-      setUpiModalError("Enter the 12-digit UPI Transaction ID / UTR from your payment app (GPay, PhonePe, etc.).");
-      return;
-    }
-    setUpiModalSubmitting(true);
-    setUpiModalError("");
+    if (phoneDigits.length !== 10) return setError("Enter a valid 10-digit Indian phone number.");
+
+    setSubmitting(true);
     try {
-      const data = await apiRequest("/api/bookings", {
+      const order = await apiRequest("/api/bookings/razorpay/order", {
         method: "POST",
         body: JSON.stringify({
           courtId,
@@ -133,20 +127,67 @@ export default function BookCourt() {
           startTime,
           durationHours: Number(duration),
           playerCount: Number(playerCount),
-          paymentMethod: "UPI",
-          paymentStatus: "PendingVerification",
-          playerUpiId: playerUpiId.trim(),
-          upiReference: utr,
-          paidAmount: total,
           phone: phoneDigits
         })
       });
-      setUpiModalOpen(false);
-      navigate("/my-bookings", { state: { successMessage: data.message } });
+
+      await loadRazorpayCheckout();
+      let paymentHandled = false;
+      let paymentFailureHandled = false;
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "PickleBall",
+        description: `${court.court.name} court booking`,
+        order_id: order.orderId,
+        prefill: { contact: phoneDigits },
+        modal: {
+          ondismiss: () => {
+            if (!paymentHandled) {
+              if (!paymentFailureHandled) {
+                setError("Checkout was closed before payment completed. You can try again.");
+              }
+              setSubmitting(false);
+            }
+          }
+        },
+        handler: async payment => {
+          paymentHandled = true;
+          try {
+            const data = await apiRequest("/api/bookings", {
+              method: "POST",
+              body: JSON.stringify({
+                courtId,
+                bookingDate: date,
+                startTime,
+                durationHours: Number(duration),
+                playerCount: Number(playerCount),
+                phone: phoneDigits,
+                paymentMethod: "Razorpay",
+                paidAmount: order.amount / 100,
+                razorpayOrderId: payment.razorpay_order_id || order.orderId,
+                razorpayPaymentId: payment.razorpay_payment_id,
+                razorpaySignature: payment.razorpay_signature
+              })
+            });
+            navigate("/my-bookings", { state: { successMessage: data.message } });
+          } catch (bookingError) {
+            setError(`Payment was received, but we couldn't confirm your booking. ${bookingError.message} Please contact the venue if you were charged.`);
+            setSubmitting(false);
+          }
+        }
+      });
+
+      checkout.on("payment.failed", response => {
+        paymentFailureHandled = true;
+        const reason = response.error?.description;
+        setError(`Payment could not be completed${reason ? `: ${reason}` : ""}. Please try again.`);
+      });
+      checkout.open();
     } catch (err) {
-      setUpiModalError(err.message);
-    } finally {
-      setUpiModalSubmitting(false);
+      setError(err.message || "Unable to start checkout. Please try again.");
+      setSubmitting(false);
     }
   };
 
@@ -200,19 +241,10 @@ export default function BookCourt() {
     const alreadyBooked = MAX_PLAYERS - slot.remainingCapacity;
     return amount + hourlyRate * playerCount / (alreadyBooked + playerCount);
   }, 0);
-  const upiLink = buildUpiLink(total);
   const playerOptions = [1, 2, 3, 4].filter(count => count <= availablePlayers);
   useEffect(() => {
     if (availablePlayers > 0 && playerCount > availablePlayers) setPlayerCount(availablePlayers);
   }, [availablePlayers, playerCount]);
-
-  const handleSubmit = async e => {
-    e.preventDefault(); setError("");
-    if (!localStorage.getItem("token")) return navigate(`/login?redirect=${encodeURIComponent(`/book/${courtId}?date=${date}&start=${startTime}`)}`);
-    if (getStoredAccountType() === "admin") return setError("Admin accounts cannot make player bookings.");
-    if (!isAvailable) return setError("That time is no longer available. Please choose another court or time.");
-    openUpiModal();
-  };
 
   if (!court) return <main className="page-container"><h1 className="page-title">BOOK A PICKLEBALL COURT</h1><p>{error || "Loading court availability..."}</p><button className="primary-button" onClick={() => navigate("/courts")}>Back to all courts</button></main>;
 
@@ -255,53 +287,14 @@ export default function BookCourt() {
         {startTime && availablePlayers === 0 && <p className="error-message">There are not enough spaces for this duration. Choose another time or shorten the booking.</p>}
         <p className="booking-note">Up to four players can share each court hour. The fee is split equally across everyone booked for each hour; shares update as players join or cancel.</p>
       </section>
-      <aside className="booking-summary"><h2>Booking Summary</h2><p><strong>Court:</strong> {court.court.name}</p><p><strong>Date:</strong> {formatBookingDate(date)}</p><p><strong>Time:</strong> {startTime ? `${formatTime12h(startTime)} – ${formatTime12h(endTime)}` : "Choose a time"}</p><p><strong>Duration:</strong> {duration} hour(s)</p><p><strong>Players:</strong> {playerCount}</p><div className="summary-total"><span>Total court cost</span><strong>₹{courtTotal.toFixed(2)}</strong></div><p><strong>Your group share: ₹{total.toFixed(2)}</strong></p><p><strong>Each player pays: ₹{(playerCount ? total/playerCount : 0).toFixed(2)}</strong></p>{error && <p className="error-message">{error}</p>}
-        <button type="button" className="auth-button" disabled={!isAvailable} onClick={openUpiModal}>Proceed to Pay ₹{total.toFixed(2)}</button>
+      <aside className="booking-summary"><h2>Booking Summary</h2><p><strong>Court:</strong> {court.court.name}</p><p><strong>Date:</strong> {formatBookingDate(date)}</p><p><strong>Time:</strong> {startTime ? `${formatTime12h(startTime)} – ${formatTime12h(endTime)}` : "Choose a time"}</p><p><strong>Duration:</strong> {duration} hour(s)</p><p><strong>Players:</strong> {playerCount}</p><div className="summary-total"><span>Total court cost</span><strong>₹{courtTotal.toFixed(2)}</strong></div><p><strong>Your group share: ₹{total.toFixed(2)}</strong></p><p><strong>Each player pays: ₹{(playerCount ? total/playerCount : 0).toFixed(2)}</strong></p>
+        <label htmlFor="phone">Phone Number (10 digits, required)</label>
+        <input id="phone" className="booking-input" type="tel" inputMode="numeric" placeholder="e.g. 9876543210" value={phone} onChange={event => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} required />
+        {error && <p className="error-message">{error}</p>}
+        <button type="submit" className="auth-button" disabled={!isAvailable || submitting}>{submitting ? "Opening checkout..." : `Proceed to Pay ₹${total.toFixed(2)}`}</button>
         <p className="booking-note">Availability is checked again by the server when you confirm.</p></aside>
     </form>
     <p style={{marginTop:20}}><button className="text-link" onClick={() => navigate("/courts")}>← See all courts and availability</button></p>
 
-    {upiModalOpen && (
-      <div className="modal-overlay" onClick={closeUpiModal} role="dialog" aria-modal="true" aria-labelledby="upi-modal-title">
-        <div className="modal-content upi-payment-modal" onClick={e => e.stopPropagation()}>
-          <div className="modal-header">
-            <h3 id="upi-modal-title">Complete UPI Payment</h3>
-            <button type="button" className="modal-close" onClick={closeUpiModal} aria-label="Close">×</button>
-          </div>
-          <div className="upi-modal-body">
-            <p className="upi-modal-step">Step 1: Scan to pay <strong>₹{total.toFixed(2)}</strong> to PickleBall</p>
-            <div className="upi-id-row">
-              <code>{VENUE_UPI_ID}</code>
-              <button type="button" className="table-action" onClick={async () => {
-                try { await navigator.clipboard.writeText(VENUE_UPI_ID); } catch {}
-              }}>
-                Copy UPI ID
-              </button>
-            </div>
-            {upiLink && (
-              <img className="upi-qr" src={`https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=${encodeURIComponent(upiLink)}`} alt={`Scan to pay ₹${total.toFixed(2)} via UPI`} />
-            )}
-            {upiLink && <p><a href={upiLink} target="_blank" rel="noopener noreferrer">Open in GPay / PhonePe</a></p>}
-            <small>Scan the QR with any UPI app, or tap the link on your phone — the exact amount is pre-filled.</small>
-            <hr style={{margin: "20px 0"}} />
-            <p className="upi-modal-step">Step 2: Enter your UPI ID for verification &amp; refunds</p>
-            <label htmlFor="modal-playerUpiId">Your UPI ID (for verification &amp; refunds)</label>
-            <input id="modal-playerUpiId" className="booking-input" placeholder="e.g. name@okicici" value={playerUpiId} onChange={e => setPlayerUpiId(e.target.value)} required />
-            <p className="upi-modal-step">Step 3: Phone number for booking confirmation</p>
-            <label htmlFor="modal-phone">Your Phone Number (10 digits, required)</label>
-            <input id="modal-phone" className="booking-input" type="tel" placeholder="e.g. 9876543210" value={phone} onChange={e => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} required />
-            <label htmlFor="modal-upiReference">UPI Transaction ID / UTR (12 digits, required)</label>
-            <input id="modal-upiReference" className="booking-input" placeholder="12-digit UTR from GPay/PhonePe" value={upiReference} onChange={e => setUpiReference(e.target.value)} required />
-            {upiModalError && <p className="error-message">{upiModalError}</p>}
-          </div>
-          <div className="modal-footer">
-            <button type="button" className="cancel-booking-btn" onClick={closeUpiModal} disabled={upiModalSubmitting}>Cancel</button>
-            <button type="button" className="primary-button" onClick={handleUpiModalSubmit} disabled={upiModalSubmitting}>
-              {upiModalSubmitting ? "Confirming..." : `I've Paid ₹${total.toFixed(2)} — Confirm Booking`}
-            </button>
-          </div>
-        </div>
-      </div>
-    )}
   </main>;
 }

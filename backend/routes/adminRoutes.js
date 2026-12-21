@@ -1,5 +1,6 @@
 const express = require("express");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 const Admin = require("../models/Admin");
 const Booking = require("../models/Booking");
 const Court = require("../models/Court");
@@ -9,6 +10,8 @@ const TournamentEvent = require("../models/TournamentEvent");
 const protect = require("../middleware/authMiddleware");
 const adminOnly = require("../middleware/adminMiddleware");
 const getJwtSecret = require("../utils/jwtSecret");
+const { ensureCourtDayLock, acquireCourtDayLock } = require("../utils/courtDayLock");
+const getRazorpay = require("../utils/razorpayClient");
 const router = express.Router();
 
 router.post("/register", async (req, res) => {
@@ -105,7 +108,7 @@ router.use(protect, adminOnly);
 
 router.get("/dashboard", async (req, res) => {
   try {
-    const [courts, bookings, players, revenue, collectedRevenueTotals, monthlyTotals, onlineRegistrations, sponsorEvents, refundPendingBookings] = await Promise.all([
+    const [courts, bookings, players, revenue, collectedRevenueTotals, monthlyTotals, onlineRegistrations, sponsorEvents] = await Promise.all([
       Court.find().sort({ name: 1 }),
       Booking.find({ status: "Confirmed" }).populate("court", "name").populate("user", "name email phone").sort({ bookingDate: -1, startTime: -1 }).limit(200),
       User.countDocuments({ role: "player" }),
@@ -123,17 +126,7 @@ router.get("/dashboard", async (req, res) => {
         .limit(300),
       TournamentEvent.find({ "sponsors.0": { $exists: true } })
         .select("title startDate endDate sponsors")
-        .sort({ startDate: -1, title: 1 }),
-      Booking.find({ status: "Cancelled", paymentStatus: "RefundPending" })
-        .populate("court", "name")
-        .populate("user", "name email phone upiId")
-        .sort({ bookingDate: -1, startTime: -1 })
-        // Auto-load the refund target: the ID captured at payment, else the
-        // player's saved profile UPI ID — so the QR renders with zero typing.
-        .then(bookings => bookings.map(b => ({
-          ...b.toObject(),
-          playerUpiId: b.playerUpiId || b.user?.upiId || ""
-        })))
+        .sort({ startDate: -1, title: 1 })
     ]);
     const totalsByMonth = new Map(monthlyTotals.map(item => [item._id, item.revenue]));
     const now = new Date();
@@ -154,8 +147,7 @@ router.get("/dashboard", async (req, res) => {
       collectedRevenue: collectedRevenueTotals[0]?.total || 0,
       totalBookedValue: revenue[0]?.total || 0,
       monthlyRevenue,
-      currentMonthRevenue: currentMonth.revenue,
-      refundPendingBookings
+      currentMonthRevenue: currentMonth.revenue
     });
   } catch (error) {
     console.error("Admin dashboard error:", error);
@@ -163,62 +155,99 @@ router.get("/dashboard", async (req, res) => {
   }
 });
 
-router.patch("/bookings/:id/payment-status", async (req, res) => {
-  try {
-    const { paymentStatus, playerUpiId } = req.body || {};
-    const allowed = ["Paid", "Unpaid", "PendingVerification", "Refunded"];
-    if (!allowed.includes(paymentStatus)) {
-      return res.status(400).json({ success: false, message: `paymentStatus must be one of: ${allowed.join(", ")}` });
-    }
-
-    // Optional: let the admin save a manually-entered player UPI ID with
-    // the refund (same basic name@bank format check as submit-upi).
-    let normalizedPlayerUpiId = null;
-    if (playerUpiId) {
-      const upi = String(playerUpiId).trim().toLowerCase();
-      if (/^[a-z0-9.\-_]{2,64}@[a-z]{2,64}$/.test(upi)) {
-        normalizedPlayerUpiId = upi;
-      }
-      // Invalid formats are ignored silently — the QR was already used.
-    }
-
-    const booking = await Booking.findById(req.params.id);
-    if (!booking) return res.status(404).json({ success: false, message: "Booking not found" });
-
-    // Only allow marking RefundPending -> Refunded (not backwards)
-    if (booking.paymentStatus === "RefundPending" && paymentStatus !== "Refunded") {
-      return res.status(400).json({ success: false, message: "RefundPending bookings can only be marked as Refunded" });
-    }
-
-    booking.paymentStatus = paymentStatus;
-    if (paymentStatus === "Paid") {
-      booking.paidAmount = booking.paidAmount || booking.totalAmount;
-      booking.paidAt = booking.paidAt || new Date();
-      if (!booking.paymentMethod) booking.paymentMethod = "UPI";
-    }
-    if (paymentStatus === "Unpaid") {
-      booking.upiReference = undefined;
-      booking.paidAmount = undefined;
-      booking.paidAt = undefined;
-    }
-    if (paymentStatus === "Refunded") {
-      // Keep paidAmount and upiReference for audit trail; clear paidAt is
-      // intentionally left alone (preserves the refund audit record).
-      if (normalizedPlayerUpiId) booking.playerUpiId = normalizedPlayerUpiId;
-    }
-    await booking.save();
-
-    const populated = await Booking.findById(booking._id).populate("court", "name").populate("user", "name email");
-    res.json({ success: true, message: `Booking marked ${paymentStatus}`, booking: populated });
-  } catch (error) {
-    console.error("Admin payment status error:", error);
-    res.status(500).json({ success: false, message: "Could not update payment status" });
-  }
-});
-
 router.get("/players", async (req, res) => {
   const players = await User.find({ role: "player" }).select("name email skillLevel createdAt").sort({ createdAt: -1 });
   res.json({ success: true, players });
+});
+
+/**
+ * Rebalance the group shares of remaining confirmed bookings on a court/day
+ * after a cancellation, mirroring the logic in bookingRoutes.js.
+ */
+const rebalanceBookingShares = async (bookings, session, hourlyRate) => {
+  const rate = Number(hourlyRate || 600);
+  const counts = new Map();
+  for (const booking of bookings) {
+    const players = Number(booking.playerCount) || 1;
+    for (const slotKey of booking.slotKeys || []) {
+      counts.set(slotKey, (counts.get(slotKey) || 0) + players);
+    }
+  }
+  for (const booking of bookings) {
+    const players = Number(booking.playerCount) || 1;
+    let totalAmount = (booking.slotKeys || []).reduce((total, slotKey) => {
+      const playersInSlot = counts.get(slotKey) || 0;
+      return total + (playersInSlot ? (rate * players) / playersInSlot : 0);
+    }, 0);
+    if (booking.paymentStatus === "Paid" && Number(booking.paidAmount) > 0) {
+      totalAmount = Number(booking.paidAmount);
+    }
+    const roundedTotal = Math.round((totalAmount + Number.EPSILON) * 100) / 100;
+    booking.totalAmount = roundedTotal;
+    booking.amountPerPlayer = Math.round((roundedTotal / players + Number.EPSILON) * 100) / 100;
+    await booking.save({ session });
+  }
+};
+
+// Admin cancellations immediately refund paid bookings through Razorpay.
+router.patch("/bookings/:id/cancel", protect, adminOnly, async (req, res) => {
+  let session;
+  let refundFailed = false;
+  try {
+    const currentBooking = await Booking.findOne({ _id: req.params.id, status: "Confirmed" });
+    if (!currentBooking) return res.status(404).json({ success: false, message: "Active booking not found" });
+
+    await ensureCourtDayLock(currentBooking.court, currentBooking.bookingDate);
+    session = await mongoose.startSession();
+    let cancelledBooking;
+    await session.withTransaction(async () => {
+      await acquireCourtDayLock(currentBooking.court, currentBooking.bookingDate, session);
+      cancelledBooking = await Booking.findOne({ _id: req.params.id, status: "Confirmed" }).session(session);
+      if (!cancelledBooking) return;
+
+      if (cancelledBooking.paymentStatus === "Paid") {
+        if (cancelledBooking.razorpayPaymentId) {
+          try {
+            await getRazorpay().payments.refund(cancelledBooking.razorpayPaymentId);
+            cancelledBooking.paymentStatus = "Refunded";
+          } catch (refundError) {
+            console.error("Admin Razorpay refund on cancel failed:", refundError);
+            refundFailed = true;
+          }
+        } else {
+          console.error("Could not refund cancelled booking: Razorpay payment ID is missing.", cancelledBooking._id);
+          refundFailed = true;
+        }
+      }
+
+      cancelledBooking.status = "Cancelled";
+      await cancelledBooking.save({ session });
+
+      const remainingBookings = await Booking.find({
+        court: currentBooking.court,
+        bookingDate: currentBooking.bookingDate,
+        status: "Confirmed"
+      }).session(session);
+      const lockedCourt = await Court.findById(currentBooking.court).select("hourlyRate").session(session);
+      await rebalanceBookingShares(remainingBookings, session, lockedCourt?.hourlyRate || 600);
+    });
+
+    if (!cancelledBooking) return res.status(404).json({ success: false, message: "Active booking not found" });
+    const populated = await Booking.findById(cancelledBooking._id).populate("court", "name hourlyRate courtType").populate("user", "name email phone");
+    res.json({
+      success: true,
+      refundFailed,
+      message: refundFailed
+        ? "Booking cancelled, but the refund could not be completed automatically. Please contact the venue."
+        : "Booking cancelled",
+      booking: populated
+    });
+  } catch (error) {
+    console.error("Admin booking cancellation error:", error);
+    res.status(500).json({ success: false, message: "Failed to cancel booking" });
+  } finally {
+    if (session) await session.endSession();
+  }
 });
 
 module.exports = router;

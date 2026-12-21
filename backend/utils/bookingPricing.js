@@ -47,4 +47,20 @@ const calculateBookingShares = (bookings, hourlyRate = HOURLY_RATE) => {
   return shares;
 };
 
-module.exports = { MAX_PLAYERS_PER_SLOT, HOURLY_RATE, getSlotPlayerCounts, canFitPlayers, calculateBookingShares };
+const calculateBookingShare = (bookings, slotKeys, playerCount, hourlyRate = HOURLY_RATE) => {
+  const quoteId = Symbol("booking-quote");
+  const quote = calculateBookingShares([
+    ...bookings,
+    { _id: quoteId, slotKeys, playerCount }
+  ], hourlyRate);
+  return quote.get(String(quoteId)).totalAmount;
+};
+
+module.exports = {
+  MAX_PLAYERS_PER_SLOT,
+  HOURLY_RATE,
+  getSlotPlayerCounts,
+  canFitPlayers,
+  calculateBookingShares,
+  calculateBookingShare
+};

@@ -60,17 +60,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["Singles", "Doubles", "Both"],
       default: "Both"
-    },
-
-    // Saved player's own UPI ID — auto-filled at checkout and used to
-    // send instant refunds if a paid booking is cancelled.
-    upiId: {
-      type: String,
-      trim: true,
-      lowercase: true,
-      default: ""
     }
-
   },
   
   { timestamps: true }

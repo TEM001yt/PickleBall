@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { canFitPlayers, calculateBookingShares, getSlotPlayerCounts } = require("../utils/bookingPricing");
+const { canFitPlayers, calculateBookingShares, calculateBookingShare, getSlotPlayerCounts } = require("../utils/bookingPricing");
 
 test("shares each court-hour fee across confirmed players", () => {
   const bookings = [
@@ -13,6 +13,16 @@ test("shares each court-hour fee across confirmed players", () => {
   assert.deepEqual(shares.get("first"), { totalAmount: 200, amountPerPlayer: 200 });
   assert.deepEqual(shares.get("group"), { totalAmount: 400, amountPerPlayer: 200 });
   assert.equal([...shares.values()].reduce((total, share) => total + share.totalAmount, 0), 600);
+});
+
+test("quotes an empty slot at the full court rate and splits later joins", () => {
+  const firstShare = calculateBookingShare([], ["10:00"], 1);
+  const nextShare = calculateBookingShare([
+    { _id: "first", slotKeys: ["10:00"], playerCount: 1 }
+  ], ["10:00"], 1);
+
+  assert.equal(firstShare, 600);
+  assert.equal(nextShare, 300);
 });
 
 test("checks capacity for every requested hour", () => {

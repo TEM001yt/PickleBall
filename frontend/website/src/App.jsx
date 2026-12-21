@@ -7,8 +7,6 @@ import { getStoredAccountType, useAuthChange } from "./utils/auth";
 import Home from "./pages/Home.jsx";
 import Courts from "./pages/Courts.jsx";
 import Login from "./pages/Login.jsx";
-import AdminLogin from "./pages/AdminLogin.jsx";
-import AdminRegister from "./pages/AdminRegister.jsx";
 import Register from "./pages/Register.jsx";
 import Profile from "./pages/Profile.jsx";
 import MyBookings from "./pages/MyBookings.jsx";
@@ -73,8 +71,8 @@ export default function App() {
         />
 
         {/* Admin routes */}
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin/register" element={<AdminRegister />} />
+        <Route path="/admin/login" element={<Navigate to="/login?role=admin" replace />} />
+        <Route path="/admin/register" element={<Navigate to="/register?role=admin" replace />} />
         <Route path="/admin" element={<RequireAdmin><AdminDashboard /></RequireAdmin>} />
         <Route path="/admin/events" element={<RequireAdmin><AdminEvents /></RequireAdmin>} />
         <Route path="/admin/upcoming-events" element={<RequireAdmin><AdminUpcomingEvents /></RequireAdmin>} />

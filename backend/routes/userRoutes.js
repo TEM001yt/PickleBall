@@ -15,7 +15,6 @@ router.get("/me", protect, playerOnly, (req, res) => {
             name: req.user.name,
             email: req.user.email,
             role: req.user.role,
-            upiId: req.user.upiId || "",
             createdAt: req.user.createdAt
         }
     });
@@ -72,8 +71,7 @@ router.put("/me", protect, playerOnly, async (req, res) => {
                 location: req.user.location,
                 phone: req.user.phone,
                 bio: req.user.bio,
-                preferredPosition: req.user.preferredPosition,
-                upiId: req.user.upiId || ""
+                preferredPosition: req.user.preferredPosition
             }
         });
 
