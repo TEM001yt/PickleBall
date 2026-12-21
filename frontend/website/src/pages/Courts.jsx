@@ -56,21 +56,19 @@ export default function Courts() {
 
   const slotView = slot => {
     if (isPastSlot(date, slot.startTime)) {
-      return { label: "Passed", state: "past", bookable: false, title: "This time has already passed" };
+      return { state: "past", bookable: false, title: "This time has already passed" };
     }
     if (slot.status === "available") {
       return {
-        label: `Available · ${slot.remainingCapacity} ${slot.remainingCapacity === 1 ? "spot" : "spots"}`,
         state: "available",
         bookable: true,
         title: `Book ${formatTime12h(slot.startTime)} – ${formatTime12h(slot.endTime)}; ${slot.remainingCapacity} of ${MAX_SPOTS} player spots open`,
       };
     }
     if (slot.status === "full") {
-      return { label: "Full", state: "full", bookable: false, title: "This court hour is fully booked" };
+      return { state: "full", bookable: false, title: "This court hour is fully booked" };
     }
     return {
-      label: slot.blockedReason ? "Tournament" : "Unavailable",
       state: "blocked",
       bookable: false,
       title: slot.blockedReason || "Unavailable",
@@ -106,7 +104,10 @@ export default function Courts() {
           {courts.map(({ court, slots }) => {
             const firstBookable = slots.find(slot => slotView(slot).bookable);
             return (
-              <section className="availability-card" key={court._id}>
+              <section
+                className={`availability-card ${firstBookable ? "has-available-slots" : "no-available-slots"}`}
+                key={court._id}
+              >
                 <div className="availability-card-head">
                   <div><span className="eyebrow">INDOOR PICKLEBALL</span><h2>{court.name}</h2></div>
                   <div className="availability-card-actions">
@@ -123,14 +124,30 @@ export default function Courts() {
                 <div className="slot-grid">
                   {slots.map(slot => {
                     const view = slotView(slot);
+                    const availableSpots = view.bookable
+                      ? Math.floor(Math.max(0, Math.min(MAX_SPOTS, Number(slot.remainingCapacity) || 0)))
+                      : 0;
                     return (
                       <button
                         key={slot.startTime}
                         disabled={!view.bookable}
                         className={`slot-choice ${view.state}`}
-                        title={view.bookable ? view.title : view.title}
+                        aria-label={`${formatTime12h(slot.startTime)}. ${view.title}`}
+                        title={view.title}
                         onClick={() => view.bookable && navigate(`/book/${court._id}?date=${date}&start=${slot.startTime}`)}
-                      >{formatTime12h(slot.startTime)}<small>{view.label}</small></button>
+                      >
+                        {formatTime12h(slot.startTime)}
+                        <small className="slot-status" aria-hidden="true">
+                          <span className="slot-capacity-dots">
+                            {Array.from({ length: MAX_SPOTS }, (_, index) => (
+                              <span
+                                key={index}
+                                className={`slot-capacity-dot ${index < availableSpots ? "available" : "unavailable"}`}
+                              />
+                            ))}
+                          </span>
+                        </small>
+                      </button>
                     );
                   })}
                 </div>

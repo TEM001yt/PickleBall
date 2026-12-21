@@ -9,6 +9,7 @@ This update keeps the existing React + Vite frontend and Express + MongoDB backe
 - One-hour booking blocks, with options to reserve 1–4 consecutive hours.
 - Venue opening hours are currently 06:00–23:00.
 - Up to four players can share each court-hour across separate bookings. The ₹600 hourly fee is split equally among confirmed players, and shares are recalculated when players join or cancel.
+- Two-player groups can reserve the whole court when all four spots are open; this blocks the remaining spots and charges the full court rate.
 - Admin dashboard: rename courts, activate/deactivate a court, block court time, review bookings and cancel bookings, and view registered players.
 - Admins can view current-month revenue and a 12-month revenue chart, schedule multi-day tournaments that reserve all active courts for the full selected dates, and publish WhatsApp/Instagram community links.
 - Tournament registration supports player self-registration with an optional partner, admin-added/editable participants, entry limits, and separate score-free solo and duo brackets. Only entries in the same division play each other; admins advance or reverse winners.

@@ -25,6 +25,30 @@ test("quotes an empty slot at the full court rate and splits later joins", () =>
   assert.equal(nextShare, 300);
 });
 
+test("whole-court bookings reserve all four spots for two players", () => {
+  const booking = {
+    _id: "whole-court",
+    slotKeys: ["10:00"],
+    playerCount: 2,
+    bookWholeCourt: true
+  };
+
+  assert.deepEqual([...getSlotPlayerCounts([booking])], [["10:00", 4]]);
+  assert.equal(canFitPlayers([], ["10:00"], 2, true), true);
+  assert.equal(canFitPlayers([{ slotKeys: ["10:00"], playerCount: 1 }], ["10:00"], 2, true), false);
+  assert.equal(canFitPlayers([booking], ["10:00"], 1), false);
+});
+
+test("whole-court bookings charge the full court rate and split it between the two players", () => {
+  const wholeCourtShare = calculateBookingShare([], ["10:00"], 2, 600, true);
+  const shares = calculateBookingShares([
+    { _id: "whole-court", slotKeys: ["10:00"], playerCount: 2, bookWholeCourt: true }
+  ]);
+
+  assert.equal(wholeCourtShare, 600);
+  assert.deepEqual(shares.get("whole-court"), { totalAmount: 600, amountPerPlayer: 300 });
+});
+
 test("keeps a mock-paid booking share fixed as other players join", () => {
   const shares = calculateBookingShares([
     { _id: "mock", slotKeys: ["10:00"], playerCount: 1, paymentStatus: "Mock", paidAmount: 600 },

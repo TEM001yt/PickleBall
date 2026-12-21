@@ -5,7 +5,9 @@ const getSlotPlayerCounts = bookings => {
   const counts = new Map();
 
   for (const booking of bookings) {
-    const players = Number(booking.playerCount) || 1;
+    const players = booking.bookWholeCourt
+      ? MAX_PLAYERS_PER_SLOT
+      : Number(booking.playerCount) || 1;
     for (const slotKey of booking.slotKeys || []) {
       counts.set(slotKey, (counts.get(slotKey) || 0) + players);
     }
@@ -14,9 +16,10 @@ const getSlotPlayerCounts = bookings => {
   return counts;
 };
 
-const canFitPlayers = (bookings, slotKeys, players) => {
+const canFitPlayers = (bookings, slotKeys, players, bookWholeCourt = false) => {
   const counts = getSlotPlayerCounts(bookings);
-  return slotKeys.every(slotKey => (counts.get(slotKey) || 0) + players <= MAX_PLAYERS_PER_SLOT);
+  const reservedPlayers = bookWholeCourt ? MAX_PLAYERS_PER_SLOT : players;
+  return slotKeys.every(slotKey => (counts.get(slotKey) || 0) + reservedPlayers <= MAX_PLAYERS_PER_SLOT);
 };
 
 const calculateBookingShares = (bookings, hourlyRate = HOURLY_RATE) => {
@@ -27,6 +30,7 @@ const calculateBookingShares = (bookings, hourlyRate = HOURLY_RATE) => {
   for (const booking of bookings) {
     const players = Number(booking.playerCount) || 1;
     let totalAmount = (booking.slotKeys || []).reduce((total, slotKey) => {
+      if (booking.bookWholeCourt) return total + rate;
       const playersInSlot = counts.get(slotKey) || 0;
       return total + (playersInSlot ? rate * players / playersInSlot : 0);
     }, 0);
@@ -47,11 +51,11 @@ const calculateBookingShares = (bookings, hourlyRate = HOURLY_RATE) => {
   return shares;
 };
 
-const calculateBookingShare = (bookings, slotKeys, playerCount, hourlyRate = HOURLY_RATE) => {
+const calculateBookingShare = (bookings, slotKeys, playerCount, hourlyRate = HOURLY_RATE, bookWholeCourt = false) => {
   const quoteId = Symbol("booking-quote");
   const quote = calculateBookingShares([
     ...bookings,
-    { _id: quoteId, slotKeys, playerCount }
+    { _id: quoteId, slotKeys, playerCount, bookWholeCourt }
   ], hourlyRate);
   return quote.get(String(quoteId)).totalAmount;
 };

@@ -72,15 +72,6 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="hero-visual">
-          <div className="hero-circle">
-            <div className="ball">●</div>
-            <div className="visual-text">
-              <span>THE GAME</span>
-              <strong>STARTS HERE.</strong>
-            </div>
-          </div>
-        </div>
       </section>
 
       <section className="court-highlights">

@@ -9,6 +9,7 @@ const bookingSchema = new mongoose.Schema({
   slotKeys: { type: [String], required: true },
   durationHours: { type: Number, required: true, min: 1 },
   playerCount: { type: Number, required: true, min: 1, max: 4, default: 1 },
+  bookWholeCourt: { type: Boolean, default: false },
   totalAmount: { type: Number, required: true, min: 0 },
   amountPerPlayer: { type: Number, required: true, min: 0 },
   status: { type: String, enum: ["Confirmed", "Cancelled"], default: "Confirmed" },

@@ -11,6 +11,7 @@ const protect = require("../middleware/authMiddleware");
 const adminOnly = require("../middleware/adminMiddleware");
 const getJwtSecret = require("../utils/jwtSecret");
 const { ensureCourtDayLock, acquireCourtDayLock } = require("../utils/courtDayLock");
+const { calculateBookingShares } = require("../utils/bookingPricing");
 const getRazorpay = require("../utils/razorpayClient");
 const router = express.Router();
 
@@ -165,26 +166,11 @@ router.get("/players", async (req, res) => {
  * after a cancellation, mirroring the logic in bookingRoutes.js.
  */
 const rebalanceBookingShares = async (bookings, session, hourlyRate) => {
-  const rate = Number(hourlyRate || 600);
-  const counts = new Map();
+  const shares = calculateBookingShares(bookings, hourlyRate);
   for (const booking of bookings) {
-    const players = Number(booking.playerCount) || 1;
-    for (const slotKey of booking.slotKeys || []) {
-      counts.set(slotKey, (counts.get(slotKey) || 0) + players);
-    }
-  }
-  for (const booking of bookings) {
-    const players = Number(booking.playerCount) || 1;
-    let totalAmount = (booking.slotKeys || []).reduce((total, slotKey) => {
-      const playersInSlot = counts.get(slotKey) || 0;
-      return total + (playersInSlot ? (rate * players) / playersInSlot : 0);
-    }, 0);
-    if (["Paid", "Mock"].includes(booking.paymentStatus) && Number(booking.paidAmount) > 0) {
-      totalAmount = Number(booking.paidAmount);
-    }
-    const roundedTotal = Math.round((totalAmount + Number.EPSILON) * 100) / 100;
-    booking.totalAmount = roundedTotal;
-    booking.amountPerPlayer = Math.round((roundedTotal / players + Number.EPSILON) * 100) / 100;
+    const share = shares.get(String(booking._id));
+    booking.totalAmount = share.totalAmount;
+    booking.amountPerPlayer = share.amountPerPlayer;
     await booking.save({ session });
   }
 };

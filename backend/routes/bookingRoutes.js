@@ -52,6 +52,10 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
   try {
     const paymentMode = getPaymentMode();
     const { courtId, bookingDate, startTime, durationHours = 1, playerCount = 1, phone } = req.body;
+    const bookWholeCourt = req.body.bookWholeCourt === true;
+    if (typeof req.body.bookWholeCourt !== "undefined" && typeof req.body.bookWholeCourt !== "boolean") {
+      return res.status(400).json({ success: false, message: "Whole-court selection must be true or false." });
+    }
 
     // Validate required phone number
     let normalizedPhone;
@@ -81,6 +85,8 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
       return res.status(400).json({ success: false, message: "Choose a duration from 1 to 4 hours within opening hours" });
     if (!Number.isInteger(players) || players < 1 || players > 4)
       return res.status(400).json({ success: false, message: "Player count must be between 1 and 4" });
+    if (bookWholeCourt && players !== 2)
+      return res.status(400).json({ success: false, message: "Whole-court bookings require exactly 2 players." });
 
     const court = await Court.findOne({ _id: courtId, isActive: true });
     if (!court)
@@ -96,7 +102,7 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
       bookingDate,
       status: "Confirmed",
     });
-    if (!canFitPlayers(existingBookings, slotKeys, players))
+    if (!canFitPlayers(existingBookings, slotKeys, players, bookWholeCourt))
       return res.status(409).json({
         success: false,
         message: "This time slot is full or does not have enough spaces left. Please choose another slot or reduce the number of players.",
@@ -104,7 +110,7 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
 
     // Group share of the court's hourly rate for this slot, in rupees.
     const rate = Number(court.hourlyRate || HOURLY_RATE);
-    const totalAmount = calculateBookingShare(existingBookings, slotKeys, players, rate);
+    const totalAmount = calculateBookingShare(existingBookings, slotKeys, players, rate, bookWholeCourt);
     const amountInPaise = Math.round(totalAmount * 100);
     if (!Number.isInteger(amountInPaise) || amountInPaise < 100) {
       return res.status(400).json({ success: false, message: "The booking amount must be at least ₹1.00." });
@@ -123,7 +129,7 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
       amount: amountInPaise,
       currency: "INR",
       receipt: `rcpt_${Date.now()}`,
-      notes: { courtId, bookingDate, startTime, durationHours: hours, playerCount: players, phone: normalizedPhone },
+      notes: { courtId, bookingDate, startTime, durationHours: hours, playerCount: players, bookWholeCourt, phone: normalizedPhone },
     });
 
     res.json({ paymentMode, orderId: order.id, amount: amountInPaise, currency: "INR", keyId: process.env.RAZORPAY_KEY_ID });
@@ -144,7 +150,7 @@ router.get("/availability", async (req, res) => {
     const { bookingDate } = req.query;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate || "")) return res.status(400).json({ success: false, message: "Provide bookingDate as YYYY-MM-DD" });
     const courts = await Court.find({ isActive: true }).sort({ name: 1 });
-    const bookings = await Booking.find({ bookingDate, status: "Confirmed" }).select("court slotKeys startTime endTime playerCount");
+    const bookings = await Booking.find({ bookingDate, status: "Confirmed" }).select("court slotKeys startTime endTime playerCount bookWholeCourt");
     const events = await TournamentEvent.find(eventDateQuery(bookingDate))
       .select("title startDate endDate eventDate");
     const slots = [];
@@ -180,6 +186,7 @@ router.post("/", protect, playerOnly, async (req, res) => {
       startTime,
       durationHours = 1,
       playerCount = 1,
+      bookWholeCourt = false,
       paymentMethod,
       paidAmount,
       phone,
@@ -193,6 +200,9 @@ router.post("/", protect, playerOnly, async (req, res) => {
     const isMockPayment = paymentMethod === "Mock";
     razorpayPaymentId = isMockPayment ? undefined : submittedRazorpayPaymentId;
 
+    if (typeof req.body.bookWholeCourt !== "undefined" && typeof bookWholeCourt !== "boolean") {
+      return res.status(400).json({ success: false, message: "Whole-court selection must be true or false." });
+    }
     if (paymentMode === "mock" && !isMockPayment) {
       return res.status(400).json({ success: false, message: "Mock payment mode is active. Refresh the booking page and try again." });
     }
@@ -257,6 +267,7 @@ router.post("/", protect, playerOnly, async (req, res) => {
     if (!/^([01]\d|2[0-3]):00$/.test(startTime)) return res.status(400).json({ success: false, message: "Select a whole-hour start time" });
     if (!Number.isInteger(hours) || hours < 1 || hours > 4 || toMinutes(startTime) + hours * 60 > 1380) return res.status(400).json({ success: false, message: "Choose a duration from 1 to 4 hours within opening hours" });
     if (!Number.isInteger(players) || players < 1 || players > 4) return res.status(400).json({ success: false, message: "Player count must be between 1 and 4" });
+    if (bookWholeCourt && players !== 2) return res.status(400).json({ success: false, message: "Whole-court bookings require exactly 2 players." });
     const court = await Court.findOne({ _id: courtId, isActive: true });
     if (!court) return res.status(404).json({ success: false, message: "Court not found or inactive" });
     const endTime = formatTime(toMinutes(startTime) + hours * 60);
@@ -286,10 +297,10 @@ router.post("/", protect, playerOnly, async (req, res) => {
           bookingDate,
           status: "Confirmed"
         }).session(session);
-        if (!canFitPlayers(existingBookings, slotKeys, players)) throw new SlotCapacityError();
+        if (!canFitPlayers(existingBookings, slotKeys, players, bookWholeCourt)) throw new SlotCapacityError();
 
         const recordedAmount = isMockPayment
-          ? calculateBookingShare(existingBookings, slotKeys, players, currentCourt.hourlyRate || HOURLY_RATE)
+          ? calculateBookingShare(existingBookings, slotKeys, players, currentCourt.hourlyRate || HOURLY_RATE, bookWholeCourt)
           : paidAmount;
         booking = new Booking({
           user: req.user._id,
@@ -300,6 +311,7 @@ router.post("/", protect, playerOnly, async (req, res) => {
           slotKeys,
           durationHours: hours,
           playerCount: players,
+          bookWholeCourt,
           totalAmount: 0,
           amountPerPlayer: 0,
           paymentMethod: isMockPayment ? "Mock" : "Razorpay",
