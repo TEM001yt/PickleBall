@@ -7,6 +7,9 @@ import {
   Clock,
   Trophy,
 } from "lucide-react";
+import womenlog from "../images/femalecoaching.png";
+import menlog from "../images/mencoaching.png";
+import kidlog from "../images/kidcoaching.png";
 
 export default function Home() {
   const courtsLink = localStorage.getItem("token") ? "/courts" : "/login";
@@ -41,18 +44,17 @@ export default function Home() {
     <main>
       <section className="hero">
         <div className="hero-content">
-          <span className="eyebrow">
-            INDOOR PICKLEBALL CLUB
-          </span>
+          <span className="eyebrow">INDOOR PICKLEBALL CLUB</span>
 
           <h1>
-            Book your court.<br />
+            Book your court.
+            <br />
             <span>Own the game.</span>
           </h1>
 
           <p>
-            Reserve a court, join open play, or sign up for the next
-            tournament in just a few taps.
+            Reserve a court, join open play, or sign up for the next tournament
+            in just a few taps.
           </p>
 
           <div className="hero-actions">
@@ -66,12 +68,17 @@ export default function Home() {
           </div>
 
           <div className="hero-features">
-            <span><MapPin size={17} /> Find Courts</span>
-            <span><CalendarDays size={17} /> Easy Booking</span>
-            <span><Users size={17} /> Meet Players</span>
+            <span>
+              <MapPin size={17} /> Find Courts
+            </span>
+            <span>
+              <CalendarDays size={17} /> Easy Booking
+            </span>
+            <span>
+              <Users size={17} /> Meet Players
+            </span>
           </div>
         </div>
-
       </section>
 
       <section className="court-highlights">
@@ -113,6 +120,52 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="court-highlights">
+        <div className="section-head">
+          <span className="eyebrow">Live Court Highlights</span>
+          <h2>Coaching Available</h2>
+        </div>
+
+        <div className="highlights-grid">
+          <div className="highlight-card">
+            <div className="highlight-body">
+              <img
+                src={womenlog}
+                alt="Women Coaching"
+                style={{ width: "80%", height: "auto",marginLeft: "10%" }}
+              />
+              <h3 style={{textAlign: "center"}}>Women's Coaching </h3>
+            </div>
+          </div>
+
+          <div className="highlight-card">
+            <div className="highlight-body">
+              <img
+                src={menlog}
+                alt="Men Coaching"
+                style={{ width: "50%", height: "auto" ,marginLeft: "25%" }}
+              />
+              <h3 style={{textAlign: "center"}}>Men's Coaching</h3>
+             
+            </div>
+          </div>
+
+          <div className="highlight-card">
+            <div className="highlight-body">
+              <img
+                src={kidlog}
+                alt="Kids Coaching"
+                style={{ width: "50%", height: "auto" , marginLeft: "25%" }}
+              />
+              <h3 style={{textAlign: "center"}}>Kids' Coaching</h3>
+             
+            </div>
+          </div>
+        </div>
+      </section>
+
+      
+
       <section className="how-it-works">
         <div className="section-head">
           <span className="eyebrow">How it works</span>
@@ -149,10 +202,7 @@ export default function Home() {
       </section>
 
       <footer className="site-footer">
-        <div className="footer-brand">
-          <span className="brand-icon">P</span>PICKLEBALL<span className="brand-dot">.</span>
-        </div>
-
+       
         <div className="footer-links">
           <div className="footer-group">
             <span className="footer-group-title">Quick links</span>
