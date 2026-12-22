@@ -19,7 +19,7 @@ const bookingRoutes = require("./routes/bookingRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 const communityRoutes = require("./routes/communityRoutes");
-const getPaymentMode = require("./utils/paymentMode");
+const { getPaymentMode } = require("./utils/paymentMode");
 
 const app = express();
 console.log(`Payment mode: ${getPaymentMode()}`);

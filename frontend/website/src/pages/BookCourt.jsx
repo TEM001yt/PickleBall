@@ -10,36 +10,6 @@ const MAX_PLAYERS = 4;
 const MAX_DURATION = 4;
 const { close: CLOSE_HOUR } = getOperatingHours(); // "23:00" — last slot ends 11:00 PM
 const closingHour = Number(CLOSE_HOUR.slice(0, 2));
-const RAZORPAY_CHECKOUT_URL = "https://checkout.razorpay.com/v1/checkout.js";
-let razorpayCheckoutPromise;
-
-const loadRazorpayCheckout = () => {
-  if (window.Razorpay) return Promise.resolve();
-  if (!razorpayCheckoutPromise) {
-    razorpayCheckoutPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = RAZORPAY_CHECKOUT_URL;
-      script.async = true;
-      script.onload = () => {
-        if (window.Razorpay) {
-          resolve();
-        } else {
-          razorpayCheckoutPromise = null;
-          script.remove();
-          reject(new Error("Razorpay Checkout could not be initialized. Please try again."));
-        }
-      };
-      script.onerror = () => {
-        razorpayCheckoutPromise = null;
-        script.remove();
-        reject(new Error("Unable to load Razorpay Checkout. Check your connection and try again."));
-      };
-      document.body.appendChild(script);
-    });
-  }
-  return razorpayCheckoutPromise;
-};
-
 // "2026-12-14" -> "Mon, 14 Dec 2026" (parsed in local time to avoid TZ shift)
 const formatBookingDate = isoDate => {
   if (!isoDate) return "";
@@ -75,9 +45,7 @@ export default function BookCourt() {
   const [playerCount, setPlayerCount] = useState(1);
   const [bookWholeCourt, setBookWholeCourt] = useState(false);
   const [court, setCourt] = useState(null);
-  const [paymentMode, setPaymentMode] = useState("razorpay");
   const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [phone, setPhone] = useState(() => getStoredUser()?.phone || "");
 
   // If the router pushes a new ?start= on this same mounted page
@@ -94,7 +62,6 @@ export default function BookCourt() {
     apiRequest(`/api/bookings/availability?bookingDate=${date}`)
       .then(data => {
         const selected = (data.courts || []).find(item => item.court._id === courtId);
-        setPaymentMode(data.paymentMode || "razorpay");
         setCourt(selected || null);
       }).catch(err => setError(err.message));
   }, [date, courtId]);
@@ -114,7 +81,7 @@ export default function BookCourt() {
     }
   }, [court, startTime, date]);
 
-  const handleSubmit = async event => {
+  const handleSubmit = event => {
     event.preventDefault();
     setError("");
     if (!localStorage.getItem("token")) return navigate(`/login?redirect=${encodeURIComponent(`/book/${courtId}?date=${date}&start=${startTime}`)}`);
@@ -123,11 +90,9 @@ export default function BookCourt() {
     const phoneDigits = phone.replace(/\D/g, "");
     if (phoneDigits.length !== 10) return setError("Enter a valid 10-digit Indian phone number.");
 
-    setSubmitting(true);
-    try {
-      const order = await apiRequest("/api/bookings/razorpay/order", {
-        method: "POST",
-        body: JSON.stringify({
+    navigate("/payment", {
+      state: {
+        booking: {
           courtId,
           bookingDate: date,
           startTime,
@@ -135,96 +100,19 @@ export default function BookCourt() {
           playerCount: Number(playerCount),
           bookWholeCourt,
           phone: phoneDigits
-        })
-      });
-
-      if (order.paymentMode === "mock") {
-        const data = await apiRequest("/api/bookings", {
-          method: "POST",
-          body: JSON.stringify({
-            courtId,
-            bookingDate: date,
-            startTime,
-            durationHours: Number(duration),
-            playerCount: Number(playerCount),
-            bookWholeCourt,
-            phone: phoneDigits,
-            paymentMethod: "Mock",
-            mockOrderId: order.orderId
-          })
-        });
-        navigate("/my-bookings", { state: { successMessage: data.message } });
-        return;
-      }
-
-      if (order.paymentMode && order.paymentMode !== "razorpay") {
-        throw new Error("Unsupported payment mode. Please refresh and try again.");
-      }
-
-      await loadRazorpayCheckout();
-      let paymentHandled = false;
-      let paymentFailureHandled = false;
-      const checkout = new window.Razorpay({
-        key: order.keyId,
-        amount: order.amount,
-        currency: order.currency,
-        name: "PickleBall",
-        description: `${court.court.name} court booking`,
-        order_id: order.orderId,
-        prefill: { contact: phoneDigits },
-        modal: {
-          ondismiss: () => {
-            if (!paymentHandled) {
-              if (!paymentFailureHandled) {
-                setError("Checkout was closed before payment completed. You can try again.");
-              }
-              setSubmitting(false);
-            }
-          }
         },
-        handler: async payment => {
-          paymentHandled = true;
-          try {
-            const data = await apiRequest("/api/bookings", {
-              method: "POST",
-              body: JSON.stringify({
-                courtId,
-                bookingDate: date,
-                startTime,
-                durationHours: Number(duration),
-                playerCount: Number(playerCount),
-                bookWholeCourt,
-                phone: phoneDigits,
-                paymentMethod: "Razorpay",
-                paidAmount: order.amount / 100,
-                razorpayOrderId: payment.razorpay_order_id || order.orderId,
-                razorpayPaymentId: payment.razorpay_payment_id,
-                razorpaySignature: payment.razorpay_signature
-              })
-            });
-            navigate("/my-bookings", { state: { successMessage: data.message } });
-          } catch (bookingError) {
-            setError(`Payment was received, but we couldn't confirm your booking. ${bookingError.message} Please contact the venue if you were charged.`);
-            setSubmitting(false);
-          }
+        summary: {
+          courtName: court.court.name,
+          date,
+          startTime,
+          endTime,
+          durationHours: Number(duration),
+          playerCount: Number(playerCount),
+          bookWholeCourt,
+          total
         }
-      });
-
-      checkout.on("payment.failed", response => {
-        paymentFailureHandled = true;
-        const reason = response.error?.description;
-        setError(`Payment could not be completed${reason ? `: ${reason}` : ""}. Please try again.`);
-      });
-      checkout.open();
-    } catch (err) {
-      const message = err.message?.trim().toLowerCase();
-      setError(err.status === 403
-        ? "Only player accounts can book courts. Sign in with a player account to continue."
-        : err.status >= 500 && message === "access denied"
-          ? "Razorpay denied the order request. Check the backend's test API key pair and Razorpay account permissions."
-          : err.message || "Unable to start checkout. Please try again.");
-      setSubmitting(false);
-    }
+      }
+    });
   };
 
   const slotByTime = useMemo(() => {
@@ -346,8 +234,8 @@ export default function BookCourt() {
         <label htmlFor="phone">Phone Number (10 digits, required)</label>
         <input id="phone" className="booking-input" type="tel" inputMode="numeric" placeholder="e.g. 9876543210" value={phone} onChange={event => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} required />
         {error && <p className="error-message">{error}</p>}
-        <button type="submit" className="auth-button" disabled={!isAvailable || submitting}>{submitting ? paymentMode === "mock" ? "Confirming test booking..." : "Opening checkout..." : `${paymentMode === "mock" ? "Confirm Mock Booking" : "Proceed to Pay"} ₹${total.toFixed(2)}`}</button>
-        <p className="booking-note">{paymentMode === "mock" ? "Mock payment is active. No money will be charged; availability is checked again by the server." : "Availability is checked again by the server when you confirm."}</p></aside>
+        <button type="submit" className="auth-button" disabled={!isAvailable}>{`Continue to payment · ₹${total.toFixed(2)}`}</button>
+        <p className="booking-note">You’ll complete payment securely on the next screen. Availability is checked again before your booking is confirmed.</p></aside>
     </form>
     <p style={{ marginTop: 20 }}>
       <button type="button" className="secondary-button" onClick={() => navigate("/courts")}>

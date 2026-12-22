@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const getPaymentMode = require("../utils/paymentMode");
+const { getPaymentMode, assertLiveRazorpayCredentials } = require("../utils/paymentMode");
 
 const withEnv = (values, callback) => {
   const previous = {};
@@ -20,18 +20,15 @@ const withEnv = (values, callback) => {
   }
 };
 
-test("defaults to mock payments outside production", () => {
+test("defaults to Razorpay payments outside production", () => {
   withEnv({ PAYMENT_MODE: undefined, NODE_ENV: "development" }, () => {
-    assert.equal(getPaymentMode(), "mock");
+    assert.equal(getPaymentMode(), "razorpay");
   });
 });
 
-test("defaults to Razorpay in production and rejects mock mode there", () => {
+test("defaults to Razorpay in production", () => {
   withEnv({ PAYMENT_MODE: undefined, NODE_ENV: "production" }, () => {
     assert.equal(getPaymentMode(), "razorpay");
-  });
-  withEnv({ PAYMENT_MODE: "mock", NODE_ENV: "production" }, () => {
-    assert.throws(getPaymentMode, /disabled in production/);
   });
 });
 
@@ -41,8 +38,28 @@ test("supports explicitly selecting Razorpay outside production", () => {
   });
 });
 
-test("rejects unknown payment modes", () => {
-  withEnv({ PAYMENT_MODE: "other", NODE_ENV: "development" }, () => {
-    assert.throws(getPaymentMode, /must be 'mock' or 'razorpay'/);
+test("rejects payment modes that do not use Razorpay", () => {
+  for (const mode of ["mock", "other"]) {
+    withEnv({ PAYMENT_MODE: mode, NODE_ENV: "development" }, () => {
+      assert.throws(getPaymentMode, /Only Razorpay payments are supported/);
+    });
+  }
+});
+
+test("rejects unsupported modes in production too", () => {
+  withEnv({ PAYMENT_MODE: "mock", NODE_ENV: "production" }, () => {
+    assert.throws(getPaymentMode, /Only Razorpay payments are supported/);
+  });
+});
+
+test("requires live Razorpay credentials before accepting payments", () => {
+  withEnv({ RAZORPAY_KEY_ID: "rzp_test_example", RAZORPAY_KEY_SECRET: "secret" }, () => {
+    assert.throws(assertLiveRazorpayCredentials, error => error.statusCode === 503);
+  });
+  withEnv({ RAZORPAY_KEY_ID: "rzp_live_example", RAZORPAY_KEY_SECRET: undefined }, () => {
+    assert.throws(assertLiveRazorpayCredentials, error => error.statusCode === 503);
+  });
+  withEnv({ RAZORPAY_KEY_ID: "rzp_live_example", RAZORPAY_KEY_SECRET: "secret" }, () => {
+    assert.doesNotThrow(assertLiveRazorpayCredentials);
   });
 });

@@ -48,7 +48,7 @@ By default, the frontend calls `http://localhost:5000`. For another backend URL,
 ## Booking behavior
 - Choose a date on **Book a Court**.
 - The availability board lists remaining spaces for each court and hourly slot; full or blocked slots cannot be selected.
-- Local development defaults to mock payments: bookings are marked as mock and no payment provider is contacted or money charged. Set `PAYMENT_MODE=razorpay` in the backend environment to test Razorpay instead. Mock payments are disabled in production.
+- Booking confirmation opens Razorpay Checkout for UPI, cards, wallets, or netbanking enabled on the merchant account. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `backend/.env`; use live credentials to collect real payments. The backend verifies Razorpay's payment signature before confirming a booking.
 - Tournament events reserve every active court for every date from the selected start date through end date, inclusive, and cannot overlap existing confirmed bookings or other events.
 - Players can register for open tournaments from **Events**, optionally including a partner; admins can add, edit, or remove participants and manage brackets from **Admin → Events**. Brackets show who advances, not match scores, and registration closes when the bracket is generated. Each populated division needs at least two entries before brackets can be generated.
 - Community links are public so players can join the listed WhatsApp or Instagram groups.

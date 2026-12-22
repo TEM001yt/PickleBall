@@ -13,6 +13,7 @@ import AdminRegister from "./pages/AdminRegister.jsx";
 import Profile from "./pages/Profile.jsx";
 import MyBookings from "./pages/MyBookings.jsx";
 import BookCourt from "./pages/BookCourt.jsx";
+import Payment from "./pages/Payment.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import AdminEvents from "./pages/AdminEvents.jsx";
 import AdminUpcomingEvents from "./pages/AdminUpcomingEvents.jsx";
@@ -70,6 +71,10 @@ export default function App() {
         <Route
           path="/book/:courtId"
           element={<PlayerOnlyRoute><BookCourt /></PlayerOnlyRoute>}
+        />
+        <Route
+          path="/payment"
+          element={<PlayerOnlyRoute><Payment /></PlayerOnlyRoute>}
         />
 
         {/* Admin routes */}

@@ -12,7 +12,7 @@ const { eventBlocksBooking } = require("../utils/tournamentDates");
 const { validatePhone, validateOptionalPhone } = require("../utils/phoneValidation");
 const crypto = require("crypto");
 const getRazorpay = require("../utils/razorpayClient");
-const getPaymentMode = require("../utils/paymentMode");
+const { getPaymentMode, assertLiveRazorpayCredentials } = require("../utils/paymentMode");
 
 const router = express.Router();
 
@@ -46,8 +46,7 @@ const rebalanceBookingShares = async (bookings, session, hourlyRate) => {
 };
 
 // Create a Razorpay order for an upcoming booking (player-authenticated).
-// The amount is the player's group share in paise, returned to the client so
-// the frontend can open the Razorpay checkout and pass back payment details.
+// The amount is the player's group share in paise.
 router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
   try {
     const paymentMode = getPaymentMode();
@@ -116,14 +115,7 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
       return res.status(400).json({ success: false, message: "The booking amount must be at least ₹1.00." });
     }
 
-    if (paymentMode === "mock") {
-      return res.json({
-        paymentMode,
-        orderId: `mock_${crypto.randomBytes(16).toString("hex")}`,
-        amount: amountInPaise,
-        currency: "INR"
-      });
-    }
+    assertLiveRazorpayCredentials();
 
     const order = await getRazorpay().orders.create({
       amount: amountInPaise,
@@ -140,7 +132,7 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
       error: err.error,
       stack: err.stack
     });
-    res.status(500).json({ success: false, message: err.error?.description || err.message });
+    res.status(err.statusCode || 500).json({ success: false, message: err.message || "Unable to create payment order." });
   }
 });
 
@@ -170,7 +162,7 @@ router.get("/availability", async (req, res) => {
       });
       return { court: { _id: court._id, name: court.name, hourlyRate: court.hourlyRate || HOURLY_RATE, courtType: court.courtType }, slots: availability };
     });
-    res.json({ success: true, bookingDate, hourlyRate: HOURLY_RATE, operatingHours: { open: "05:00", close: "23:00" }, paymentMode: getPaymentMode(), courts: result });
+    res.json({ success: true, bookingDate, hourlyRate: HOURLY_RATE, operatingHours: { open: "05:00", close: "23:00" }, courts: result });
   } catch (error) {
     console.error("Availability error:", error);
     res.status(500).json({ success: false, message: "Could not load court availability" });
@@ -179,6 +171,7 @@ router.get("/availability", async (req, res) => {
 
 router.post("/", protect, playerOnly, async (req, res) => {
   let razorpayPaymentId;
+  let verifiedPaidAmount;
   try {
     const {
       courtId,
@@ -188,29 +181,21 @@ router.post("/", protect, playerOnly, async (req, res) => {
       playerCount = 1,
       bookWholeCourt = false,
       paymentMethod,
-      paidAmount,
       phone,
       partnerPhone,
-      mockOrderId,
       razorpayOrderId,
       razorpayPaymentId: submittedRazorpayPaymentId,
       razorpaySignature,
     } = req.body;
-    const paymentMode = getPaymentMode();
-    const isMockPayment = paymentMethod === "Mock";
-    razorpayPaymentId = isMockPayment ? undefined : submittedRazorpayPaymentId;
+    getPaymentMode();
+    assertLiveRazorpayCredentials();
+    razorpayPaymentId = submittedRazorpayPaymentId;
 
     if (typeof req.body.bookWholeCourt !== "undefined" && typeof bookWholeCourt !== "boolean") {
       return res.status(400).json({ success: false, message: "Whole-court selection must be true or false." });
     }
-    if (paymentMode === "mock" && !isMockPayment) {
-      return res.status(400).json({ success: false, message: "Mock payment mode is active. Refresh the booking page and try again." });
-    }
-    if (paymentMode === "razorpay" && paymentMethod !== "Razorpay") {
+    if (paymentMethod !== "Razorpay") {
       return res.status(400).json({ success: false, message: "Bookings must be paid through Razorpay." });
-    }
-    if (isMockPayment && !/^mock_[a-f0-9]{32}$/.test(mockOrderId || "")) {
-      return res.status(400).json({ success: false, message: "Invalid mock payment reference." });
     }
 
     // Validate required phone number
@@ -234,27 +219,45 @@ router.post("/", protect, playerOnly, async (req, res) => {
       }
     }
 
-    if (!isMockPayment) {
-      if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
-        return res.status(400).json({
-          success: false,
-          message: "Razorpay order ID, payment ID and signature are required.",
-        });
-      }
-      if (!process.env.RAZORPAY_KEY_SECRET) {
-        return res.status(503).json({
-          success: false,
-          message: "Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
-        });
-      }
-      const expected = crypto
-        .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-        .update(`${razorpayOrderId}|${razorpayPaymentId}`)
-        .digest("hex");
-      if (expected !== razorpaySignature) {
-        return res.status(400).json({ success: false, message: "Invalid Razorpay payment signature." });
-      }
+    if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+      return res.status(400).json({
+        success: false,
+        message: "Razorpay order ID, payment ID and signature are required.",
+      });
     }
+    if (!process.env.RAZORPAY_KEY_SECRET) {
+      return res.status(503).json({
+        success: false,
+        message: "Secure payments are not configured. Contact the venue to complete your booking."
+      });
+    }
+    const expected = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+      .digest("hex");
+    if (expected !== razorpaySignature) {
+      return res.status(400).json({ success: false, message: "Invalid Razorpay payment signature." });
+    }
+    let providerPayment = await getRazorpay().payments.fetch(razorpayPaymentId);
+    if (
+      providerPayment.order_id !== razorpayOrderId ||
+      providerPayment.currency !== "INR" ||
+      !Number.isInteger(providerPayment.amount) ||
+      providerPayment.amount < 100
+    ) {
+      return res.status(400).json({ success: false, message: "Razorpay payment details do not match this booking." });
+    }
+    if (providerPayment.status === "authorized") {
+      providerPayment = await getRazorpay().payments.capture(
+        razorpayPaymentId,
+        providerPayment.amount,
+        providerPayment.currency
+      );
+    }
+    if (providerPayment.status !== "captured") {
+      return res.status(409).json({ success: false, message: "Razorpay has not captured this payment." });
+    }
+    verifiedPaidAmount = providerPayment.amount / 100;
 
     if (!courtId || !bookingDate || !startTime)
       return res.status(400).json({ success: false, message: "Court, date and start time are required" });
@@ -299,9 +302,7 @@ router.post("/", protect, playerOnly, async (req, res) => {
         }).session(session);
         if (!canFitPlayers(existingBookings, slotKeys, players, bookWholeCourt)) throw new SlotCapacityError();
 
-        const recordedAmount = isMockPayment
-          ? calculateBookingShare(existingBookings, slotKeys, players, currentCourt.hourlyRate || HOURLY_RATE, bookWholeCourt)
-          : paidAmount;
+        const recordedAmount = verifiedPaidAmount;
         booking = new Booking({
           user: req.user._id,
           court: court._id,
@@ -314,15 +315,14 @@ router.post("/", protect, playerOnly, async (req, res) => {
           bookWholeCourt,
           totalAmount: 0,
           amountPerPlayer: 0,
-          paymentMethod: isMockPayment ? "Mock" : "Razorpay",
-          paymentStatus: isMockPayment ? "Mock" : "Paid",
-          razorpayOrderId: isMockPayment ? undefined : razorpayOrderId,
-          razorpayPaymentId: isMockPayment ? undefined : razorpayPaymentId,
-          mockPaymentId: isMockPayment ? mockOrderId : undefined,
+          paymentMethod: "Razorpay",
+          paymentStatus: "Paid",
+          razorpayOrderId,
+          razorpayPaymentId,
           phone: normalizedPhone,
           partnerPhone: normalizedPartnerPhone,
           paidAmount: recordedAmount,
-          paidAt: isMockPayment ? undefined : new Date()
+          paidAt: new Date()
         });
         await rebalanceBookingShares([...existingBookings, booking], session, currentCourt.hourlyRate || HOURLY_RATE);
       });
@@ -379,7 +379,10 @@ router.post("/", protect, playerOnly, async (req, res) => {
       return res.status(409).json({ success: false, message: "This court is unavailable during the selected time. Please choose another court or time." });
     }
     console.error("Booking error:", error);
-    res.status(500).json({ success: false, message: "Failed to create booking" });
+    res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode === 503 ? error.message : "Failed to create booking"
+    });
   }
 });
 

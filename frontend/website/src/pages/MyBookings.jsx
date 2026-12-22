@@ -47,14 +47,14 @@ function MyBookings() {
     const bookingDateTime = new Date(`${booking.bookingDate}T${booking.startTime}`);
     const isPast = bookingDateTime < new Date();
     const isPaid = booking.paymentStatus === "Paid";
-    const isMockPayment = booking.paymentStatus === "Mock";
+    const isPaymentNotCollected = booking.paymentStatus === "Mock";
 
     let confirmMessage = "Are you sure you want to cancel this booking?";
     if (isPaid) {
       confirmMessage += "\n\nRazorpay will process the refund after cancellation. If it cannot be completed, the booking will remain marked Paid and you should contact the venue.";
     }
-    if (isMockPayment) {
-      confirmMessage += "\n\nThis test booking did not charge money; no refund is needed.";
+    if (isPaymentNotCollected) {
+      confirmMessage += "\n\nPayment was not collected for this booking; no refund is due.";
     }
     if (isPast) {
       confirmMessage += "\n\nThis booking has already passed.";
@@ -246,9 +246,9 @@ function MyBookings() {
       )) : (
         <div className="my-bookings-list">
           {filteredBookings.map((booking) => {
-            const isMockPayment = booking.paymentStatus === "Mock";
-            const paymentStatus = isMockPayment
-              ? "Mock · not charged"
+            const isPaymentNotCollected = booking.paymentStatus === "Mock";
+            const paymentStatus = isPaymentNotCollected
+              ? "Not collected"
               : booking.paymentStatus || "Paid";
             const statusLower = (booking.status || "").toLowerCase();
             const isConfirmed = statusLower === "confirmed";
@@ -280,7 +280,7 @@ function MyBookings() {
                     >
                       {booking.status}
                     </span>
-                    <span className={`payment-status ${isMockPayment ? "payment-mock" : "payment-paid"}`}>
+                    <span className={`payment-status ${isPaymentNotCollected ? "payment-unpaid" : "payment-paid"}`}>
                       {paymentStatus}
                     </span>
                     {booking.razorpayPaymentId && (

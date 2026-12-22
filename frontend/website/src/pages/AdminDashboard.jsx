@@ -449,13 +449,14 @@ export default function AdminDashboard() {
                   <td>₹{booking.totalAmount}</td>
                   <td>{booking.status}</td>
                   <td className="admin-payment-cell">
-                    <span className={`payment-status ${booking.paymentStatus === "Mock" ? "payment-mock" : "payment-paid"}`}>
-                      {booking.paymentStatus === "Mock" ? "Mock · not charged" : booking.paymentStatus || "Paid"}
+                    <span className={`payment-status ${booking.paymentStatus === "Mock" ? "payment-unpaid" : "payment-paid"}`}>
+                      {booking.paymentStatus === "Mock" ? "Not collected" : booking.paymentStatus || "Paid"}
                     </span>
                     {booking.razorpayPaymentId && <small>Payment ID: <code>{booking.razorpayPaymentId}</code></small>}
                     <small>
-                      {booking.paymentMethod === "Mock" ? "Mock mode" : "Razorpay"}
-                      {booking.paidAmount != null ? ` · ₹${booking.paidAmount} ${booking.paymentMethod === "Mock" ? "simulated" : "paid"}` : ""}
+                      {booking.paymentStatus === "Mock"
+                        ? "Payment not collected"
+                        : `Razorpay${booking.paidAmount != null ? ` · ₹${booking.paidAmount} paid` : ""}`}
                     </small>
                   </td>
                   <td>
