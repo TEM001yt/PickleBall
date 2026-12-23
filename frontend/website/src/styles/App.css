@@ -141,6 +141,18 @@ a {
   color: var(--accent);
 }
 
+.brand-admin {
+  margin-left: 2px;
+  padding: 4px 7px;
+  border: 1px solid var(--accent-lime);
+  border-radius: 5px;
+  color: var(--accent-lime);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
 .nav-links {
   display: flex;
   align-items: center;

@@ -22,6 +22,29 @@ export default function Navbar() {
   }, [theme]);
 
   useEffect(() => {
+    const path = location.pathname;
+    let title = "The Courtyard";
+
+    if (path === "/admin" || path === "/admin/") title = "Admin Dashboard | The Courtyard";
+    else if (path === "/admin/events") title = "Admin Events | The Courtyard";
+    else if (path === "/admin/upcoming-events") title = "Admin Upcoming Events | The Courtyard";
+    else if (path === "/admin/community") title = "Admin Community | The Courtyard";
+    else if (path === "/admin/login") title = "Admin Login | The Courtyard";
+    else if (path === "/admin/register") title = "Admin Register | The Courtyard";
+
+    document.title = title;
+
+    let favicon = document.querySelector('link[rel="icon"]');
+    if (!favicon) {
+      favicon = document.createElement("link");
+      favicon.rel = "icon";
+      document.head.appendChild(favicon);
+    }
+    favicon.type = "image/jpeg";
+    favicon.href = logo;
+  }, [location.pathname]);
+
+  useEffect(() => {
     if (!menuOpen) return undefined;
 
     const previousOverflow = document.body.style.overflow;
@@ -53,6 +76,7 @@ export default function Navbar() {
       <Link to={brandDestination} className="brand" onClick={closeMenu}>
         <img className="brand-logo" src={logo} alt="" />
         thecourtyard<span className="brand-dot">.</span>
+        {isAdminArea && <span className="brand-admin">Admin</span>}
       </Link>
 
       <button
