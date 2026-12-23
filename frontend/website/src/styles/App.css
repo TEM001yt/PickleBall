@@ -2363,6 +2363,7 @@ a {
 
 .modal-body {
   margin-bottom: 20px;
+  white-space: pre-line;
 }
 
 .modal-footer {

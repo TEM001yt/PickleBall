@@ -20,6 +20,12 @@ const router = express.Router();
 
 const toMinutes = time => { const [h, m] = time.split(":").map(Number); return h * 60 + m; };
 const formatTime = minutes => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const formatTime12h = time => {
+  const [hours, minutes] = time.split(":").map(Number);
+  const suffix = hours >= 12 ? "PM" : "AM";
+  const hour12 = hours % 12 || 12;
+  return `${hour12}:${String(minutes).padStart(2, "0")} ${suffix}`;
+};
 const getHourlySlots = (start, end) => {
   const keys = [];
   for (let minute = toMinutes(start); minute < toMinutes(end); minute += 60) keys.push(formatTime(minute));
@@ -108,6 +114,17 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
 
     const events = await TournamentEvent.find(eventDateQuery(bookingDate))
       .select("title startDate endDate eventDate startTime endTime");
+    const matchingAdminBlock = (court.blockedSlots || []).find(block =>
+      block.date === bookingDate &&
+      toMinutes(block.startTime) < toMinutes(endTime) &&
+      toMinutes(block.endTime) > toMinutes(startTime)
+    );
+    if (matchingAdminBlock) {
+      return res.status(409).json({
+        success: false,
+        message: `${matchingAdminBlock.reason || "Unavailable"} (${formatTime12h(matchingAdminBlock.startTime)}-${formatTime12h(matchingAdminBlock.endTime)})`
+      });
+    }
     if (events.some(event => eventBlocksBooking(event, bookingDate, startTime, endTime))) {
       return res.status(409).json({
         success: false,
@@ -309,17 +326,27 @@ router.get("/availability", async (req, res) => {
         const endTime = formatTime(toMinutes(startTime) + 60);
         const playersBooked = playerCounts.get(startTime) || 0;
         const remainingCapacity = Math.max(0, MAX_PLAYERS_PER_SLOT - playersBooked);
-        const event = events.find(item => eventBlocksBooking(item, bookingDate, startTime, endTime));
-        const isAdminBlocked = blocked.some(b => toMinutes(b.startTime) < toMinutes(endTime) && toMinutes(b.endTime) > toMinutes(startTime));
+        const matchingEvents = events.filter(item => eventBlocksBooking(item, bookingDate, startTime, endTime));
+        const matchingBlocks = blocked.filter(b => toMinutes(b.startTime) < toMinutes(endTime) && toMinutes(b.endTime) > toMinutes(startTime));
+        const isAdminBlocked = matchingBlocks.length > 0;
         const isCoachingBlocked =
           /^court\s*1$/i.test(court.name.trim()) &&
           isWeekdayCoachingTime(bookingDate, startTime, endTime);
-        const status = event || isAdminBlocked || isCoachingBlocked ? "blocked" : remainingCapacity === 0 ? "full" : "available";
-        const blockedReason = event
-          ? event.title
-          : isCoachingBlocked
-            ? "Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday."
-            : isAdminBlocked ? "Unavailable" : "";
+        const status = matchingEvents.length > 0 || isAdminBlocked || isCoachingBlocked ? "blocked" : remainingCapacity === 0 ? "full" : "available";
+        const reasons = [];
+        for (const block of matchingBlocks) {
+          reasons.push(`${block.reason || "Unavailable"} (${formatTime12h(block.startTime)}-${formatTime12h(block.endTime)})`);
+        }
+        for (const tournament of matchingEvents) {
+          const tournamentRange = tournament.startTime && tournament.endTime
+            ? ` (${formatTime12h(tournament.startTime)}-${formatTime12h(tournament.endTime)})`
+            : "";
+          reasons.push(`Tournament: ${tournament.title}${tournamentRange}`);
+        }
+        if (isCoachingBlocked) {
+          reasons.push("Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday.");
+        }
+        const blockedReason = [...new Set(reasons)].join("\n");
         return { startTime, endTime, status, remainingCapacity, blockedReason };
       });
       return { court: { _id: court._id, name: court.name, hourlyRate: court.hourlyRate || HOURLY_RATE, courtType: court.courtType }, slots: availability };
