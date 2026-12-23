@@ -41,3 +41,13 @@ test("existing single-date events also block the full date", () => {
   assert.equal(eventBlocksBooking(event, "2026-12-10"), true);
   assert.equal(eventBlocksBooking(event, "2026-12-11"), false);
 });
+
+test("timed events block only overlapping slot hours", () => {
+  const event = { startDate: "2026-12-10", endDate: "2026-12-10", startTime: "09:00", endTime: "12:00" };
+
+  assert.equal(eventBlocksBooking(event, "2026-12-10", "08:00", "09:00"), false);
+  assert.equal(eventBlocksBooking(event, "2026-12-10", "08:00", "10:00"), true);
+  assert.equal(eventBlocksBooking(event, "2026-12-10", "09:00", "10:00"), true);
+  assert.equal(eventBlocksBooking(event, "2026-12-10", "12:00", "13:00"), false);
+  assert.equal(eventBlocksBooking(event, "2026-12-11", "09:00", "10:00"), false);
+});

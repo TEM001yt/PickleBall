@@ -32,7 +32,7 @@ export default function Profile() {
   }, []);
 
   const logout = () => {
-    clearSession();
+    clearSession("player");
     navigate("/login");
   };
 

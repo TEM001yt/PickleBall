@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { apiRequest, getAssetUrl } from "../services/api";
 import FeedbackMessage from "../components/FeedbackMessage";
 import "../styles/TournamentBracket.css";
+import { getStoredUser, getToken } from "../utils/auth";
 
 const entryName = entry => entry ? [entry.playerName, entry.partnerName].filter(Boolean).join(" & ") : "Waiting for winner";
 const matchEntryName = (entry, match) => entry
@@ -53,8 +54,8 @@ export default function Events() {
   const [registrationSuccess, setRegistrationSuccess] = useState({});
   const [registeringId, setRegisteringId] = useState("");
   const navigate = useNavigate();
-  const token = localStorage.getItem("token");
-  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const token = getToken();
+  const user = getStoredUser();
 
   const loadEvents = async () => {
     try {

@@ -8,17 +8,38 @@ import { useSyncExternalStore } from "react";
 
 export const TOKEN_KEY = "token";
 export const USER_KEY = "user";
+export const PLAYER_TOKEN_KEY = "playerToken";
+export const PLAYER_USER_KEY = "playerUser";
+export const ADMIN_TOKEN_KEY = "adminToken";
+export const ADMIN_USER_KEY = "adminUser";
+
+const isAdminPath = () =>
+  typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
+
+export const setPlayerSession = (token, user) => {
+  localStorage.setItem(PLAYER_TOKEN_KEY, token);
+  localStorage.setItem(PLAYER_USER_KEY, JSON.stringify(user));
+};
+
+export const setAdminSession = (token, user) => {
+  sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+  sessionStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
+};
 
 export const getStoredUser = () => {
   try {
-    const raw = localStorage.getItem(USER_KEY);
+    const raw = isAdminPath()
+      ? sessionStorage.getItem(ADMIN_USER_KEY)
+      : localStorage.getItem(PLAYER_USER_KEY) || localStorage.getItem(USER_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 };
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const getToken = () => isAdminPath()
+  ? sessionStorage.getItem(ADMIN_TOKEN_KEY)
+  : localStorage.getItem(PLAYER_TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
 
 // Player and admin logins share the same token/user keys, so a stale
 // "user" entry from a previous admin session can outlive the session it
@@ -47,7 +68,15 @@ export const getStoredAccountType = () => {
 
 // Only call this after a confirmed 401 (invalid/expired token) — never
 // for generic request failures, or a flaky network would log users out.
-export const clearSession = () => {
+export const clearSession = (accountType) => {
+  const type = accountType || (isAdminPath() ? "admin" : "player");
+  if (type === "admin") {
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    sessionStorage.removeItem(ADMIN_USER_KEY);
+  } else {
+    localStorage.removeItem(PLAYER_TOKEN_KEY);
+    localStorage.removeItem(PLAYER_USER_KEY);
+  }
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
 };
@@ -57,7 +86,7 @@ export const clearSession = () => {
 // snapshot is the raw stored strings, so it only changes when the
 // session actually does. key === null means localStorage.clear() ran.
 const getAuthSnapshot = () =>
-  `${localStorage.getItem(TOKEN_KEY) || ""}|${localStorage.getItem(USER_KEY) || ""}`;
+  `${localStorage.getItem(PLAYER_TOKEN_KEY) || ""}|${localStorage.getItem(PLAYER_USER_KEY) || ""}|${sessionStorage.getItem(ADMIN_TOKEN_KEY) || ""}|${sessionStorage.getItem(ADMIN_USER_KEY) || ""}|${localStorage.getItem(TOKEN_KEY) || ""}|${localStorage.getItem(USER_KEY) || ""}`;
 
 const subscribeAuthChanges = onStoreChange => {
   const handler = event => {

@@ -13,7 +13,7 @@ const {
   canGenerateBrackets,
   entryMatchesCategoryFormat
 } = require("../utils/tournamentEntries");
-const { getEventDateRange, dateRangesOverlap, getDatesInRange } = require("../utils/tournamentDates");
+const { getEventDateRange, dateRangesOverlap, getDatesInRange, timeRangesOverlap } = require("../utils/tournamentDates");
 const protect = require("../middleware/authMiddleware");
 const adminOnly = require("../middleware/adminMiddleware");
 const playerOnly = require("../middleware/playerMiddleware");
@@ -138,8 +138,6 @@ const getEventDetails = async (event, includeEntries) => {
     }))
   };
   delete result.eventDate;
-  delete result.startTime;
-  delete result.endTime;
   delete result.participantFormat;
   if (includeEntries) result.entries = entries.map(serializeEntry);
   return result;
@@ -287,6 +285,8 @@ router.post("/", protect, adminOnly, uploadTournamentImage, async (req, res) => 
     title,
     startDate,
     endDate,
+    startTime,
+    endTime,
     details,
     maxEntries = 16,
     categories: requestedCategories
@@ -303,6 +303,9 @@ router.post("/", protect, adminOnly, uploadTournamentImage, async (req, res) => 
     typeof details !== "string" || !details.trim() ||
     !isValidDate(startDate) ||
     !isValidDate(endDate) ||
+    !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime || "") ||
+    !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime || "") ||
+    startTime >= endTime ||
     startDate < new Date().toISOString().slice(0, 10) ||
     endDate < startDate ||
     !Number.isInteger(entryLimit) || entryLimit < 2 || entryLimit > 128 ||
@@ -310,7 +313,7 @@ router.post("/", protect, adminOnly, uploadTournamentImage, async (req, res) => 
     !sponsors
   ) {
     await cleanupUploadedImage(req.file);
-    return res.status(400).json({ success: false, message: "Provide valid event details, dates, a participant limit from 2 to 128, and valid categories." });
+    return res.status(400).json({ success: false, message: "Provide valid event details, dates, times, a participant limit from 2 to 128, and valid categories." });
   }
 
   let session;
@@ -340,13 +343,24 @@ router.post("/", protect, adminOnly, uploadTournamentImage, async (req, res) => 
           { startDate: { $exists: false }, eventDate: { $gte: startDate, $lte: endDate } }
         ]
       }).session(session);
-      if (bookings.length > 0) {
+      const conflictingBookings = bookings.filter(booking => {
+        const bookingEndTime = booking.endTime ||
+          `${String(Number((booking.startTime || "00:00").slice(0, 2)) + Number(booking.durationHours || 1)).padStart(2, "0")}:00`;
+        return timeRangesOverlap(startTime, endTime, booking.startTime, bookingEndTime);
+      });
+      if (conflictingBookings.length > 0) {
         throw new EventBookingConflict();
       }
-      if (existingEvents.some(existing => dateRangesOverlap(
-        { startDate, endDate },
-        getEventDateRange(existing)
-      ))) {
+      if (existingEvents.some(existing => {
+        const range = getEventDateRange(existing);
+        if (!dateRangesOverlap({ startDate, endDate }, range)) return false;
+        return timeRangesOverlap(
+          startTime,
+          endTime,
+          existing.startTime || "05:00",
+          existing.endTime || "23:00"
+        );
+      })) {
         throw new EventScheduleConflict();
       }
 
@@ -354,6 +368,8 @@ router.post("/", protect, adminOnly, uploadTournamentImage, async (req, res) => 
         title: title.trim(),
         startDate,
         endDate,
+        startTime,
+        endTime,
         details: details.trim(),
         image: req.file ? storedImagePath(req.file) : "",
         sponsors,

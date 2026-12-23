@@ -1,6 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { canFitPlayers, calculateBookingShares, calculateBookingShare, getSlotPlayerCounts } = require("../utils/bookingPricing");
+const { canFitPlayers, calculateBookingShares, calculateBookingShare, getSlotPlayerCounts, isValidPaymentAmountPaise } = require("../utils/bookingPricing");
+
+test("allows a 50-paise payment and rejects smaller amounts", () => {
+  assert.equal(isValidPaymentAmountPaise(50), true);
+  assert.equal(isValidPaymentAmountPaise(49), false);
+  assert.equal(isValidPaymentAmountPaise(100), true);
+});
 
 test("shares each court-hour fee across confirmed players", () => {
   const bookings = [

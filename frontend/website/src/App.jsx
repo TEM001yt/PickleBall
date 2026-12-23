@@ -2,7 +2,7 @@
 import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
-import { getStoredAccountType, useAuthChange } from "./utils/auth";
+import { getStoredAccountType, getToken, useAuthChange } from "./utils/auth";
 
 import Home from "./pages/Home.jsx";
 import Courts from "./pages/Courts.jsx";
@@ -20,13 +20,15 @@ import AdminUpcomingEvents from "./pages/AdminUpcomingEvents.jsx";
 import Events from "./pages/Events.jsx";
 import AdminCommunity from "./pages/AdminCommunity.jsx";
 import Community from "./pages/Community.jsx";
+import Policies from "./pages/Policies.jsx";
+import Information from "./pages/Information.jsx";
 
 import "./styles/App.css";
 
 function RequireAdmin({ children }) {
   // Re-evaluate the guard if the session changes in another tab.
   useAuthChange();
-  const token = localStorage.getItem("token");
+  const token = getToken();
 
   if (!token || getStoredAccountType() !== "admin") {
     return <Navigate to="/admin/login" replace />;
@@ -38,7 +40,7 @@ function RequireAdmin({ children }) {
 function PlayerOnlyRoute({ children }) {
   // Re-evaluate the guard if the session changes in another tab.
   useAuthChange();
-  const token = localStorage.getItem("token");
+  const token = getToken();
 
   // Only admin sessions are bounced to the dashboard. Signed-in players
   // (judged by the token's accountType, not a possibly stale stored
@@ -64,6 +66,11 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/events" element={<Events />} />
         <Route path="/community" element={<Community />} />
+        <Route path="/about/:section" element={<Information />} />
+        <Route path="/policies/:section" element={<Policies />} />
+        <Route path="/privacy-policy" element={<Policies forcedSection="privacy" />} />
+        <Route path="/terms-of-service" element={<Policies forcedSection="terms" />} />
+        <Route path="/payments" element={<Policies forcedSection="payments" />} />
 
         {/* Player-only routes - redirect admins to /admin */}
         <Route path="/profile" element={<PlayerOnlyRoute><Profile /></PlayerOnlyRoute>} />

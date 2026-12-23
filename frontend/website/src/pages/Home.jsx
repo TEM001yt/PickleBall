@@ -6,13 +6,17 @@ import {
   Users,
   Clock,
   Trophy,
+  Phone,
+  Mail,
+  MapPinned
 } from "lucide-react";
 import womenlog from "../images/femalecoaching.png";
 import menlog from "../images/mencoaching.png";
 import kidlog from "../images/kidcoaching.png";
-
+import { FaFacebookF, FaTwitter, FaInstagram, FaYoutube } from "react-icons/fa";
+import { getToken } from "../utils/auth";
 export default function Home() {
-  const courtsLink = localStorage.getItem("token") ? "/courts" : "/login";
+  const courtsLink = getToken() ? "/courts" : "/login";
 
   const steps = [
     {
@@ -132,9 +136,9 @@ export default function Home() {
               <img
                 src={womenlog}
                 alt="Women Coaching"
-                style={{ width: "80%", height: "auto",marginLeft: "10%" }}
+                style={{ width: "80%", height: "auto", marginLeft: "10%" }}
               />
-              <h3 style={{textAlign: "center"}}>Women's Coaching </h3>
+              <h3 style={{ textAlign: "center" }}>Women's Coaching </h3>
             </div>
           </div>
 
@@ -143,10 +147,10 @@ export default function Home() {
               <img
                 src={menlog}
                 alt="Men Coaching"
-                style={{ width: "50%", height: "auto" ,marginLeft: "25%" }}
+                style={{ width: "50%", height: "auto", marginLeft: "25%" }}
               />
-              <h3 style={{textAlign: "center"}}>Men's Coaching</h3>
-             
+              <h3 style={{ textAlign: "center" }}>Men's Coaching</h3>
+
             </div>
           </div>
 
@@ -155,16 +159,16 @@ export default function Home() {
               <img
                 src={kidlog}
                 alt="Kids Coaching"
-                style={{ width: "50%", height: "auto" , marginLeft: "25%" }}
+                style={{ width: "50%", height: "auto", marginLeft: "25%" }}
               />
-              <h3 style={{textAlign: "center"}}>Kids' Coaching</h3>
-             
+              <h3 style={{ textAlign: "center" }}>Kids' Coaching</h3>
+
             </div>
           </div>
         </div>
       </section>
 
-      
+
 
       <section className="how-it-works">
         <div className="section-head">
@@ -202,26 +206,50 @@ export default function Home() {
       </section>
 
       <footer className="site-footer">
-       
+
         <div className="footer-links">
           <div className="footer-group">
-            <span className="footer-group-title">Quick links</span>
-            <Link to="/">Home</Link>
-            <Link to="/courts">Courts</Link>
-            <Link to="/events">Events</Link>
-            <Link to="/community">Community</Link>
+            <span className="footer-group-title">OUR STORY</span>
+            <Link to="/about/about">About</Link>
+            <Link to="/about/promise">Our Promise</Link>
+            <Link to="/about/faqs">FAQ's</Link>
+            <Link to="/about/contact">Contact Us</Link>
+            <Link to="/about/pickle-talk">Pickle Talk</Link>
           </div>
 
           <div className="footer-group">
-            <span className="footer-group-title">Account</span>
-            <Link to="/login">Login</Link>
-            <Link to="/register">Join Now</Link>
+            <span className="footer-group-title">POLICIES</span>
+            <Link to="/policies/privacy">Privacy Policy</Link>
+            <Link to="/policies/terms">Terms of Service</Link>
+            <Link to="/policies/payments">Payments</Link>
           </div>
+          <div className="footer-group">
+            <span className="footer-group-title">CONTACT INFO</span>
+            <span href="tel:+919876543210" style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px", textDecoration: "none" }}>
+              <Phone size={17} /> +918296505003, +917795171717, +919916100942
+            </span>
+
+            <span href="mailto:info@example.com" style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px", textDecoration: "none" }}>
+              <Mail size={17} /> info@example.com
+            </span  >
+
+            <span style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px" }}>
+              <MapPinned size={17} /> Ground of Padavu Megina Mane, Bikarnakatte, Mangalore.
+            </span>
+            <a href="https://facebook.com"><FaFacebookF />  Facebook</a>
+            <a href="https://www.instagram.com/thecourtyard.official"><FaInstagram />   Instagram</a>
+
+          </div>
+
         </div>
 
-        <div className="footer-note">
-          Indoor Pickleball Club &bull; Hours: 5:00 AM – 11:00 PM
+
+        <div className="footer-note" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "20px" }}>
+        
+          <div> <p> © 2026 www.thecourtyard.in. All rights reserved</p></div>
+         
         </div>
+       
       </footer>
     </main>
   );

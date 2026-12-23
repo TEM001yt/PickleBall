@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { apiRequest } from "../services/api";
+import { setPlayerSession } from "../utils/auth";
 
 const emptyForm = {
   name: "",
@@ -80,8 +81,7 @@ export default function AuthPage() {
         });
       }
 
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      setPlayerSession(data.token, data.user);
       navigate(redirect || "/courts");
     } catch (requestError) {
       setError(requestError.message);

@@ -1,10 +1,17 @@
 const getPaymentMode = () => {
+<<<<<<< Updated upstream
   const mode = process.env.PAYMENT_MODE || "razorpay";
   if (mode !== "razorpay") {
     throw new Error("Only Razorpay payments are supported.");
+=======
+  if (process.env.PAYMENT_MODE === "mock") {
+    throw new Error("Mock payments are disabled. Use Razorpay test mode.");
   }
-
-  return mode;
+  if (process.env.PAYMENT_MODE && process.env.PAYMENT_MODE !== "razorpay") {
+    throw new Error("PAYMENT_MODE must be 'razorpay'.");
+>>>>>>> Stashed changes
+  }
+  return "razorpay";
 };
 
 const assertLiveRazorpayCredentials = () => {

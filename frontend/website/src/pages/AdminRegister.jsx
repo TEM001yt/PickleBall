@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
+import { setAdminSession } from "../utils/auth";
 
 export default function AdminRegister() {
   const navigate = useNavigate();
@@ -27,8 +28,7 @@ export default function AdminRegister() {
         method: "POST",
         body: JSON.stringify(form)
       });
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      setAdminSession(data.token, data.user);
       navigate("/admin");
     } catch (requestError) {
       setError(requestError.message);

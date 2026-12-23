@@ -19,7 +19,12 @@ const bookingRoutes = require("./routes/bookingRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 const communityRoutes = require("./routes/communityRoutes");
+<<<<<<< Updated upstream
 const { getPaymentMode } = require("./utils/paymentMode");
+=======
+const getPaymentMode = require("./utils/paymentMode");
+const { handleRazorpayWebhook } = require("./utils/razorpayWebhook");
+>>>>>>> Stashed changes
 
 const app = express();
 console.log(`Payment mode: ${getPaymentMode()}`);
@@ -182,6 +187,7 @@ const prepareBookingIndexes = async () => {
 
 // Middleware
 app.use(cors());
+app.post("/api/bookings/razorpay/webhook", express.raw({ type: "application/json" }), handleRazorpayWebhook);
 app.use(express.json());
 app.use("/uploads", express.static(path.join(__dirname, "uploads"), { maxAge: "1d" }));
 app.use("/api/auth", authRoutes);

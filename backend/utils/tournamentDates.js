@@ -19,9 +19,27 @@ const getDatesInRange = (startDate, endDate) => {
   return dates;
 };
 
-const eventBlocksBooking = (event, bookingDate) => {
-  const range = getEventDateRange(event);
-  return Boolean(range.startDate && range.endDate && isDateInRange(bookingDate, range));
+const timeRangesOverlap = (firstStart, firstEnd, secondStart, secondEnd) => {
+  const toMinutes = value => {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value || "")) return null;
+    const [hours, minutes] = value.split(":").map(Number);
+    return hours * 60 + minutes;
+  };
+  const firstStartMinutes = toMinutes(firstStart);
+  const firstEndMinutes = toMinutes(firstEnd);
+  const secondStartMinutes = toMinutes(secondStart);
+  const secondEndMinutes = toMinutes(secondEnd);
+  if ([firstStartMinutes, firstEndMinutes, secondStartMinutes, secondEndMinutes].some(value => value === null)) return false;
+  return firstStartMinutes < secondEndMinutes && secondStartMinutes < firstEndMinutes;
 };
 
-module.exports = { getEventDateRange, isDateInRange, dateRangesOverlap, getDatesInRange, eventBlocksBooking };
+const eventBlocksBooking = (event, bookingDate, bookingStartTime, bookingEndTime) => {
+  const range = getEventDateRange(event);
+  if (!range.startDate || !range.endDate || !isDateInRange(bookingDate, range)) return false;
+  if (!event.startTime || !event.endTime) return true;
+  if (!bookingStartTime) return true;
+  const endTime = bookingEndTime || `${String(Number(bookingStartTime.slice(0, 2)) + 1).padStart(2, "0")}:00`;
+  return timeRangesOverlap(event.startTime, event.endTime, bookingStartTime, endTime);
+};
+
+module.exports = { getEventDateRange, isDateInRange, dateRangesOverlap, getDatesInRange, timeRangesOverlap, eventBlocksBooking };

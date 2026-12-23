@@ -41,12 +41,38 @@ export default function Courts() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true); setError("");
-    apiRequest(`/api/bookings/availability?bookingDate=${date}`)
-      .then(data => { if (alive) setCourts(data.courts || []); })
-      .catch(err => { if (alive) setError(err.message); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
+    const loadAvailability = (showLoading = false) => {
+      if (showLoading) setLoading(true);
+      setError("");
+      return apiRequest(`/api/bookings/availability?bookingDate=${date}&_=${Date.now()}`)
+        .then(data => { if (alive) setCourts(data.courts || []); })
+        .catch(err => { if (alive) setError(err.message); })
+        .finally(() => { if (alive && showLoading) setLoading(false); });
+    };
+
+    loadAvailability(true);
+    const refreshInterval = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadAvailability(false);
+    }, 10000);
+    const refreshOnFocus = () => {
+      if (document.visibilityState === "visible") loadAvailability(false);
+    };
+    const refreshOnVisibility = () => {
+      if (document.visibilityState === "visible") loadAvailability(false);
+    };
+    window.addEventListener("focus", refreshOnFocus);
+    document.addEventListener("visibilitychange", refreshOnVisibility);
+    const refreshOnAvailabilityUpdate = event => {
+      if (event.key === "availabilityUpdated") loadAvailability(false);
+    };
+    window.addEventListener("storage", refreshOnAvailabilityUpdate);
+    return () => {
+      alive = false;
+      window.clearInterval(refreshInterval);
+      window.removeEventListener("focus", refreshOnFocus);
+      document.removeEventListener("visibilitychange", refreshOnVisibility);
+      window.removeEventListener("storage", refreshOnAvailabilityUpdate);
+    };
   }, [date]);
 
   const handleDateChange = value => {

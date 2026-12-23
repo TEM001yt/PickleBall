@@ -1,7 +1,7 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, UserRound, Sun, Moon } from "lucide-react";
 import { useState, useEffect } from "react";
-import { clearSession, getStoredUser, useAuthChange } from "../utils/auth";
+import { clearSession, getStoredAccountType, getStoredUser, getToken, useAuthChange } from "../utils/auth";
 import logo from "../images/logo.jpg";
 export default function Navbar() {
   // Re-render when login/logout/role changes happen in another tab.
@@ -24,9 +24,9 @@ export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const user = getStoredUser();
-  const isSignedIn = Boolean(localStorage.getItem("token"));
+  const isSignedIn = Boolean(getToken());
   const isAdminArea = location.pathname.startsWith("/admin");
-  const isAdmin = isSignedIn && user?.role === "admin";
+  const isAdmin = isAdminArea && isSignedIn && getStoredAccountType() === "admin";
   const closeMenu = () => setMenuOpen(false);
   const logout = () => { clearSession(); closeMenu(); navigate("/"); window.location.reload(); };
   const brandDestination = isAdmin ? "/admin" : isAdminArea ? "/admin/login" : "/";

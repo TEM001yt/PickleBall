@@ -13,6 +13,8 @@ const emptyEvent = {
   title: "",
   startDate: today(),
   endDate: today(),
+  startTime: "05:00",
+  endTime: "23:00",
   details: "",
   maxEntries: 16
 };
@@ -173,6 +175,7 @@ export default function AdminEvents() {
       const data = await apiRequest("/api/events", { method: "POST", body: JSON.stringify(form) });
       setCreateEventSuccess(data.message);
       setForm({ ...emptyEvent, startDate: today(), endDate: today() });
+      localStorage.setItem("availabilityUpdated", String(Date.now()));
       await loadEvents();
     } catch (requestError) {
       setCreateEventError(requestError.response?.data?.message || requestError.message);
@@ -383,6 +386,7 @@ export default function AdminEvents() {
       const data = await apiRequest(`/api/events/${item._id}`, { method: "DELETE" });
       if (eventDetails?._id === item._id) setEventDetails(null);
       setScheduledSuccess(data.message);
+      localStorage.setItem("availabilityUpdated", String(Date.now()));
       await loadEvents();
     } catch (requestError) {
       setDeleteEventError(current => ({
@@ -440,6 +444,8 @@ export default function AdminEvents() {
           <label>Event name<input className="booking-input" value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} required /></label>
           <label>Start date<input className="booking-input" type="date" min={today()} value={form.startDate} onChange={event => setForm({ ...form, startDate: event.target.value, endDate: form.endDate < event.target.value ? event.target.value : form.endDate })} required /></label>
           <label>End date<input className="booking-input" type="date" min={form.startDate} value={form.endDate} onChange={event => setForm({ ...form, endDate: event.target.value })} required /></label>
+          <label>Start time<input className="booking-input" type="time" value={form.startTime} onChange={event => setForm({ ...form, startTime: event.target.value, endTime: form.endTime <= event.target.value ? event.target.value : form.endTime })} step="3600" required /></label>
+          <label>End time<input className="booking-input" type="time" min={form.startTime} value={form.endTime} onChange={event => setForm({ ...form, endTime: event.target.value })} step="3600" required /></label>
           <label>Maximum entries<input className="booking-input" type="number" min="2" max="128" value={form.maxEntries} onChange={event => setForm({ ...form, maxEntries: Number(event.target.value) })} required /></label>
           <label className="admin-form-wide">Description<textarea className="booking-input" rows="4" value={form.details} onChange={event => setForm({ ...form, details: event.target.value })} required /></label>
           {(createEventError || createEventSuccess) && (
@@ -463,8 +469,9 @@ export default function AdminEvents() {
                 <div>
                   <h3>{item.title}</h3>
                   <p>{eventDateLabel(item)}</p>
+                  {item.startTime && item.endTime && <p>{item.startTime} – {item.endTime}</p>}
                   <p>{item.participantCount || 0} / {item.maxEntries} entries</p>
-                  <small>All active courts blocked for these dates</small>
+                  <small>All active courts blocked during these hours</small>
                 </div>
                 <div className="managed-actions">
                   <button className="table-action" onClick={() => loadEventDetails(item._id)}>Manage participants</button>
@@ -484,7 +491,7 @@ export default function AdminEvents() {
             <button className="table-action" onClick={() => setEventDetails(null)}>Close</button>
           </div>
           <FeedbackMessage>{detailsError}</FeedbackMessage>
-          <p>{eventDateLabel(eventDetails)} · {eventDetails.participantCount} / {eventDetails.maxEntries} entries</p>
+          <p>{eventDateLabel(eventDetails)} · {eventDetails.startTime || "05:00"} – {eventDetails.endTime || "23:00"} · {eventDetails.participantCount} / {eventDetails.maxEntries} entries</p>
 
           <section className="admin-section category-management">
             <h3>Tournament categories</h3>

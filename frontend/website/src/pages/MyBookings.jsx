@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
 import { formatTime12h } from "../utils/timeFormat";
 import FeedbackMessage from "../components/FeedbackMessage";
+import { getToken } from "../utils/auth";
 
 function MyBookings() {
   const [bookings, setBookings] = useState([]);
@@ -27,7 +28,7 @@ function MyBookings() {
     } catch (err) {
       setLoadError(err.message);
 
-      if (err.status === 401 || !localStorage.getItem("token")) {
+      if (err.status === 401 || !getToken()) {
         navigate("/login");
       }
     } finally {

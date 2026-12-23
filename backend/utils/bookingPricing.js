@@ -37,7 +37,7 @@ const calculateBookingShares = (bookings, hourlyRate = HOURLY_RATE) => {
 
     // Once a booking is paid, the amount actually charged stays locked even
     // if later joins/cancels would otherwise change its dynamic share.
-    if (["Paid", "Mock"].includes(booking.paymentStatus) && Number(booking.paidAmount) > 0) {
+    if (["Paid", "SUCCESS", "Mock"].includes(booking.paymentStatus) && Number(booking.paidAmount) > 0) {
       totalAmount = Number(booking.paidAmount);
     }
 
@@ -60,11 +60,15 @@ const calculateBookingShare = (bookings, slotKeys, playerCount, hourlyRate = HOU
   return quote.get(String(quoteId)).totalAmount;
 };
 
+const isValidPaymentAmountPaise = amountInPaise =>
+  Number.isInteger(amountInPaise) && amountInPaise >= 50;
+
 module.exports = {
   MAX_PLAYERS_PER_SLOT,
   HOURLY_RATE,
   getSlotPlayerCounts,
   canFitPlayers,
   calculateBookingShares,
-  calculateBookingShare
+  calculateBookingShare,
+  isValidPaymentAmountPaise
 };

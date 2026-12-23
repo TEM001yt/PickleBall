@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { apiRequest } from "../services/api";
 import { formatTime12h, getOperatingHours } from "../utils/timeFormat";
-import { getStoredAccountType, getStoredUser } from "../utils/auth";
+import { getStoredAccountType, getStoredUser, getToken } from "../utils/auth";
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const HOURLY_RATE = 600; // fallback only; each court now carries its own rate
@@ -59,11 +59,44 @@ export default function BookCourt() {
   }, [params]);
 
   useEffect(() => {
+<<<<<<< Updated upstream
     apiRequest(`/api/bookings/availability?bookingDate=${date}`)
       .then(data => {
         const selected = (data.courts || []).find(item => item.court._id === courtId);
         setCourt(selected || null);
       }).catch(err => setError(err.message));
+=======
+    let alive = true;
+    const loadAvailability = () => {
+      apiRequest(`/api/bookings/availability?bookingDate=${date}&_=${Date.now()}`)
+        .then(data => {
+          if (!alive) return;
+          const selected = (data.courts || []).find(item => item.court._id === courtId);
+          setCourt(selected || null);
+        }).catch(err => { if (alive) setError(err.message); });
+    };
+
+    loadAvailability();
+    const refreshInterval = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadAvailability();
+    }, 10000);
+    const refreshOnVisibility = () => {
+      if (document.visibilityState === "visible") loadAvailability();
+    };
+    window.addEventListener("focus", refreshOnVisibility);
+    document.addEventListener("visibilitychange", refreshOnVisibility);
+    const refreshOnAvailabilityUpdate = event => {
+      if (event.key === "availabilityUpdated") loadAvailability();
+    };
+    window.addEventListener("storage", refreshOnAvailabilityUpdate);
+    return () => {
+      alive = false;
+      window.clearInterval(refreshInterval);
+      window.removeEventListener("focus", refreshOnVisibility);
+      document.removeEventListener("visibilitychange", refreshOnVisibility);
+      window.removeEventListener("storage", refreshOnAvailabilityUpdate);
+    };
+>>>>>>> Stashed changes
   }, [date, courtId]);
 
   // Keep the URL-param preselection honest: once availability loads,
@@ -84,7 +117,7 @@ export default function BookCourt() {
   const handleSubmit = event => {
     event.preventDefault();
     setError("");
-    if (!localStorage.getItem("token")) return navigate(`/login?redirect=${encodeURIComponent(`/book/${courtId}?date=${date}&start=${startTime}`)}`);
+    if (!getToken()) return navigate(`/login?redirect=${encodeURIComponent(`/book/${courtId}?date=${date}&start=${startTime}`)}`);
     if (getStoredAccountType() === "admin") return setError("Admin accounts cannot make player bookings.");
     if (!isAvailable) return setError("That time is no longer available. Please choose another court or time.");
     const phoneDigits = phone.replace(/\D/g, "");
@@ -100,6 +133,7 @@ export default function BookCourt() {
           playerCount: Number(playerCount),
           bookWholeCourt,
           phone: phoneDigits
+<<<<<<< Updated upstream
         },
         summary: {
           courtName: court.court.name,
@@ -113,6 +147,79 @@ export default function BookCourt() {
         }
       }
     });
+=======
+        })
+      });
+
+      if (order.paymentMode !== "razorpay") {
+        throw new Error("Unsupported payment mode. Please refresh and try again.");
+      }
+
+      await loadRazorpayCheckout();
+      let paymentHandled = false;
+      let paymentFailureHandled = false;
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "The Courtyard",
+        description: `${court.court.name} court booking`,
+        order_id: order.orderId,
+        prefill: { contact: phoneDigits },
+        modal: {
+          ondismiss: () => {
+            if (!paymentHandled) {
+              if (!paymentFailureHandled) {
+                if (order.bookingId) {
+                  apiRequest(`/api/bookings/${order.bookingId}/payment-failed`, { method: "POST", body: JSON.stringify({}) })
+                    .catch(() => {});
+                }
+                setError("Checkout was closed before payment completed. You can try again.");
+              }
+              setSubmitting(false);
+            }
+          }
+        },
+        handler: async payment => {
+          paymentHandled = true;
+          try {
+            const data = await apiRequest("/api/bookings", {
+              method: "POST",
+              body: JSON.stringify({
+                bookingId: order.bookingId,
+                razorpayOrderId: payment.razorpay_order_id || order.orderId,
+                razorpayPaymentId: payment.razorpay_payment_id,
+                razorpaySignature: payment.razorpay_signature
+              })
+            });
+            navigate("/my-bookings", { state: { successMessage: data.message } });
+          } catch (bookingError) {
+            setError(`Payment was received, but we couldn't confirm your booking. ${bookingError.message} Please contact the venue if you were charged.`);
+            setSubmitting(false);
+          }
+        }
+      });
+
+      checkout.on("payment.failed", response => {
+        paymentFailureHandled = true;
+        const reason = response.error?.description;
+        if (order.bookingId) {
+          apiRequest(`/api/bookings/${order.bookingId}/payment-failed`, { method: "POST", body: JSON.stringify({}) })
+            .catch(() => {});
+        }
+        setError(`Payment could not be completed${reason ? `: ${reason}` : ""}. Please try again.`);
+      });
+      checkout.open();
+    } catch (err) {
+      const message = err.message?.trim().toLowerCase();
+      setError(err.status === 403
+        ? "Only player accounts can book courts. Sign in with a player account to continue."
+        : err.status >= 500 && message === "access denied"
+          ? "Razorpay denied the order request. Check the backend's test API key pair and Razorpay account permissions."
+          : err.message || "Unable to start checkout. Please try again.");
+      setSubmitting(false);
+    }
+>>>>>>> Stashed changes
   };
 
   const slotByTime = useMemo(() => {
@@ -234,8 +341,16 @@ export default function BookCourt() {
         <label htmlFor="phone">Phone Number (10 digits, required)</label>
         <input id="phone" className="booking-input" type="tel" inputMode="numeric" placeholder="e.g. 9876543210" value={phone} onChange={event => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} required />
         {error && <p className="error-message">{error}</p>}
+<<<<<<< Updated upstream
         <button type="submit" className="auth-button" disabled={!isAvailable}>{`Continue to payment · ₹${total.toFixed(2)}`}</button>
         <p className="booking-note">You’ll complete payment securely on the next screen. Availability is checked again before your booking is confirmed.</p></aside>
+=======
+        <button type="submit" className="auth-button" disabled={!isAvailable || submitting}>{submitting ? "Opening secure checkout..." : `Proceed to Pay ₹${total.toFixed(2)}`}</button>
+        <p className="booking-policy-note">
+          By proceeding, you agree to our <Link to="/policies/terms">Terms of Service</Link>, <Link to="/policies/privacy">Privacy Policy</Link>, and <Link to="/policies/payments">Payment Policy</Link>.
+        </p>
+        <p className="booking-note">Availability is checked again by the server when you confirm. Payment is processed securely by Razorpay.</p></aside>
+>>>>>>> Stashed changes
     </form>
     <p style={{ marginTop: 20 }}>
       <button type="button" className="secondary-button" onClick={() => navigate("/courts")}>
