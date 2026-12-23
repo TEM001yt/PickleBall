@@ -48,6 +48,28 @@ const isPastSlot = (selectedDate, slotStartTime) => {
   return now.getHours() * 60 + now.getMinutes() >= h * 60 + m;
 };
 
+// Loads the Razorpay Checkout script once and resolves when ready.
+const loadRazorpayCheckout = () =>
+  new Promise((resolve, reject) => {
+    if (window.Razorpay) return resolve();
+    const existing = document.querySelector(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve());
+      existing.addEventListener("error", () =>
+        reject(new Error("Failed to load Razorpay checkout")),
+      );
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Failed to load Razorpay checkout"));
+    document.body.appendChild(script);
+  });
+
 export default function BookCourt() {
   const { courtId } = useParams();
   const [params] = useSearchParams();
@@ -61,6 +83,7 @@ export default function BookCourt() {
   const [bookWholeCourt, setBookWholeCourt] = useState(false);
   const [court, setCourt] = useState(null);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [phone, setPhone] = useState(() => getStoredUser()?.phone || "");
 
   // If the router pushes a new ?start= on this same mounted page
@@ -128,7 +151,7 @@ export default function BookCourt() {
     }
   }, [court, startTime, date]);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
     if (!getToken())
@@ -145,9 +168,12 @@ export default function BookCourt() {
     if (phoneDigits.length !== 10)
       return setError("Enter a valid 10-digit Indian phone number.");
 
-    navigate("/payment", {
-      state: {
-        booking: {
+    setSubmitting(true);
+    setError("");
+    try {
+      const order = await apiRequest("/api/bookings/razorpay/order", {
+        method: "POST",
+        body: JSON.stringify({
           courtId,
           bookingDate: date,
           startTime,
@@ -155,19 +181,47 @@ export default function BookCourt() {
           playerCount: Number(playerCount),
           bookWholeCourt,
           phone: phoneDigits,
+        })
+      });
+      await loadRazorpayCheckout();
+      const user = getStoredUser();
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "The Courtyard",
+        description: `${court.court.name} court booking`,
+        order_id: order.orderId,
+        prefill: { name: user?.name || "", email: user?.email || "", contact: phoneDigits },
+        theme: { color: "#84cc16" },
+        handler: async (payment) => {
+          try {
+            const data = await apiRequest("/api/bookings", {
+              method: "POST",
+              body: JSON.stringify({
+                bookingId: order.bookingId,
+                razorpayOrderId: payment.razorpay_order_id || order.orderId,
+                razorpayPaymentId: payment.razorpay_payment_id,
+                razorpaySignature: payment.razorpay_signature
+              })
+            });
+            navigate("/my-bookings", { state: { successMessage: data.message } });
+          } catch (bookingError) {
+            setError(`Payment received but booking could not be confirmed. ${bookingError.message}`);
+          }
         },
-        summary: {
-          courtName: court.court.name,
-          date,
-          startTime,
-          endTime,
-          durationHours: Number(duration),
-          playerCount: Number(playerCount),
-          bookWholeCourt,
-          total,
-        },
-      },
-    });
+        modal: { ondismiss: () => setSubmitting(false) }
+      });
+      checkout.on("payment.failed", (response) => {
+        setError(`Payment failed${response.error?.description ? `: ${response.error.description}` : ""}. Please try again.`);
+        setSubmitting(false);
+      });
+      checkout.open();
+    } catch (err) {
+      setError(err.message || "Unable to start payment. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const slotByTime = useMemo(() => {
@@ -503,8 +557,8 @@ export default function BookCourt() {
           <button
             type="submit"
             className="auth-button"
-            disabled={!isAvailable}
-          >{`Continue to payment · ₹${total.toFixed(2)}`}</button>
+            disabled={!isAvailable || submitting}
+          >{submitting ? "Processing..." : `Pay ₹${total.toFixed(2)}`}</button>
           <p className="booking-policy-note">
             By proceeding, you agree to our{" "}
             <Link to="/policies/terms">Terms of Service</Link>,{" "}

@@ -562,9 +562,9 @@ router.patch("/:id/cancel", protect, async (req, res) => {
   let session;
   let refundFailed = false;
   try {
-    const filter = { _id: req.params.id, status: "Confirmed" };
+    const filter = { _id: req.params.id, status: { $in: ["Confirmed", "Pending"] } };
     if (!req.admin) filter.user = req.user._id;
-    const currentBooking = await Booking.findOne(filter).select("court bookingDate");
+    const currentBooking = await Booking.findOne(filter).select("court bookingDate status paymentStatus");
     if (!currentBooking) return res.status(404).json({ success: false, message: "Active booking not found" });
 
     await ensureCourtDayLock(currentBooking.court, currentBooking.bookingDate);
@@ -575,8 +575,11 @@ router.patch("/:id/cancel", protect, async (req, res) => {
       cancelledBooking = await Booking.findOne(filter).session(session);
       if (!cancelledBooking) return;
 
+      const wasConfirmed = cancelledBooking.status === "Confirmed";
+      const wasPaid = ["Paid", "SUCCESS"].includes(cancelledBooking.paymentStatus);
+
       // Refund paid bookings immediately through Razorpay.
-      if (["Paid", "SUCCESS"].includes(cancelledBooking.paymentStatus)) {
+      if (wasConfirmed && wasPaid) {
         if (cancelledBooking.razorpayPaymentId) {
           if (!["PENDING", "PROCESSED"].includes(cancelledBooking.refundStatus)) {
             try {
