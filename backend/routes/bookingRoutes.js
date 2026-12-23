@@ -51,9 +51,6 @@ const rebalanceBookingShares = async (bookings, session, hourlyRate) => {
 router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
   try {
     const paymentMode = getPaymentMode();
-    if (paymentMode !== "razorpay") {
-      return res.status(503).json({ success: false, message: "Razorpay is required for bookings." });
-    }
     const { courtId, bookingDate, startTime, durationHours = 1, playerCount = 1, phone } = req.body;
     const bookWholeCourt = req.body.bookWholeCourt === true;
     if (typeof req.body.bookWholeCourt !== "undefined" && typeof req.body.bookWholeCourt !== "boolean") {

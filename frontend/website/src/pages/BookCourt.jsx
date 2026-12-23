@@ -183,6 +183,18 @@ export default function BookCourt() {
           phone: phoneDigits,
         })
       });
+
+      if (order.paymentMode === "mock") {
+        // For mock mode, immediately verify the booking
+        const data = await apiRequest("/api/bookings", {
+          method: "POST",
+          body: JSON.stringify({
+            bookingId: order.bookingId,
+          })
+        });
+        return navigate("/my-bookings", { state: { successMessage: data.message } });
+      }
+
       await loadRazorpayCheckout();
       const user = getStoredUser();
       const checkout = new window.Razorpay({
