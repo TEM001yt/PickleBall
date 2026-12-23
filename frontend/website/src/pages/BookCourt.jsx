@@ -259,7 +259,7 @@ export default function BookCourt() {
         <label htmlFor="phone">Phone Number (10 digits, required)</label>
         <input id="phone" className="booking-input" type="tel" inputMode="numeric" placeholder="e.g. 9876543210" value={phone} onChange={event => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} required />
         {error && <p className="error-message">{error}</p>}
-        <button type="submit" className="auth-button" disabled={!isAvailable || submitting}>{submitting ? "Preparing payment..." : `Continue to payment · ₹${total.toFixed(2)}`}</button>
+        <button type="submit" className="auth-button" disabled={!isAvailable}>{`Continue to payment · ₹${total.toFixed(2)}`}</button>
         <p className="booking-policy-note">
           By proceeding, you agree to our <Link to="/policies/terms">Terms of Service</Link>, <Link to="/policies/privacy">Privacy Policy</Link>, and <Link to="/policies/payments">Payment Policy</Link>.
         </p>
