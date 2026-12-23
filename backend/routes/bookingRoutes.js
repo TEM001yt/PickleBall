@@ -14,6 +14,7 @@ const crypto = require("crypto");
 const getRazorpay = require("../utils/razorpayClient");
 const { getPaymentMode, assertLiveRazorpayCredentials } = require("../utils/paymentMode");
 const { sendBookingSms } = require("../utils/smsProvider");
+const { isWeekdayCoachingTime } = require("../utils/timeRanges");
 
 const router = express.Router();
 
@@ -28,6 +29,7 @@ const getHourlySlots = (start, end) => {
 class SlotCapacityError extends Error {}
 class CourtUnavailableError extends Error {}
 class TournamentConflictError extends Error {}
+class CoachingConflictError extends Error {}
 
 const eventDateQuery = bookingDate => ({
   $or: [
@@ -94,6 +96,13 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
 
     const endTime = formatTime(toMinutes(startTime) + hours * 60);
     const slotKeys = getHourlySlots(startTime, endTime);
+
+    if (/^court\s*1$/i.test(court.name.trim()) && isWeekdayCoachingTime(bookingDate, startTime, endTime)) {
+      return res.status(409).json({
+        success: false,
+        message: "Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday. Please choose another time."
+      });
+    }
 
     await ensureCourtDayLock(court._id, bookingDate);
 
@@ -301,9 +310,17 @@ router.get("/availability", async (req, res) => {
         const playersBooked = playerCounts.get(startTime) || 0;
         const remainingCapacity = Math.max(0, MAX_PLAYERS_PER_SLOT - playersBooked);
         const event = events.find(item => eventBlocksBooking(item, bookingDate, startTime, endTime));
-        const isBlocked = blocked.some(b => toMinutes(b.startTime) < toMinutes(endTime) && toMinutes(b.endTime) > toMinutes(startTime));
-        const status = event || isBlocked ? "blocked" : remainingCapacity === 0 ? "full" : "available";
-        return { startTime, endTime, status, remainingCapacity, blockedReason: event ? event.title : isBlocked ? "Unavailable" : "" };
+        const isAdminBlocked = blocked.some(b => toMinutes(b.startTime) < toMinutes(endTime) && toMinutes(b.endTime) > toMinutes(startTime));
+        const isCoachingBlocked =
+          /^court\s*1$/i.test(court.name.trim()) &&
+          isWeekdayCoachingTime(bookingDate, startTime, endTime);
+        const status = event || isAdminBlocked || isCoachingBlocked ? "blocked" : remainingCapacity === 0 ? "full" : "available";
+        const blockedReason = event
+          ? event.title
+          : isCoachingBlocked
+            ? "Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday."
+            : isAdminBlocked ? "Unavailable" : "";
+        return { startTime, endTime, status, remainingCapacity, blockedReason };
       });
       return { court: { _id: court._id, name: court.name, hourlyRate: court.hourlyRate || HOURLY_RATE, courtType: court.courtType }, slots: availability };
     });

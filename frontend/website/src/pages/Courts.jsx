@@ -35,6 +35,7 @@ export default function Courts() {
   const [courts, setCourts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [restrictedMessage, setRestrictedMessage] = useState("");
   const navigate = useNavigate();
 
   const quickDays = useMemo(() => [0, 1, 2, 3, 4, 5].map(n => addDaysISO(today(), n)), []);
@@ -156,11 +157,17 @@ export default function Courts() {
                     return (
                       <button
                         key={slot.startTime}
-                        disabled={!view.bookable}
+                        aria-disabled={!view.bookable}
                         className={`slot-choice ${view.state}`}
                         aria-label={`${formatTime12h(slot.startTime)}. ${view.title}`}
                         title={view.title}
-                        onClick={() => view.bookable && navigate(`/book/${court._id}?date=${date}&start=${slot.startTime}`)}
+                        onClick={() => {
+                          if (view.bookable) {
+                            navigate(`/book/${court._id}?date=${date}&start=${slot.startTime}`);
+                          } else if (slot.blockedReason) {
+                            setRestrictedMessage(slot.blockedReason);
+                          }
+                        }}
                       >
                         {formatTime12h(slot.startTime)}
                         <small className="slot-status" aria-hidden="true">
@@ -184,6 +191,20 @@ export default function Courts() {
         <p className="availability-footnote">Opening hours: 5:00 AM – 11:00 PM. Bookings are in one-hour blocks. Each court hour fits up to 4 players, and the fee is split across everyone booked. If your preferred time is unavailable, choose another court above.</p>
       </section>
       <p><Link to="/my-bookings" className="text-link">View my bookings →</Link></p>
+      {restrictedMessage && (
+        <div className="modal-overlay" role="presentation" onMouseDown={() => setRestrictedMessage("")}>
+          <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="restricted-slot-title" onMouseDown={event => event.stopPropagation()}>
+            <div className="modal-header">
+              <h3 id="restricted-slot-title">Court unavailable</h3>
+              <button type="button" className="modal-close" onClick={() => setRestrictedMessage("")} aria-label="Close">×</button>
+            </div>
+            <div className="modal-body">{restrictedMessage}</div>
+            <div className="modal-footer">
+              <button type="button" className="primary-button" onClick={() => setRestrictedMessage("")}>Choose another time</button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

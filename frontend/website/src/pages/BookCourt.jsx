@@ -48,6 +48,18 @@ const isPastSlot = (selectedDate, slotStartTime) => {
   return now.getHours() * 60 + now.getMinutes() >= h * 60 + m;
 };
 
+const isWeekdayCoachingTime = (selectedDate, startTime, endTime) => {
+  if (!selectedDate || !startTime || !endTime) return false;
+  const [y, m, d] = selectedDate.split("-").map(Number);
+  const weekday = new Date(y, m - 1, d).getDay();
+  if (weekday < 1 || weekday > 5) return false;
+  const toMinutes = time => {
+    const [hours, minutes] = time.split(":").map(Number);
+    return hours * 60 + minutes;
+  };
+  return toMinutes(startTime) < 18 * 60 && toMinutes(endTime) > 17 * 60;
+};
+
 // Loads the Razorpay Checkout script once and resolves when ready.
 const loadRazorpayCheckout = () =>
   new Promise((resolve, reject) => {
@@ -160,6 +172,13 @@ export default function BookCourt() {
       );
     if (getStoredAccountType() === "admin")
       return setError("Admin accounts cannot make player bookings.");
+    const selectedEndTime = startTime === ""
+      ? ""
+      : `${String(startHour + Number(duration)).padStart(2, "0")}:00`;
+    const selectedCourtName = court?.court?.name || "";
+    if (/^court\s*1$/i.test(selectedCourtName.trim()) &&
+      isWeekdayCoachingTime(date, startTime, selectedEndTime))
+      return setError("Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday. Please choose another time.");
     if (!isAvailable)
       return setError(
         "That time is no longer available. Please choose another court or time.",
@@ -254,6 +273,14 @@ export default function BookCourt() {
 
   const selectedSlots = slots.map((time) => slotByTime.get(time));
   const selectedSlotSet = new Set(slots);
+  const courtName = court?.court?.name || "";
+  const selectedEndTime =
+    startTime === ""
+      ? ""
+      : `${String(startHour + Number(duration)).padStart(2, "0")}:00`;
+  const coachingRestricted =
+    /^court\s*1$/i.test(courtName.trim()) &&
+    isWeekdayCoachingTime(date, startTime, selectedEndTime);
   const canBookWholeCourt =
     selectedSlots.length > 0 &&
     selectedSlots.every(
@@ -265,6 +292,7 @@ export default function BookCourt() {
   const isAvailable =
     startTime !== "" &&
     slots.length > 0 &&
+    !coachingRestricted &&
     selectedSlots.every(
       (slot) =>
         slot?.status === "available" &&
