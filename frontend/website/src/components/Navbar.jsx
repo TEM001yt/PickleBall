@@ -31,11 +31,68 @@ export default function Navbar() {
   const logout = () => { clearSession(); closeMenu(); navigate("/"); window.location.reload(); };
   const brandDestination = isAdmin ? "/admin" : isAdminArea ? "/admin/login" : "/";
   const toggleTheme = () => setTheme(prev => prev === "dark" ? "light" : "dark");
-  return <header className="navbar"><Link to={brandDestination} className="brand" onClick={closeMenu}><img className="brand-logo" src={logo} alt="" />thecourtyard<span className="brand-dot">.</span></Link>
-    <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X /> : <Menu />}</button>
-    <nav className={menuOpen ? "nav-links open" : "nav-links"}>{isAdmin ? <><NavLink to="/admin" end onClick={closeMenu}>Dashboard</NavLink><NavLink to="/admin/events" onClick={closeMenu}>Events</NavLink><NavLink to="/admin/upcoming-events" onClick={closeMenu}>Upcoming Events</NavLink><NavLink to="/admin/community" onClick={closeMenu}>Community</NavLink></> : isAdminArea ? null : <><NavLink to="/" onClick={closeMenu}>Home</NavLink><NavLink to={isSignedIn ? "/courts" : "/login"} onClick={closeMenu}>Book a Court</NavLink>{user && <NavLink to="/my-bookings" onClick={closeMenu}>My Bookings</NavLink>}<NavLink to="/events" onClick={closeMenu}>Events</NavLink><NavLink to="/community" onClick={closeMenu}>Community</NavLink></>}</nav>
-    <div className={menuOpen ? "nav-actions open" : "nav-actions"}>
-      <button className="theme-toggle" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
-      {isAdmin ? <button className="nav-logout" onClick={logout}>Logout</button> : isAdminArea ? location.pathname === "/admin/register" ? <Link to="/admin/login" className="login-link">Admin Login</Link> : null : user ? <><Link to="/profile" className="login-link">{user.name || "Account"}</Link><button className="nav-logout" onClick={logout}>Logout</button></> : <Link to="/register" className="nav-register"><UserRound size={17}/>Join Now</Link>}</div>
-  </header>;
+  return (
+    <header className="navbar">
+      <Link to={brandDestination} className="brand" onClick={closeMenu}>
+        <img className="brand-logo" src={logo} alt="" />
+        thecourtyard<span className="brand-dot">.</span>
+      </Link>
+
+      <button
+        className="menu-toggle"
+        onClick={() => setMenuOpen(!menuOpen)}
+        aria-label="Toggle navigation"
+        aria-expanded={menuOpen}
+      >
+        {menuOpen ? <X /> : <Menu />}
+      </button>
+
+      <div className={menuOpen ? "mobile-menu open" : "mobile-menu"}>
+        <nav className="nav-links">
+          {isAdmin ? (
+            <>
+              <NavLink to="/admin" end onClick={closeMenu}>Dashboard</NavLink>
+              <NavLink to="/admin/events" onClick={closeMenu}>Events</NavLink>
+              <NavLink to="/admin/upcoming-events" onClick={closeMenu}>Upcoming Events</NavLink>
+              <NavLink to="/admin/community" onClick={closeMenu}>Community</NavLink>
+            </>
+          ) : isAdminArea ? null : (
+            <>
+              <NavLink to="/" onClick={closeMenu}>Home</NavLink>
+              <NavLink to={isSignedIn ? "/courts" : "/login"} onClick={closeMenu}>Book a Court</NavLink>
+              {user && <NavLink to="/my-bookings" onClick={closeMenu}>My Bookings</NavLink>}
+              <NavLink to="/events" onClick={closeMenu}>Events</NavLink>
+              <NavLink to="/community" onClick={closeMenu}>Community</NavLink>
+            </>
+          )}
+        </nav>
+
+        <div className="nav-actions">
+          <button
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+          {isAdmin ? (
+            <button className="nav-logout" onClick={logout}>Logout</button>
+          ) : isAdminArea ? (
+            location.pathname === "/admin/register" ? (
+              <Link to="/admin/login" className="login-link">Admin Login</Link>
+            ) : null
+          ) : user ? (
+            <>
+              <Link to="/profile" className="login-link">{user.name || "Account"}</Link>
+              <button className="nav-logout" onClick={logout}>Logout</button>
+            </>
+          ) : (
+            <Link to="/register" className="nav-register">
+              <UserRound size={17} />Join Now
+            </Link>
+          )}
+        </div>
+      </div>
+    </header>
+  );
 }
