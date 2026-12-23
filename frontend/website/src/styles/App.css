@@ -402,24 +402,57 @@ a {
   transition: border-color var(--transition), box-shadow var(--transition);
 }
 
+.highlights-carousel {
+  width: 100%;
+}
+
+.highlight-controls {
+  display: none;
+}
+
 @media (max-width: 700px) {
   .highlights-grid {
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: min(82vw, 320px);
+    grid-auto-columns: 100%;
     gap: 14px;
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 12px 4px 18px;
-    margin-inline: -4px;
+    padding: 12px 0 10px;
+    margin-inline: 0;
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: 4px;
+    scroll-padding-inline: 0;
     overscroll-behavior-inline: contain;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .highlights-grid::-webkit-scrollbar {
+    display: none;
   }
 
   .highlight-card {
     scroll-snap-align: start;
+  }
+
+  .highlight-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .highlight-arrow {
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface-elev);
+    color: var(--text-primary);
+    cursor: pointer;
   }
 
   .steps-grid,
