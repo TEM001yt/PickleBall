@@ -2014,8 +2014,9 @@ a {
 .book-court-button:hover:not(:disabled){background:var(--text-secondary)}
 .book-court-button:disabled{opacity:.45;cursor:not-allowed}
 .slot-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
-.slot-choice.past{cursor:not-allowed;background:var(--bg-elevated);border-color:var(--border-subtle);color:var(--text-secondary)}
+.slot-choice.past{cursor:not-allowed;background:var(--bg-elevated);border-color:var(--border-subtle);color:var(--text-secondary);text-decoration:line-through}
 .slot-choice.past small{color:var(--text-secondary)}
+.slot-choice.past .slot-capacity-dot{width:8px;height:8px;flex:0 0 8px;border-radius:0;background:transparent;border-top:2px solid var(--text-secondary)}
 .slot-choice:disabled{cursor:not-allowed}
 .availability-card.has-available-slots{border:1px solid rgba(132,204,22,.55);box-shadow:0 0 0 1px rgba(132,204,22,.12),0 8px 24px rgba(132,204,22,.08)}
 .availability-card.no-available-slots{border:1px solid rgba(239,68,68,.65);box-shadow:0 0 0 1px rgba(239,68,68,.16),0 8px 24px rgba(239,68,68,.09)}
