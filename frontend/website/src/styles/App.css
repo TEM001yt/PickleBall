@@ -411,6 +411,10 @@ a {
 }
 
 @media (max-width: 700px) {
+  .highlights-carousel {
+    position: relative;
+  }
+
   .highlights-grid {
     grid-template-columns: none;
     grid-auto-flow: column;
@@ -436,15 +440,18 @@ a {
   }
 
   .highlight-controls {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 8px;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
   }
 
   .highlight-arrow {
-    width: 44px;
-    height: 44px;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -453,6 +460,21 @@ a {
     background: var(--surface-elev);
     color: var(--text-primary);
     cursor: pointer;
+    opacity: 0.55;
+    pointer-events: auto;
+  }
+
+  .highlight-arrow-prev {
+    left: 8px;
+  }
+
+  .highlight-arrow-next {
+    right: 8px;
+  }
+
+  .highlight-arrow:active,
+  .highlight-arrow:focus-visible {
+    opacity: 0.9;
   }
 
   .steps-grid,

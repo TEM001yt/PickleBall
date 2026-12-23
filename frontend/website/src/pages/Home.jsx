@@ -138,10 +138,10 @@ export default function Home() {
           </div>
           </div>
           <div className="highlight-controls" aria-label="Court highlights controls">
-            <button type="button" className="highlight-arrow" onClick={() => scrollHighlights(courtHighlightsRef, -1)} aria-label="Previous highlight">
+            <button type="button" className="highlight-arrow highlight-arrow-prev" onClick={() => scrollHighlights(courtHighlightsRef, -1)} aria-label="Previous highlight">
               <ChevronLeft size={20} />
             </button>
-            <button type="button" className="highlight-arrow" onClick={() => scrollHighlights(courtHighlightsRef, 1)} aria-label="Next highlight">
+            <button type="button" className="highlight-arrow highlight-arrow-next" onClick={() => scrollHighlights(courtHighlightsRef, 1)} aria-label="Next highlight">
               <ChevronRight size={20} />
             </button>
           </div>
@@ -191,10 +191,10 @@ export default function Home() {
           </div>
           </div>
           <div className="highlight-controls" aria-label="Coaching highlights controls">
-            <button type="button" className="highlight-arrow" onClick={() => scrollHighlights(coachingHighlightsRef, -1)} aria-label="Previous coaching highlight">
+            <button type="button" className="highlight-arrow highlight-arrow-prev" onClick={() => scrollHighlights(coachingHighlightsRef, -1)} aria-label="Previous coaching highlight">
               <ChevronLeft size={20} />
             </button>
-            <button type="button" className="highlight-arrow" onClick={() => scrollHighlights(coachingHighlightsRef, 1)} aria-label="Next coaching highlight">
+            <button type="button" className="highlight-arrow highlight-arrow-next" onClick={() => scrollHighlights(coachingHighlightsRef, 1)} aria-label="Next coaching highlight">
               <ChevronRight size={20} />
             </button>
           </div>
