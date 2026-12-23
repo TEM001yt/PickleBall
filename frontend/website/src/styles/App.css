@@ -404,20 +404,43 @@ a {
 
 @media (max-width: 700px) {
   .highlights-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(82vw, 320px);
     gap: 14px;
-    padding: 0;
-    margin-inline: 0;
-    overflow: visible;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 12px 4px 18px;
+    margin-inline: -4px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 4px;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .highlight-card {
+    scroll-snap-align: start;
   }
 
   .steps-grid,
   .amenities-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(82vw, 320px);
     gap: 14px;
-    overflow: visible;
-    padding: 0;
-    margin-inline: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 12px 4px 18px;
+    margin-inline: -4px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 4px;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .step-card,
+  .amenity-card {
+    scroll-snap-align: start;
   }
 }
 
