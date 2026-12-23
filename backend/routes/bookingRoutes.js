@@ -12,12 +12,8 @@ const { eventBlocksBooking } = require("../utils/tournamentDates");
 const { validatePhone, validateOptionalPhone } = require("../utils/phoneValidation");
 const crypto = require("crypto");
 const getRazorpay = require("../utils/razorpayClient");
-<<<<<<< Updated upstream
 const { getPaymentMode, assertLiveRazorpayCredentials } = require("../utils/paymentMode");
-=======
-const getPaymentMode = require("../utils/paymentMode");
 const { sendBookingSms } = require("../utils/smsProvider");
->>>>>>> Stashed changes
 
 const router = express.Router();
 
@@ -136,10 +132,57 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
       return res.status(400).json({ success: false, message: "The booking amount must be at least ₹0.50." });
     }
 
-<<<<<<< Updated upstream
-    assertLiveRazorpayCredentials();
-=======
     const idempotencyKey = String(req.headers["idempotency-key"] || "").trim();
+    if (paymentMode === "mock") {
+      if (idempotencyKey) {
+        const existing = await Booking.findOne({ idempotencyKey, user: req.user._id, status: "Pending" });
+        if (existing?.mockPaymentId && existing.reservationExpiresAt > new Date()) {
+          return res.json({
+            success: true,
+            paymentMode,
+            bookingId: existing._id,
+            orderId: existing.mockPaymentId,
+            amount: amountInPaise,
+            currency: "INR",
+            keyId: ""
+          });
+        }
+      }
+
+      const mockPaymentId = `mock_${crypto.randomBytes(16).toString("hex")}`;
+      const pendingBooking = await Booking.create({
+        user: req.user._id,
+        court: court._id,
+        bookingDate,
+        startTime,
+        endTime,
+        slotKeys,
+        durationHours: hours,
+        playerCount: players,
+        bookWholeCourt,
+        totalAmount: amountInPaise / 100,
+        amountPerPlayer: amountInPaise / 100 / players,
+        status: "Pending",
+        paymentStatus: "PENDING",
+        paymentMethod: "Mock",
+        mockPaymentId,
+        phone: normalizedPhone,
+        reservationExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        idempotencyKey: idempotencyKey || undefined
+      });
+
+      return res.json({
+        success: true,
+        paymentMode,
+        bookingId: pendingBooking._id,
+        orderId: mockPaymentId,
+        amount: amountInPaise,
+        currency: "INR",
+        keyId: ""
+      });
+    }
+
+    assertLiveRazorpayCredentials();
     if (idempotencyKey) {
       const existing = await Booking.findOne({ idempotencyKey, user: req.user._id, status: "Pending" });
       if (existing?.razorpayOrderId && existing.reservationExpiresAt > new Date()) {
@@ -210,7 +253,6 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
     } finally {
       await session.endSession();
     }
->>>>>>> Stashed changes
 
     res.json({
       success: true,
@@ -276,41 +318,68 @@ router.get("/availability", async (req, res) => {
 });
 
 router.post("/", protect, playerOnly, async (req, res) => {
-<<<<<<< Updated upstream
-  let razorpayPaymentId;
-  let verifiedPaidAmount;
-  try {
-    const {
-      courtId,
-      bookingDate,
-      startTime,
-      durationHours = 1,
-      playerCount = 1,
-      bookWholeCourt = false,
-      paymentMethod,
-      phone,
-      partnerPhone,
-      razorpayOrderId,
-      razorpayPaymentId: submittedRazorpayPaymentId,
-      razorpaySignature,
-    } = req.body;
-    getPaymentMode();
-    assertLiveRazorpayCredentials();
-    razorpayPaymentId = submittedRazorpayPaymentId;
-
-    if (typeof req.body.bookWholeCourt !== "undefined" && typeof bookWholeCourt !== "boolean") {
-      return res.status(400).json({ success: false, message: "Whole-court selection must be true or false." });
-    }
-    if (paymentMethod !== "Razorpay") {
-      return res.status(400).json({ success: false, message: "Bookings must be paid through Razorpay." });
-=======
   let verifiedPaymentId;
   try {
-    getPaymentMode();
+    const paymentMode = getPaymentMode();
+    if (paymentMode === "mock") {
+      const { bookingId } = req.body;
+      if (!mongoose.isValidObjectId(bookingId)) {
+        return res.status(400).json({ success: false, message: "Valid booking ID is required." });
+      }
+      const booking = await Booking.findOne({ _id: bookingId, user: req.user._id, status: "Pending" });
+      if (!booking) {
+        const alreadyConfirmed = await Booking.findOne({ _id: bookingId, user: req.user._id, status: "Confirmed", paymentStatus: "Mock" });
+        if (alreadyConfirmed) {
+          const confirmed = await Booking.findById(alreadyConfirmed._id).populate("court", "name hourlyRate courtType").populate("user", "name email phone");
+          return res.json({ success: true, message: "Mock booking already confirmed.", booking: confirmed });
+        }
+        return res.status(404).json({ success: false, message: "Pending mock booking not found." });
+      }
+
+      await ensureCourtDayLock(booking.court, booking.bookingDate);
+      const session = await mongoose.startSession();
+      let confirmed;
+      try {
+        await session.withTransaction(async () => {
+          await acquireCourtDayLock(booking.court, booking.bookingDate, session);
+          confirmed = await Booking.findOne({ _id: booking._id, user: req.user._id, status: "Pending" }).session(session);
+          if (!confirmed) return;
+          const court = await Court.findById(booking.court).session(session);
+          if (!court) throw new CourtUnavailableError();
+          const events = await TournamentEvent.find(eventDateQuery(booking.bookingDate)).session(session);
+          if (events.some(event => eventBlocksBooking(event, booking.bookingDate, booking.startTime, booking.endTime))) {
+            throw new TournamentConflictError();
+          }
+          const existing = await Booking.find({
+            court: booking.court,
+            bookingDate: booking.bookingDate,
+            status: "Confirmed"
+          }).session(session);
+          if (!canFitPlayers(existing, booking.slotKeys, booking.playerCount, booking.bookWholeCourt)) throw new SlotCapacityError();
+
+          confirmed.status = "Confirmed";
+          confirmed.paymentStatus = "Mock";
+          confirmed.paymentMethod = "Mock";
+          confirmed.paidAmount = confirmed.totalAmount;
+          confirmed.paidAt = new Date();
+          await confirmed.save({ session });
+          await rebalanceBookingShares([...existing, confirmed], session, court.hourlyRate || HOURLY_RATE);
+        });
+      } finally {
+        await session.endSession();
+      }
+
+      if (!confirmed?.status || confirmed.status !== "Confirmed") {
+        return res.status(409).json({ success: false, message: "The mock booking was already processed or no longer pending." });
+      }
+      const populated = await Booking.findById(confirmed._id).populate("court", "name hourlyRate courtType").populate("user", "name email phone");
+      return res.status(201).json({ success: true, message: "Mock booking confirmed. No real payment was collected.", booking: populated });
+    }
+
+    assertLiveRazorpayCredentials();
     const { bookingId, razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
     if (!mongoose.isValidObjectId(bookingId) || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
       return res.status(400).json({ success: false, message: "Booking ID, payment ID, order ID and signature are required." });
->>>>>>> Stashed changes
     }
 
     const booking = await Booking.findOne({ _id: bookingId, user: req.user._id });
@@ -335,13 +404,6 @@ router.post("/", protect, playerOnly, async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid Razorpay payment signature." });
     }
 
-<<<<<<< Updated upstream
-    if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
-      return res.status(400).json({
-        success: false,
-        message: "Razorpay order ID, payment ID and signature are required.",
-      });
-=======
     const payment = await getRazorpay().payments.fetch(razorpayPaymentId);
     verifiedPaymentId = razorpayPaymentId;
     if (payment.order_id !== razorpayOrderId) return res.status(400).json({ success: false, message: "Payment order verification failed." });
@@ -353,41 +415,7 @@ router.post("/", protect, playerOnly, async (req, res) => {
     }
     if (Number(payment.amount) !== Math.round(booking.totalAmount * 100)) {
       return res.status(400).json({ success: false, message: "Payment amount does not match the booking amount." });
->>>>>>> Stashed changes
     }
-    if (!process.env.RAZORPAY_KEY_SECRET) {
-      return res.status(503).json({
-        success: false,
-        message: "Secure payments are not configured. Contact the venue to complete your booking."
-      });
-    }
-    const expected = crypto
-      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-      .update(`${razorpayOrderId}|${razorpayPaymentId}`)
-      .digest("hex");
-    if (expected !== razorpaySignature) {
-      return res.status(400).json({ success: false, message: "Invalid Razorpay payment signature." });
-    }
-    let providerPayment = await getRazorpay().payments.fetch(razorpayPaymentId);
-    if (
-      providerPayment.order_id !== razorpayOrderId ||
-      providerPayment.currency !== "INR" ||
-      !Number.isInteger(providerPayment.amount) ||
-      providerPayment.amount < 100
-    ) {
-      return res.status(400).json({ success: false, message: "Razorpay payment details do not match this booking." });
-    }
-    if (providerPayment.status === "authorized") {
-      providerPayment = await getRazorpay().payments.capture(
-        razorpayPaymentId,
-        providerPayment.amount,
-        providerPayment.currency
-      );
-    }
-    if (providerPayment.status !== "captured") {
-      return res.status(409).json({ success: false, message: "Razorpay has not captured this payment." });
-    }
-    verifiedPaidAmount = providerPayment.amount / 100;
 
     await ensureCourtDayLock(booking.court, booking.bookingDate);
     const session = await mongoose.startSession();
@@ -410,31 +438,6 @@ router.post("/", protect, playerOnly, async (req, res) => {
         }).session(session);
         if (!canFitPlayers(existing, booking.slotKeys, booking.playerCount, booking.bookWholeCourt)) throw new SlotCapacityError();
 
-<<<<<<< Updated upstream
-        const recordedAmount = verifiedPaidAmount;
-        booking = new Booking({
-          user: req.user._id,
-          court: court._id,
-          bookingDate,
-          startTime,
-          endTime,
-          slotKeys,
-          durationHours: hours,
-          playerCount: players,
-          bookWholeCourt,
-          totalAmount: 0,
-          amountPerPlayer: 0,
-          paymentMethod: "Razorpay",
-          paymentStatus: "Paid",
-          razorpayOrderId,
-          razorpayPaymentId,
-          phone: normalizedPhone,
-          partnerPhone: normalizedPartnerPhone,
-          paidAmount: recordedAmount,
-          paidAt: new Date()
-        });
-        await rebalanceBookingShares([...existingBookings, booking], session, currentCourt.hourlyRate || HOURLY_RATE);
-=======
         confirmed.status = "Confirmed";
         confirmed.paymentStatus = "SUCCESS";
         confirmed.razorpayPaymentId = razorpayPaymentId;
@@ -442,7 +445,6 @@ router.post("/", protect, playerOnly, async (req, res) => {
         confirmed.paidAt = new Date();
         await confirmed.save({ session });
         await rebalanceBookingShares([...existing, confirmed], session, court.hourlyRate || HOURLY_RATE);
->>>>>>> Stashed changes
       });
     } finally {
       await session.endSession();
@@ -489,19 +491,8 @@ router.post("/", protect, playerOnly, async (req, res) => {
       }
       return res.status(409).json({ success: false, message: "A tournament is scheduled during this time. Refund processing was initiated." });
     }
-<<<<<<< Updated upstream
-    if (error.message === "COURT_TIME_BLOCKED") {
-      return res.status(409).json({ success: false, message: "This court is unavailable during the selected time. Please choose another court or time." });
-    }
-    console.error("Booking error:", error);
-    res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.statusCode === 503 ? error.message : "Failed to create booking"
-    });
-=======
     console.error("Payment verification error:", error);
     res.status(500).json({ success: false, message: "Could not verify payment." });
->>>>>>> Stashed changes
   }
 });
 

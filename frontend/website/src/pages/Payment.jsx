@@ -52,6 +52,7 @@ export default function Payment() {
   const booking = state?.booking;
   const summary = state?.summary;
   const [amount, setAmount] = useState(summary?.total || 0);
+  const [paymentMode, setPaymentMode] = useState("mock");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -73,6 +74,15 @@ export default function Payment() {
         body: JSON.stringify(booking)
       });
       setAmount(order.amount / 100);
+      setPaymentMode(order.paymentMode || "mock");
+      if (order.paymentMode === "mock") {
+        const data = await apiRequest("/api/bookings", {
+          method: "POST",
+          body: JSON.stringify({ bookingId: order.bookingId, mock: true })
+        });
+        navigate("/my-bookings", { state: { successMessage: data.message } });
+        return;
+      }
       if (order.paymentMode !== "razorpay") {
         throw new Error("Secure payment is unavailable. Please contact the venue.");
       }
@@ -110,8 +120,7 @@ export default function Payment() {
             const data = await apiRequest("/api/bookings", {
               method: "POST",
               body: JSON.stringify({
-                ...booking,
-                paymentMethod: "Razorpay",
+                bookingId: order.bookingId,
                 razorpayOrderId: payment.razorpay_order_id || order.orderId,
                 razorpayPaymentId: payment.razorpay_payment_id,
                 razorpaySignature: payment.razorpay_signature
@@ -154,6 +163,7 @@ export default function Payment() {
       <div className="payment-methods">
         <h1 id="payment-title">Payment</h1>
         <p className="payment-payable">Payable now <strong>₹{amount.toFixed(2)}</strong></p>
+        {paymentMode === "mock" && <p className="error-message">Mock payment mode — no real money will be collected.</p>}
         <div className="payment-option-list" aria-label="Payment methods available in secure checkout">
           <span>UPI</span>
           <span>Cards</span>

@@ -19,12 +19,8 @@ const bookingRoutes = require("./routes/bookingRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 const communityRoutes = require("./routes/communityRoutes");
-<<<<<<< Updated upstream
 const { getPaymentMode } = require("./utils/paymentMode");
-=======
-const getPaymentMode = require("./utils/paymentMode");
 const { handleRazorpayWebhook } = require("./utils/razorpayWebhook");
->>>>>>> Stashed changes
 
 const app = express();
 console.log(`Payment mode: ${getPaymentMode()}`);
@@ -186,7 +182,28 @@ const prepareBookingIndexes = async () => {
 };
 
 // Middleware
-app.use(cors());
+const allowedOrigins = (process.env.FRONTEND_URL || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
+app.use(cors(allowedOrigins.length ? {
+    origin(origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+        return callback(new Error("Origin not allowed"));
+    }
+} : undefined));
+if (require.main !== module) {
+    app.use(async (req, res, next) => {
+        try {
+            await connectDatabase();
+            next();
+        } catch (error) {
+            console.error("MongoDB connection failed:", error.message);
+            res.status(503).json({ success: false, message: "Database temporarily unavailable" });
+        }
+    });
+}
 app.post("/api/bookings/razorpay/webhook", express.raw({ type: "application/json" }), handleRazorpayWebhook);
 app.use(express.json());
 app.use("/uploads", express.static(path.join(__dirname, "uploads"), { maxAge: "1d" }));
@@ -214,14 +231,27 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// Connect database and start server
+let databaseReadyPromise;
+
+const connectDatabase = async () => {
+    if (mongoose.connection.readyState === 1) return;
+    if (!databaseReadyPromise) {
+        databaseReadyPromise = mongoose.connect(process.env.MONGO_URI).then(async () => {
+            console.log("MongoDB Connected Successfully!");
+            await Court.updateMany({ courtType: { $ne: "Indoor" } }, { $set: { courtType: "Indoor" } });
+            await prepareBookingIndexes();
+        }).catch(error => {
+            databaseReadyPromise = undefined;
+            throw error;
+        });
+    }
+    await databaseReadyPromise;
+};
+
+// Connect database and start the local development server.
 const startServer = async () => {
     try {
-        await mongoose.connect(process.env.MONGO_URI);
-
-        console.log("MongoDB Connected Successfully!");
-        await Court.updateMany({ courtType: { $ne: "Indoor" } }, { $set: { courtType: "Indoor" } });
-        await prepareBookingIndexes();
+        await connectDatabase();
 
         const PORT = process.env.PORT || 5000;
 
@@ -235,4 +265,8 @@ const startServer = async () => {
     }
 };
 
-startServer();
+if (require.main === module) {
+    startServer();
+}
+
+module.exports = app;
