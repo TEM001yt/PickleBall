@@ -2025,6 +2025,7 @@ a {
 .slot-choice.available{border:1px solid var(--accent-lime);background:var(--bg-elevated);box-shadow:none}
 .slot-choice.available small{color:var(--accent-lime)}
 .slot-choice .slot-status{display:flex;align-items:center;justify-content:center;min-height:11px}
+.slot-inline-reason{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:10px;line-height:1.25;color:#b42318}
 .slot-capacity-dots{display:inline-flex;align-items:center;gap:5px}
 .slot-capacity-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#ef4444}
 .slot-capacity-dot.available{background:var(--accent-lime)}
