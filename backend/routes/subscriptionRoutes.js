@@ -141,11 +141,12 @@ router.post("/verify-payment", protect, playerOnly, async (req, res) => {
       }
       subscription.razorpayPaymentId = razorpayPaymentId || `mock_sub_${subscription._id}`;
       subscription.paymentStatus = "SUCCESS";
-      if (subscription.planType === "adult") {
-        subscription.startDate = new Date();
-        subscription.expiryDate = new Date(Date.now() + subscription.duration * 24 * 60 * 60 * 1000);
-        subscription.membershipStatus = "active";
+      if (subscription.planType === "student") {
+        subscription.verificationStatus = "approved";
       }
+      subscription.startDate = new Date();
+      subscription.expiryDate = new Date(Date.now() + subscription.duration * 24 * 60 * 60 * 1000);
+      subscription.membershipStatus = "active";
       await subscription.save();
       return res.json({ success: true, message: "Subscription payment verified.", subscription });
     }

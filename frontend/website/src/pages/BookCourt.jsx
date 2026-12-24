@@ -50,9 +50,6 @@ const isPastSlot = (selectedDate, slotStartTime) => {
 
 const isWeekdayCoachingTime = (selectedDate, startTime, endTime) => {
   if (!selectedDate || !startTime || !endTime) return false;
-  const [y, m, d] = selectedDate.split("-").map(Number);
-  const weekday = new Date(y, m - 1, d).getDay();
-  if (weekday < 1 || weekday > 5) return false;
   const toMinutes = time => {
     const [hours, minutes] = time.split(":").map(Number);
     return hours * 60 + minutes;
@@ -186,7 +183,7 @@ export default function BookCourt() {
     const selectedCourtName = court?.court?.name || "";
     if (/^court\s*1$/i.test(selectedCourtName.trim()) &&
       isWeekdayCoachingTime(date, startTime, selectedEndTime))
-      return setError("Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday. Please choose another time.");
+      return setError("Coaching is scheduled from 5:00 PM to 6:00 PM every day. Please choose another time.");
     if (!isAvailable)
       return setError(
         "That time is no longer available. Please choose another court or time.",

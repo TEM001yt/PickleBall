@@ -83,7 +83,7 @@ export default function Navbar() {
             <>
               <NavLink to="/admin" end onClick={closeMenu}>Dashboard</NavLink>
               <NavLink to="/admin/events" onClick={closeMenu}>Events</NavLink>
-              <NavLink to="/admin/upcoming-events" onClick={closeMenu}>Upcoming Events</NavLink>
+              <NavLink to="/admin/manage-events" onClick={closeMenu}>Manage Events</NavLink>
               <NavLink to="/admin/community" onClick={closeMenu}>Community</NavLink>
               <NavLink to="/admin/subscriptions" onClick={closeMenu}>Subscriptions</NavLink>
             </>

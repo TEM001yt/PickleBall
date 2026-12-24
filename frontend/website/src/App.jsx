@@ -16,7 +16,7 @@ import BookCourt from "./pages/BookCourt.jsx";
 import Payment from "./pages/Payment.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import AdminEvents from "./pages/AdminEvents.jsx";
-import AdminUpcomingEvents from "./pages/AdminUpcomingEvents.jsx";
+import AdminManageEvents from "./pages/AdminManageEvents.jsx";
 import Events from "./pages/Events.jsx";
 import AdminCommunity from "./pages/AdminCommunity.jsx";
 import Community from "./pages/Community.jsx";
@@ -102,7 +102,7 @@ export default function App() {
         <Route path="/admin/register" element={<AdminRegister />} />
         <Route path="/admin" element={<RequireAdmin><AdminDashboard /></RequireAdmin>} />
         <Route path="/admin/events" element={<RequireAdmin><AdminEvents /></RequireAdmin>} />
-        <Route path="/admin/upcoming-events" element={<RequireAdmin><AdminUpcomingEvents /></RequireAdmin>} />
+        <Route path="/admin/manage-events" element={<RequireAdmin><AdminManageEvents /></RequireAdmin>} />
         <Route path="/admin/community" element={<RequireAdmin><AdminCommunity /></RequireAdmin>} />
         <Route path="/admin/subscriptions" element={<RequireAdmin><AdminSubscriptions /></RequireAdmin>} />
       </Routes>

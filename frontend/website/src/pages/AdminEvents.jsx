@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "../services/api";
 import FeedbackMessage from "../components/FeedbackMessage";
 import "../styles/TournamentBracket.css";
+import { getAssetUrl } from "../services/api";
 
 const today = () => {
   const date = new Date();
@@ -11,10 +12,10 @@ const today = () => {
 const blankCategory = key => ({ key, name: "", genderDivision: "", format: "" });
 const emptyEvent = {
   title: "",
-  startDate: today(),
-  endDate: today(),
-  startTime: "05:00",
-  endTime: "23:00",
+  startDate: "",
+  endDate: "",
+  startTime: "",
+  endTime: "",
   details: "",
   maxEntries: 16
 };
@@ -110,7 +111,7 @@ function CategoryEditor({ categories, onChange }) {
   );
 }
 
-export default function AdminEvents() {
+export default function AdminEvents({ scheduledOnly = false }) {
   const [events, setEvents] = useState([]);
   const [eventDetails, setEventDetails] = useState(null);
   const [form, setForm] = useState(emptyEvent);
@@ -134,6 +135,9 @@ export default function AdminEvents() {
   const [scoreEntryMatch, setScoreEntryMatch] = useState(null);
   const [topScore, setTopScore] = useState("");
   const [bottomScore, setBottomScore] = useState("");
+  const [eventImage, setEventImage] = useState(null);
+  const [eventImagePreview, setEventImagePreview] = useState("");
+  const [eventSponsors, setEventSponsors] = useState([]);
 
   const loadEvents = async () => {
     try {
@@ -166,15 +170,38 @@ export default function AdminEvents() {
     loadEvents();
   }, []);
 
+  useEffect(() => {
+    if (!eventImage) {
+      setEventImagePreview("");
+      return undefined;
+    }
+    const preview = URL.createObjectURL(eventImage);
+    setEventImagePreview(preview);
+    return () => URL.revokeObjectURL(preview);
+  }, [eventImage]);
+
+  const updateEventSponsor = (index, field, value) => {
+    setEventSponsors(current => current.map((sponsor, sponsorIndex) =>
+      sponsorIndex === index ? { ...sponsor, [field]: value } : sponsor
+    ));
+  };
+
   const addEvent = async event => {
     event.preventDefault();
     setBusy(true);
     setCreateEventError("");
     setCreateEventSuccess("");
     try {
-      const data = await apiRequest("/api/events", { method: "POST", body: JSON.stringify(form) });
+      const body = new FormData();
+      Object.entries(form).forEach(([key, value]) => body.append(key, String(value)));
+      body.append("sponsors", JSON.stringify(eventSponsors));
+      if (eventImage) body.append("image", eventImage);
+      const data = await apiRequest("/api/events", { method: "POST", body });
       setCreateEventSuccess(data.message);
-      setForm({ ...emptyEvent, startDate: today(), endDate: today() });
+      setForm({ ...emptyEvent });
+      setEventImage(null);
+      setEventImagePreview("");
+      setEventSponsors([]);
       localStorage.setItem("availabilityUpdated", String(Date.now()));
       await loadEvents();
     } catch (requestError) {
@@ -435,19 +462,52 @@ export default function AdminEvents() {
   return (
     <main className="page-container admin-page">
       <span className="eyebrow">VENUE CONTROL CENTRE</span>
-      <h1 className="page-title">MANAGE TOURNAMENTS</h1>
-      <p className="page-description">Create date-range tournaments that reserve all active courts, add participants, advance winners, and record scores.</p>
+      <h1 className="page-title">{scheduledOnly ? "MANAGE EVENTS" : "ADD EVENT"}</h1>
+      <p className="page-description">{scheduledOnly
+        ? "Manage scheduled events, categories, participants, brackets and results."
+        : "Create date-range tournaments that reserve all active courts."}</p>
 
-      <section className="admin-section">
+      {!scheduledOnly && <section className="admin-section">
         <h2>Add event</h2>
         <form className="admin-form" onSubmit={addEvent}>
-          <label>Event name<input className="booking-input" value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} required /></label>
-          <label>Start date<input className="booking-input" type="date" min={today()} value={form.startDate} onChange={event => setForm({ ...form, startDate: event.target.value, endDate: form.endDate < event.target.value ? event.target.value : form.endDate })} required /></label>
-          <label>End date<input className="booking-input" type="date" min={form.startDate} value={form.endDate} onChange={event => setForm({ ...form, endDate: event.target.value })} required /></label>
-          <label>Start time<input className="booking-input" type="time" value={form.startTime} onChange={event => setForm({ ...form, startTime: event.target.value, endTime: form.endTime <= event.target.value ? event.target.value : form.endTime })} step="3600" required /></label>
-          <label>End time<input className="booking-input" type="time" min={form.startTime} value={form.endTime} onChange={event => setForm({ ...form, endTime: event.target.value })} step="3600" required /></label>
+          <label>Event name<input className="booking-input" placeholder="Enter event name" value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} required /></label>
+          <label>Start date<span className="field-placeholder">Select a start date</span><input className="booking-input" type="date" min={today()} value={form.startDate} onChange={event => setForm({ ...form, startDate: event.target.value, endDate: form.endDate < event.target.value ? event.target.value : form.endDate })} required /></label>
+          <label>End date<span className="field-placeholder">Select an end date</span><input className="booking-input" type="date" min={form.startDate || today()} value={form.endDate} onChange={event => setForm({ ...form, endDate: event.target.value })} required /></label>
+          <label>Start time<span className="field-placeholder">Select start time</span><input className="booking-input" type="time" value={form.startTime} onChange={event => setForm({ ...form, startTime: event.target.value, endTime: form.endTime <= event.target.value ? event.target.value : form.endTime })} step="3600" required /></label>
+          <label>End time<span className="field-placeholder">Select end time</span><input className="booking-input" type="time" min={form.startTime} value={form.endTime} onChange={event => setForm({ ...form, endTime: event.target.value })} step="3600" required /></label>
           <label>Maximum entries<input className="booking-input" type="number" min="2" max="128" value={form.maxEntries} onChange={event => setForm({ ...form, maxEntries: Number(event.target.value) })} required /></label>
-          <label className="admin-form-wide">Description<textarea className="booking-input" rows="4" value={form.details} onChange={event => setForm({ ...form, details: event.target.value })} required /></label>
+          <label className="admin-form-wide">Description<textarea className="booking-input" rows="4" placeholder="Enter event details and schedule information" value={form.details} onChange={event => setForm({ ...form, details: event.target.value })} required /></label>
+          <section className="admin-form-wide tournament-banner-upload">
+            <h2>Event banner</h2>
+            {eventImagePreview ? (
+              <img className="admin-event-banner" src={eventImagePreview} alt="Event banner preview" />
+            ) : (
+              <div className="admin-event-banner-placeholder">Banner preview</div>
+            )}
+            <label>Upload banner image (JPG, PNG, or WebP; up to 5 MB)
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={event => setEventImage(event.target.files?.[0] || null)}
+                disabled={busy}
+              />
+            </label>
+          </section>
+          <section className="admin-form-wide event-promotion-sponsors">
+            <h2>Sponsorship</h2>
+            {eventSponsors.map((sponsor, index) => (
+              <div className="sponsor-editor-row" key={index}>
+                <label>Sponsor name
+                  <input className="booking-input" value={sponsor.name} onChange={event => updateEventSponsor(index, "name", event.target.value)} required />
+                </label>
+                <label>Contribution amount (₹)
+                  <input className="booking-input" type="number" min="0" step="0.01" value={sponsor.contributionAmount} onChange={event => updateEventSponsor(index, "contributionAmount", event.target.value)} required />
+                </label>
+                <button type="button" className="table-action" onClick={() => setEventSponsors(current => current.filter((_, sponsorIndex) => sponsorIndex !== index))}>Remove sponsor</button>
+              </div>
+            ))}
+            <button type="button" className="table-action" onClick={() => setEventSponsors(current => [...current, { name: "", contributionAmount: "" }])}>Add sponsor</button>
+          </section>
           {(createEventError || createEventSuccess) && (
             <div className="admin-form-feedback">
               <FeedbackMessage>{createEventError}</FeedbackMessage>
@@ -456,9 +516,9 @@ export default function AdminEvents() {
           )}
           <button className="primary-button" disabled={busy}>{busy ? "Saving..." : "Add tournament"}</button>
         </form>
-      </section>
+      </section>}
 
-      <section className="admin-section">
+      {scheduledOnly && <section className="admin-section">
         <h2>Scheduled events</h2>
         <FeedbackMessage>{eventsError}</FeedbackMessage>
         <FeedbackMessage type="success">{scheduledSuccess}</FeedbackMessage>
@@ -482,9 +542,9 @@ export default function AdminEvents() {
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
-      {eventDetails && (
+      {scheduledOnly && eventDetails && (
         <section className="admin-section tournament-management">
           <div className="admin-section-title">
             <h2>{eventDetails.title}</h2>

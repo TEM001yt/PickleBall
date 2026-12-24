@@ -107,7 +107,7 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
     if (/^court\s*1$/i.test(court.name.trim()) && isWeekdayCoachingTime(bookingDate, startTime, endTime)) {
       return res.status(409).json({
         success: false,
-        message: "Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday. Please choose another time."
+        message: "Coaching is scheduled from 5:00 PM to 6:00 PM every day. Please choose another time."
       });
     }
 
@@ -345,7 +345,7 @@ router.get("/availability", async (req, res) => {
           reasons.push(`Tournament: ${tournament.title}${tournamentRange}`);
         }
         if (isCoachingBlocked) {
-          reasons.push("Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday.");
+          reasons.push("Coaching is scheduled from 5:00 PM to 6:00 PM every day.");
         }
         const blockedReason = [...new Set(reasons)].join("\n");
         return { startTime, endTime, status, remainingCapacity, blockedReason };
@@ -568,7 +568,7 @@ router.post("/subscription/reserve", protect, playerOnly, async (req, res) => {
     const endTime = formatTime(toMinutes(startTime) + 60);
     if (toMinutes(endTime) > 1380) return res.status(400).json({ success: false, message: "The selected slot is outside opening hours." });
     if (/^court\s*1$/i.test(court.name.trim()) && isWeekdayCoachingTime(bookingDate, startTime, endTime)) {
-      return res.status(409).json({ success: false, message: "Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday." });
+      return res.status(409).json({ success: false, message: "Coaching is scheduled from 5:00 PM to 6:00 PM every day." });
     }
 
     await ensureCourtDayLock(court._id, bookingDate);

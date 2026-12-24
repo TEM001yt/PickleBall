@@ -35,8 +35,8 @@ const prepareBookingIndexes = async () => {
             { $setOnInsert: {
                 name: "Student Membership",
                 price: 2000,
-                durationDays: 0,
-                totalHours: 0,
+                durationDays: 30,
+                totalHours: 10,
                 benefits: ["Student-exclusive benefits", "Membership booking access", "Booking history", "Membership validity tracking"],
                 isActive: true
             } },
@@ -47,8 +47,8 @@ const prepareBookingIndexes = async () => {
             { $setOnInsert: {
                 name: "Adult Membership",
                 price: 8000,
-                durationDays: 0,
-                totalHours: 0,
+                durationDays: 30,
+                totalHours: 10,
                 benefits: ["Priority booking", "Membership booking access", "Booking history", "Membership validity tracking", "Exclusive member benefits"],
                 isActive: true
             } },

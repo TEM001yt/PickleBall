@@ -107,6 +107,7 @@ export default function SubscriptionCheckout() {
       <h1 className="page-title">{planType === "student" ? "STUDENT" : "ADULT"} MEMBERSHIP</h1>
       <form className="subscription-checkout-card" onSubmit={startCheckout}>
         <div className="subscription-checkout-heading"><Crown size={24} /><span>Account and verification details</span></div>
+        <p className="booking-note">Demo activation is enabled. No Razorpay window or charge will be used.</p>
         <label htmlFor="subscription-name">Full name</label>
         <input id="subscription-name" value={form.name} onChange={event => setForm(current => ({ ...current, name: event.target.value }))} required />
         <label htmlFor="subscription-email">Email</label>
@@ -120,7 +121,7 @@ export default function SubscriptionCheckout() {
               <Upload size={20} />
               <input id="student-id" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" onChange={event => setStudentId(event.target.files?.[0] || null)} required />
             </div>
-            <p className="booking-note">Student membership remains pending until an administrator approves the document and payment succeeds.</p>
+            <p className="booking-note">Demo mode verifies the student ID, approves payment, and activates the membership immediately.</p>
           </>
         )}
         <label className="subscription-terms">
@@ -128,7 +129,7 @@ export default function SubscriptionCheckout() {
           <span><ShieldCheck size={16} /> I accept the subscription terms and conditions.</span>
         </label>
         {error && <p className="error-message" role="alert">{error}</p>}
-        <button className="auth-button" type="submit" disabled={submitting}>{submitting ? "Processing..." : "Continue to secure payment"}</button>
+        <button className="auth-button" type="submit" disabled={submitting}>{submitting ? "Activating..." : planType === "adult" ? "Continue and activate membership" : "Submit student membership"}</button>
       </form>
     </main>
   );
