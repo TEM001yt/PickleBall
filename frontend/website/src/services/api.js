@@ -6,7 +6,7 @@ export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 export const getAssetUrl = path => path ? new URL(path, API_URL).toString() : "";
 
 export async function apiRequest(endpoint, options = {}) {
-  const token = endpoint.startsWith("/api/admin")
+  const token = endpoint.startsWith("/api/admin") || endpoint.startsWith("/api/subscriptions/admin")
     ? sessionStorage.getItem("adminToken")
     : getToken();
 

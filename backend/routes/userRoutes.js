@@ -14,6 +14,7 @@ router.get("/me", protect, playerOnly, (req, res) => {
             id: req.user._id,
             name: req.user.name,
             email: req.user.email,
+            phone: req.user.phone,
             role: req.user.role,
             createdAt: req.user.createdAt
         }

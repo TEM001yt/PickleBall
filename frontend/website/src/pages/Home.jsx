@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
+import { useRef } from "react";
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   CalendarDays,
   MapPin,
   Users,
@@ -17,6 +20,17 @@ import { FaFacebookF, FaTwitter, FaInstagram, FaYoutube } from "react-icons/fa";
 import { getToken } from "../utils/auth";
 export default function Home() {
   const courtsLink = getToken() ? "/courts" : "/login";
+  const courtHighlightsRef = useRef(null);
+  const coachingHighlightsRef = useRef(null);
+
+  const scrollHighlights = (ref, direction) => {
+    const grid = ref.current;
+    if (!grid) return;
+
+    const card = grid.querySelector(".highlight-card");
+    const distance = card ? card.offsetWidth + 14 : grid.clientWidth;
+    grid.scrollBy({ left: direction * distance, behavior: "smooth" });
+  };
 
   const steps = [
     {
@@ -91,7 +105,8 @@ export default function Home() {
           <h2>Courts are waiting.</h2>
         </div>
 
-        <div className="highlights-grid">
+        <div className="highlights-carousel">
+          <div className="highlights-grid" ref={courtHighlightsRef}>
           <div className="highlight-card">
             <div className="highlight-icon">
               <Clock size={20} />
@@ -121,6 +136,15 @@ export default function Home() {
               <p>Weekly brackets and community events.</p>
             </div>
           </div>
+          </div>
+          <div className="highlight-controls" aria-label="Court highlights controls">
+            <button type="button" className="highlight-arrow highlight-arrow-prev" onClick={() => scrollHighlights(courtHighlightsRef, -1)} aria-label="Previous highlight">
+              <ChevronLeft size={20} />
+            </button>
+            <button type="button" className="highlight-arrow highlight-arrow-next" onClick={() => scrollHighlights(courtHighlightsRef, 1)} aria-label="Next highlight">
+              <ChevronRight size={20} />
+            </button>
+          </div>
         </div>
       </section>
 
@@ -130,7 +154,8 @@ export default function Home() {
           <h2>Coaching Available</h2>
         </div>
 
-        <div className="highlights-grid">
+        <div className="highlights-carousel">
+          <div className="highlights-grid" ref={coachingHighlightsRef}>
           <div className="highlight-card">
             <div className="highlight-body">
               <img
@@ -162,8 +187,16 @@ export default function Home() {
                 style={{ width: "50%", height: "auto", marginLeft: "25%" }}
               />
               <h3 style={{ textAlign: "center" }}>Kids' Coaching</h3>
-
             </div>
+          </div>
+          </div>
+          <div className="highlight-controls" aria-label="Coaching highlights controls">
+            <button type="button" className="highlight-arrow highlight-arrow-prev" onClick={() => scrollHighlights(coachingHighlightsRef, -1)} aria-label="Previous coaching highlight">
+              <ChevronLeft size={20} />
+            </button>
+            <button type="button" className="highlight-arrow highlight-arrow-next" onClick={() => scrollHighlights(coachingHighlightsRef, 1)} aria-label="Next coaching highlight">
+              <ChevronRight size={20} />
+            </button>
           </div>
         </div>
       </section>

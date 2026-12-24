@@ -22,6 +22,10 @@ import AdminCommunity from "./pages/AdminCommunity.jsx";
 import Community from "./pages/Community.jsx";
 import Policies from "./pages/Policies.jsx";
 import Information from "./pages/Information.jsx";
+import Subscription from "./pages/Subscription.jsx";
+import SubscriptionCheckout from "./pages/SubscriptionCheckout.jsx";
+import MyMembership from "./pages/MyMembership.jsx";
+import AdminSubscriptions from "./pages/AdminSubscriptions.jsx";
 
 import "./styles/App.css";
 
@@ -68,6 +72,15 @@ export default function App() {
         <Route path="/community" element={<Community />} />
         <Route path="/about/:section" element={<Information />} />
         <Route path="/policies/:section" element={<Policies />} />
+        <Route path="/subscription" element={<Subscription />} />
+        <Route
+          path="/subscription/checkout"
+          element={<PlayerOnlyRoute><SubscriptionCheckout /></PlayerOnlyRoute>}
+        />
+        <Route
+          path="/my-membership"
+          element={<PlayerOnlyRoute><MyMembership /></PlayerOnlyRoute>}
+        />
         <Route path="/privacy-policy" element={<Policies forcedSection="privacy" />} />
         <Route path="/terms-of-service" element={<Policies forcedSection="terms" />} />
         <Route path="/payments" element={<Policies forcedSection="payments" />} />
@@ -91,6 +104,7 @@ export default function App() {
         <Route path="/admin/events" element={<RequireAdmin><AdminEvents /></RequireAdmin>} />
         <Route path="/admin/upcoming-events" element={<RequireAdmin><AdminUpcomingEvents /></RequireAdmin>} />
         <Route path="/admin/community" element={<RequireAdmin><AdminCommunity /></RequireAdmin>} />
+        <Route path="/admin/subscriptions" element={<RequireAdmin><AdminSubscriptions /></RequireAdmin>} />
       </Routes>
     </BrowserRouter>
   );

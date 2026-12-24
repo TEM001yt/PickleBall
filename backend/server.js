@@ -19,6 +19,9 @@ const bookingRoutes = require("./routes/bookingRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 const communityRoutes = require("./routes/communityRoutes");
+const subscriptionRoutes = require("./routes/subscriptionRoutes");
+const SubscriptionPlan = require("./models/SubscriptionPlan");
+const Subscription = require("./models/Subscription");
 const { getPaymentMode } = require("./utils/paymentMode");
 const { handleRazorpayWebhook } = require("./utils/razorpayWebhook");
 
@@ -27,12 +30,40 @@ console.log(`Payment mode: ${getPaymentMode()}`);
 
 const prepareBookingIndexes = async () => {
     await Promise.all([
+        SubscriptionPlan.updateOne(
+            { planType: "student" },
+            { $setOnInsert: {
+                name: "Student Membership",
+                price: 2000,
+                durationDays: 0,
+                totalHours: 0,
+                benefits: ["Student-exclusive benefits", "Membership booking access", "Booking history", "Membership validity tracking"],
+                isActive: true
+            } },
+            { upsert: true }
+        ),
+        SubscriptionPlan.updateOne(
+            { planType: "adult" },
+            { $setOnInsert: {
+                name: "Adult Membership",
+                price: 8000,
+                durationDays: 0,
+                totalHours: 0,
+                benefits: ["Priority booking", "Membership booking access", "Booking history", "Membership validity tracking", "Exclusive member benefits"],
+                isActive: true
+            } },
+            { upsert: true }
+        )
+    ]);
+    await Promise.all([
         Booking.init(),
         CourtDayLock.init(),
         TournamentEvent.init(),
         TournamentEntry.init(),
         TournamentMatch.init(),
-        Community.init()
+        Community.init(),
+        SubscriptionPlan.init(),
+        Subscription.init()
     ]);
     const matchIndexes = await TournamentMatch.collection.indexes();
     const legacyMatchIndex = matchIndexes.find(index =>
@@ -214,6 +245,7 @@ app.use("/api/bookings", bookingRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/communities", communityRoutes);
+app.use("/api/subscriptions", subscriptionRoutes);
 
 // Test route
 app.get("/", (req, res) => {

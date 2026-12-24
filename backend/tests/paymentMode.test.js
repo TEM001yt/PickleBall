@@ -39,14 +39,17 @@ test("rejects unknown payment modes", () => {
   });
 });
 
-test("requires live Razorpay credentials", () => {
-  withEnv({ RAZORPAY_KEY_ID: "rzp_test_example", RAZORPAY_KEY_SECRET: "secret" }, () => {
+test("requires live Razorpay credentials in production", () => {
+  withEnv({ NODE_ENV: "production", RAZORPAY_KEY_ID: "rzp_test_example", RAZORPAY_KEY_SECRET: "secret" }, () => {
     assert.throws(assertLiveRazorpayCredentials, error => error.statusCode === 503);
   });
-  withEnv({ RAZORPAY_KEY_ID: "rzp_live_example", RAZORPAY_KEY_SECRET: undefined }, () => {
+  withEnv({ NODE_ENV: "production", RAZORPAY_KEY_ID: "rzp_live_example", RAZORPAY_KEY_SECRET: undefined }, () => {
     assert.throws(assertLiveRazorpayCredentials, error => error.statusCode === 503);
   });
-  withEnv({ RAZORPAY_KEY_ID: "rzp_live_example", RAZORPAY_KEY_SECRET: "secret" }, () => {
+  withEnv({ NODE_ENV: "production", RAZORPAY_KEY_ID: "rzp_live_example", RAZORPAY_KEY_SECRET: "secret" }, () => {
+    assert.doesNotThrow(assertLiveRazorpayCredentials);
+  });
+  withEnv({ NODE_ENV: "development", RAZORPAY_KEY_ID: "rzp_test_example", RAZORPAY_KEY_SECRET: "secret" }, () => {
     assert.doesNotThrow(assertLiveRazorpayCredentials);
   });
 });

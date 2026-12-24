@@ -1,26 +1,39 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { apiRequest } from "../services/api";
 import { formatTime12h, getOperatingHours } from "../utils/timeFormat";
 import { getStoredAccountType, getStoredUser, getToken } from "../utils/auth";
 
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 const HOURLY_RATE = 600; // fallback only; each court now carries its own rate
 const MAX_PLAYERS = 4;
 const MAX_DURATION = 4;
 const { close: CLOSE_HOUR } = getOperatingHours(); // "23:00" — last slot ends 11:00 PM
 const closingHour = Number(CLOSE_HOUR.slice(0, 2));
 // "2026-12-14" -> "Mon, 14 Dec 2026" (parsed in local time to avoid TZ shift)
-const formatBookingDate = isoDate => {
+const formatBookingDate = (isoDate) => {
   if (!isoDate) return "";
   const [y, m, d] = isoDate.split("-").map(Number);
   if (!y || !m || !d) return isoDate;
-  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 };
 
 // Accepts "5:00" or "05:00" from the URL and returns canonical "HH:00";
 // anything else (garbage, odd minutes) yields "" so no slot is preselected.
-const normalizeStartParam = raw => {
+const normalizeStartParam = (raw) => {
   const match = /^(\d{1,2}):(\d{2})$/.exec((raw || "").trim());
   if (!match) return "";
   return `${match[1].padStart(2, "0")}:${match[2]}`;
@@ -35,18 +48,63 @@ const isPastSlot = (selectedDate, slotStartTime) => {
   return now.getHours() * 60 + now.getMinutes() >= h * 60 + m;
 };
 
+const isWeekdayCoachingTime = (selectedDate, startTime, endTime) => {
+  if (!selectedDate || !startTime || !endTime) return false;
+  const [y, m, d] = selectedDate.split("-").map(Number);
+  const weekday = new Date(y, m - 1, d).getDay();
+  if (weekday < 1 || weekday > 5) return false;
+  const toMinutes = time => {
+    const [hours, minutes] = time.split(":").map(Number);
+    return hours * 60 + minutes;
+  };
+  return toMinutes(startTime) < 18 * 60 && toMinutes(endTime) > 17 * 60;
+};
+
+// Loads the Razorpay Checkout script once and resolves when ready.
+const loadRazorpayCheckout = () =>
+  new Promise((resolve, reject) => {
+    if (window.Razorpay) return resolve();
+    const existing = document.querySelector(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve());
+      existing.addEventListener("error", () =>
+        reject(new Error("Failed to load Razorpay checkout")),
+      );
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Failed to load Razorpay checkout"));
+    document.body.appendChild(script);
+  });
+
 export default function BookCourt() {
   const { courtId } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [date, setDate] = useState(params.get("date") || today());
-  const [startTime, setStartTime] = useState(normalizeStartParam(params.get("start")));
+  const [startTime, setStartTime] = useState(
+    normalizeStartParam(params.get("start")),
+  );
   const [duration, setDuration] = useState(1);
   const [playerCount, setPlayerCount] = useState(1);
   const [bookWholeCourt, setBookWholeCourt] = useState(false);
   const [court, setCourt] = useState(null);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [phone, setPhone] = useState(() => getStoredUser()?.phone || "");
+  const [membership, setMembership] = useState(null);
+
+  useEffect(() => {
+    if (!getToken()) return;
+    apiRequest("/api/subscriptions/my-subscription")
+      .then(data => setMembership(data.subscription))
+      .catch(() => setMembership(null));
+  }, []);
 
   // If the router pushes a new ?start= on this same mounted page
   // (e.g. navigating back from /courts), honor it instead of stale state.
@@ -61,12 +119,19 @@ export default function BookCourt() {
   useEffect(() => {
     let alive = true;
     const loadAvailability = () => {
-      apiRequest(`/api/bookings/availability?bookingDate=${date}&_=${Date.now()}`)
-        .then(data => {
+      apiRequest(
+        `/api/bookings/availability?bookingDate=${date}&_=${Date.now()}`,
+      )
+        .then((data) => {
           if (!alive) return;
-          const selected = (data.courts || []).find(item => item.court._id === courtId);
+          const selected = (data.courts || []).find(
+            (item) => item.court._id === courtId,
+          );
           setCourt(selected || null);
-        }).catch(err => { if (alive) setError(err.message); });
+        })
+        .catch((err) => {
+          if (alive) setError(err.message);
+        });
     };
 
     loadAvailability();
@@ -78,7 +143,7 @@ export default function BookCourt() {
     };
     window.addEventListener("focus", refreshOnVisibility);
     document.addEventListener("visibilitychange", refreshOnVisibility);
-    const refreshOnAvailabilityUpdate = event => {
+    const refreshOnAvailabilityUpdate = (event) => {
       if (event.key === "availabilityUpdated") loadAvailability();
     };
     window.addEventListener("storage", refreshOnAvailabilityUpdate);
@@ -100,49 +165,139 @@ export default function BookCourt() {
   useEffect(() => {
     if (!court) return;
     if (!startTime) return;
-    const slot = court.slots.find(s => s.startTime === startTime);
+    const slot = court.slots.find((s) => s.startTime === startTime);
     if (!slot || slot.status !== "available" || isPastSlot(date, startTime)) {
       setStartTime("");
     }
   }, [court, startTime, date]);
 
-  const handleSubmit = event => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
-    if (!getToken()) return navigate(`/login?redirect=${encodeURIComponent(`/book/${courtId}?date=${date}&start=${startTime}`)}`);
-    if (getStoredAccountType() === "admin") return setError("Admin accounts cannot make player bookings.");
-    if (!isAvailable) return setError("That time is no longer available. Please choose another court or time.");
+    if (!getToken())
+      return navigate(
+        `/login?redirect=${encodeURIComponent(`/book/${courtId}?date=${date}&start=${startTime}`)}`,
+      );
+    if (getStoredAccountType() === "admin")
+      return setError("Admin accounts cannot make player bookings.");
+    const selectedEndTime = startTime === ""
+      ? ""
+      : `${String(startHour + Number(duration)).padStart(2, "0")}:00`;
+    const selectedCourtName = court?.court?.name || "";
+    if (/^court\s*1$/i.test(selectedCourtName.trim()) &&
+      isWeekdayCoachingTime(date, startTime, selectedEndTime))
+      return setError("Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday. Please choose another time.");
+    if (!isAvailable)
+      return setError(
+        "That time is no longer available. Please choose another court or time.",
+      );
     const phoneDigits = phone.replace(/\D/g, "");
-    if (phoneDigits.length !== 10) return setError("Enter a valid 10-digit Indian phone number.");
+    if (phoneDigits.length !== 10)
+      return setError("Enter a valid 10-digit Indian phone number.");
 
-    navigate("/payment", {
-      state: {
-        booking: {
+    const membershipActive = membership?.membershipStatus === "active" &&
+      membership?.paymentStatus === "SUCCESS" &&
+      membership?.expiryDate &&
+      new Date(membership.expiryDate) > new Date() &&
+      (membership.planType !== "student" || membership.verificationStatus === "approved");
+    if (membershipActive) {
+      if (duration !== 1) return setError("Membership reservations use one-hour court slots.");
+      if (Number(membership.remainingHours) < 1) return setError("You do not have enough remaining membership hours.");
+      const confirmed = window.confirm(
+        `Confirm membership reservation?\n\nCourt: ${court.court.name}\nDate: ${formatBookingDate(date)}\nTime: ${formatTime12h(startTime)} – ${formatTime12h(endTime)}\nMembership: ${membership.planType}\nRemaining before booking: ${membership.remainingHours} hour(s)\nRemaining after booking: ${Number(membership.remainingHours) - 1} hour(s)\nBooking charge: ₹0 (covered by membership)`
+      );
+      if (!confirmed) return;
+      setSubmitting(true);
+      try {
+        const data = await apiRequest("/api/bookings/subscription/reserve", {
+          method: "POST",
+          body: JSON.stringify({
+            courtId,
+            bookingDate: date,
+            startTime,
+            phone: phoneDigits
+          })
+        });
+        navigate("/my-bookings", { state: { successMessage: data.message } });
+      } catch (reservationError) {
+        setError(reservationError.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
+    try {
+      const order = await apiRequest("/api/bookings/razorpay/order", {
+        method: "POST",
+        body: JSON.stringify({
           courtId,
           bookingDate: date,
           startTime,
           durationHours: Number(duration),
           playerCount: Number(playerCount),
           bookWholeCourt,
-          phone: phoneDigits
-        },
-        summary: {
-          courtName: court.court.name,
-          date,
-          startTime,
-          endTime,
-          durationHours: Number(duration),
-          playerCount: Number(playerCount),
-          bookWholeCourt,
-          total
-        }
+          phone: phoneDigits,
+        })
+      });
+
+      if (order.paymentMode === "mock") {
+        // For mock mode, immediately verify the booking
+        const data = await apiRequest("/api/bookings", {
+          method: "POST",
+          body: JSON.stringify({
+            bookingId: order.bookingId,
+          })
+        });
+        return navigate("/my-bookings", { state: { successMessage: data.message } });
       }
-    });
+
+      await loadRazorpayCheckout();
+      const user = getStoredUser();
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "The Courtyard",
+        description: `${court.court.name} court booking`,
+        order_id: order.orderId,
+        prefill: { name: user?.name || "", email: user?.email || "", contact: phoneDigits },
+        theme: { color: "#84cc16" },
+        handler: async (payment) => {
+          try {
+            const data = await apiRequest("/api/bookings", {
+              method: "POST",
+              body: JSON.stringify({
+                bookingId: order.bookingId,
+                razorpayOrderId: payment.razorpay_order_id || order.orderId,
+                razorpayPaymentId: payment.razorpay_payment_id,
+                razorpaySignature: payment.razorpay_signature
+              })
+            });
+            navigate("/my-bookings", { state: { successMessage: data.message } });
+          } catch (bookingError) {
+            setError(`Payment received but booking could not be confirmed. ${bookingError.message}`);
+          }
+        },
+        modal: { ondismiss: () => setSubmitting(false) }
+      });
+      checkout.on("payment.failed", (response) => {
+        setError(`Payment failed${response.error?.description ? `: ${response.error.description}` : ""}. Please try again.`);
+        setSubmitting(false);
+      });
+      checkout.open();
+    } catch (err) {
+      setError(err.message || "Unable to start payment. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const slotByTime = useMemo(() => {
     const map = new Map();
-    (court?.slots || []).forEach(slot => map.set(slot.startTime, slot));
+    (court?.slots || []).forEach((slot) => map.set(slot.startTime, slot));
     return map;
   }, [court]);
 
@@ -150,24 +305,43 @@ export default function BookCourt() {
 
   const slots = useMemo(() => {
     if (!court || !startTime) return [];
-    return Array.from({ length: Number(duration) }, (_, i) => `${String(startHour+i).padStart(2,"0")}:00`);
+    return Array.from(
+      { length: Number(duration) },
+      (_, i) => `${String(startHour + i).padStart(2, "0")}:00`,
+    );
   }, [court, startTime, duration, startHour]);
 
-  const selectedSlots = slots.map(time => slotByTime.get(time));
+  const selectedSlots = slots.map((time) => slotByTime.get(time));
   const selectedSlotSet = new Set(slots);
-  const canBookWholeCourt = selectedSlots.length > 0 && selectedSlots.every(slot =>
-    slot?.status === "available" &&
-    !isPastSlot(date, slot.startTime) &&
-    slot.remainingCapacity === MAX_PLAYERS
-  );
-  const isAvailable = startTime !== "" && slots.length > 0 && selectedSlots.every(slot =>
-    slot?.status === "available" &&
-    !isPastSlot(date, slot.startTime) &&
-    slot.remainingCapacity >= playerCount &&
-    (!bookWholeCourt || slot.remainingCapacity === MAX_PLAYERS)
-  );
+  const courtName = court?.court?.name || "";
+  const selectedEndTime =
+    startTime === ""
+      ? ""
+      : `${String(startHour + Number(duration)).padStart(2, "0")}:00`;
+  const coachingRestricted =
+    /^court\s*1$/i.test(courtName.trim()) &&
+    isWeekdayCoachingTime(date, startTime, selectedEndTime);
+  const canBookWholeCourt =
+    selectedSlots.length > 0 &&
+    selectedSlots.every(
+      (slot) =>
+        slot?.status === "available" &&
+        !isPastSlot(date, slot.startTime) &&
+        slot.remainingCapacity === MAX_PLAYERS,
+    );
+  const isAvailable =
+    startTime !== "" &&
+    slots.length > 0 &&
+    !coachingRestricted &&
+    selectedSlots.every(
+      (slot) =>
+        slot?.status === "available" &&
+        !isPastSlot(date, slot.startTime) &&
+        slot.remainingCapacity >= playerCount &&
+        (!bookWholeCourt || slot.remainingCapacity === MAX_PLAYERS),
+    );
   const availablePlayers = selectedSlots.length
-    ? Math.min(...selectedSlots.map(slot => slot?.remainingCapacity || 0))
+    ? Math.min(...selectedSlots.map((slot) => slot?.remainingCapacity || 0))
     : MAX_PLAYERS;
 
   // Largest duration (1–4h) that (a) ends by the 11 PM close and
@@ -177,10 +351,15 @@ export default function BookCourt() {
     let allowed = 0;
     for (let hours = 1; hours <= MAX_DURATION; hours++) {
       if (startHour + hours > closingHour) break;
-      const candidate = `${String(startHour + hours - 1).padStart(2,"0")}:00`;
+      const candidate = `${String(startHour + hours - 1).padStart(2, "0")}:00`;
       const slot = slotByTime.get(candidate);
-      if (!slot || slot.status !== "available" || isPastSlot(date, candidate) ||
-        (bookWholeCourt && slot.remainingCapacity !== MAX_PLAYERS)) break;
+      if (
+        !slot ||
+        slot.status !== "available" ||
+        isPastSlot(date, candidate) ||
+        (bookWholeCourt && slot.remainingCapacity !== MAX_PLAYERS)
+      )
+        break;
       allowed = hours;
     }
     return allowed;
@@ -189,87 +368,311 @@ export default function BookCourt() {
   // If the chosen duration no longer fits (start changed, a slot in the
   // block just filled, or it would run past closing), clamp it down.
   useEffect(() => {
-    if (startTime && maxDuration > 0 && duration > maxDuration) setDuration(maxDuration);
+    if (startTime && maxDuration > 0 && duration > maxDuration)
+      setDuration(maxDuration);
   }, [startTime, maxDuration, duration]);
 
   const hourlyRate = Number(court?.court?.hourlyRate) || HOURLY_RATE;
   const courtTotal = startTime === "" ? 0 : Number(duration) * hourlyRate;
   const total = bookWholeCourt
-    ? selectedSlots.reduce((amount, slot) => amount + (slot ? hourlyRate : 0), 0)
+    ? selectedSlots.reduce(
+        (amount, slot) => amount + (slot ? hourlyRate : 0),
+        0,
+      )
     : selectedSlots.reduce((amount, slot) => {
-      if (!slot) return amount;
-      const alreadyBooked = MAX_PLAYERS - slot.remainingCapacity;
-      return amount + hourlyRate * playerCount / (alreadyBooked + playerCount);
-    }, 0);
-  const playerOptions = [1, 2, 3, 4].filter(count => count <= availablePlayers);
+        if (!slot) return amount;
+        const alreadyBooked = MAX_PLAYERS - slot.remainingCapacity;
+        return (
+          amount + (hourlyRate * playerCount) / (alreadyBooked + playerCount)
+        );
+      }, 0);
+  const playerOptions = [1, 2, 3, 4].filter(
+    (count) => count <= availablePlayers,
+  );
   useEffect(() => {
-    if (availablePlayers > 0 && playerCount > availablePlayers) setPlayerCount(availablePlayers);
+    if (availablePlayers > 0 && playerCount > availablePlayers)
+      setPlayerCount(availablePlayers);
   }, [availablePlayers, playerCount]);
 
-  if (!court) return <main className="page-container"><h1 className="page-title">BOOK A PICKLEBALL COURT</h1><p>{error || "Loading court availability..."}</p><button className="primary-button" onClick={() => navigate("/courts")}>Back to all courts</button></main>;
+  if (!court)
+    return (
+      <main className="page-container">
+        <h1 className="page-title">BOOK A PICKLEBALL COURT</h1>
+        <p>{error || "Loading court availability..."}</p>
+        <button className="primary-button" onClick={() => navigate("/courts")}>
+          Back to all courts
+        </button>
+      </main>
+    );
 
-  const endTime = startTime === "" ? "" : `${String(startHour + Number(duration)).padStart(2,"0")}:00`;
-  const selectableStarts = court.slots.filter(slot => slot.status === "available" && !isPastSlot(date, slot.startTime));
+  const endTime =
+    startTime === ""
+      ? ""
+      : `${String(startHour + Number(duration)).padStart(2, "0")}:00`;
+  const selectableStarts = court.slots.filter(
+    (slot) => slot.status === "available" && !isPastSlot(date, slot.startTime),
+  );
   const hasBookableStarts = selectableStarts.length > 0;
+  const membershipActive =
+    membership?.membershipStatus === "active" &&
+    membership?.paymentStatus === "SUCCESS" &&
+    membership?.expiryDate &&
+    new Date(membership.expiryDate) > new Date() &&
+    (membership.planType !== "student" || membership.verificationStatus === "approved");
 
-  const timeButtonClass = slot => {
+  const timeButtonClass = (slot) => {
     const classes = ["time-button"];
     if (slot.startTime === startTime) classes.push("selected");
     else if (selectedSlotSet.has(slot.startTime)) classes.push("in-block");
     return classes.join(" ");
   };
 
-  const capacityLabel = slot => {
+  const capacityLabel = (slot) => {
     if (slot.status === "full") return "Full";
     if (slot.status === "blocked") return "Unavailable";
     if (isPastSlot(date, slot.startTime)) return "Past";
-    return slot.remainingCapacity === MAX_PLAYERS ? "Available" : `${slot.remainingCapacity} ${slot.remainingCapacity === 1 ? "spot" : "spots"}`;
+    return slot.remainingCapacity === MAX_PLAYERS
+      ? "Available"
+      : `${slot.remainingCapacity} ${slot.remainingCapacity === 1 ? "spot" : "spots"}`;
   };
 
-  return <main className="page-container"><span className="eyebrow">YOUR GAME STARTS HERE</span><h1 className="page-title">CONFIRM YOUR BOOKING</h1>
-    <form className="booking-layout" onSubmit={handleSubmit}>
-      <section className="booking-card"><div className="booking-court-banner">INDOOR PICKLEBALL</div><h2>{court.court.name}</h2><div className="booking-price">₹{hourlyRate.toLocaleString("en-IN")} <span>/ court / hour</span></div>
-        <label htmlFor="date">Playing date</label><input id="date" className="booking-input" type="date" min={today()} value={date} onChange={e => { setDate(e.target.value); setStartTime(""); setBookWholeCourt(false); }} />
-        <label>Choose start time</label><div className="time-grid">{court.slots.map(slot => {
-          const past = isPastSlot(date, slot.startTime);
-          const selectable = slot.status === "available" && !past;
-          return <button type="button" key={slot.startTime} disabled={!selectable} className={timeButtonClass(slot)} title={past ? "This time has already passed" : slot.blockedReason || slot.status} onClick={() => { if (selectable) { setStartTime(slot.startTime); setBookWholeCourt(false); } }}>{formatTime12h(slot.startTime)} ({capacityLabel(slot)})</button>;
-        })}</div>
-        {!hasBookableStarts && <p className="error-message">No available start times for this date.</p>}
-        <label htmlFor="duration">Duration</label><select id="duration" className="booking-input" value={duration} disabled={!startTime} onChange={e => setDuration(Number(e.target.value))}>{[1,2,3,4].map(n => {
-          const disabled = startTime !== "" && n > maxDuration;
-          const reason = disabled ? (startHour + n > closingHour ? " — past closing" : " — unavailable") : "";
-          return <option key={n} value={n} disabled={disabled}>{n} {n === 1 ? "hour" : "hours"}{reason}</option>;
-        })}</select>
-        {startTime && maxDuration === 0 && <p className="error-message">This start time can no longer be booked. Please choose another time.</p>}
-        {startTime && duration > maxDuration && maxDuration > 0 && <p className="booking-note">Only up to {maxDuration} {maxDuration === 1 ? "hour" : "hours"} available from {formatTime12h(startTime)}.</p>}
-        <label htmlFor="players">Players in your booking</label><select id="players" className="booking-input" value={playerCount} onChange={e => { const count = Number(e.target.value); setPlayerCount(count); if (count !== 2) setBookWholeCourt(false); }}>{playerOptions.map(n => <option key={n} value={n}>{n} {n === 1 ? "player" : "players"}</option>)}</select>
-        {playerCount === 2 && <div className="whole-court-option">
-          <label className={`whole-court-toggle${bookWholeCourt ? " selected" : ""}`} htmlFor="book-whole-court">
-            <input id="book-whole-court" type="checkbox" checked={bookWholeCourt} disabled={!canBookWholeCourt && !bookWholeCourt} onChange={event => setBookWholeCourt(event.target.checked)} />
-            <span><strong>Reserve the whole court</strong><small>Hold all 4 spots; the full court rate applies.</small></span>
-          </label>
-          {!startTime && <p className="booking-note">Choose a start time to check whole-court availability.</p>}
-          {startTime && !canBookWholeCourt && <p className="booking-note">Whole-court booking requires all 4 spots to be free for every selected hour.</p>}
-        </div>}
-        {startTime && availablePlayers === 0 && <p className="error-message">There are not enough spaces for this duration. Choose another time or shorten the booking.</p>}
-        <p className="booking-note">Up to four players can share each court hour. The fee is split equally across everyone booked for each hour; shares update as players join or cancel.</p>
-      </section>
-      <aside className="booking-summary"><h2>Booking Summary</h2><p><strong>Court:</strong> {court.court.name}</p><p><strong>Date:</strong> {formatBookingDate(date)}</p><p><strong>Time:</strong> {startTime ? `${formatTime12h(startTime)} – ${formatTime12h(endTime)}` : "Choose a time"}</p><p><strong>Duration:</strong> {duration} hour(s)</p><p><strong>Players:</strong> {playerCount}</p>{bookWholeCourt && <p><strong>Reservation:</strong> Whole court (all 4 spots)</p>}<div className="summary-total"><span>Total court cost</span><strong>₹{courtTotal.toFixed(2)}</strong></div><p><strong>Your group share: ₹{total.toFixed(2)}</strong></p><p><strong>Each player pays: ₹{(playerCount ? total/playerCount : 0).toFixed(2)}</strong></p>
-        <label htmlFor="phone">Phone Number (10 digits, required)</label>
-        <input id="phone" className="booking-input" type="tel" inputMode="numeric" placeholder="e.g. 9876543210" value={phone} onChange={event => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} required />
-        {error && <p className="error-message">{error}</p>}
-        <button type="submit" className="auth-button" disabled={!isAvailable}>{`Continue to payment · ₹${total.toFixed(2)}`}</button>
-        <p className="booking-policy-note">
-          By proceeding, you agree to our <Link to="/policies/terms">Terms of Service</Link>, <Link to="/policies/privacy">Privacy Policy</Link>, and <Link to="/policies/payments">Payment Policy</Link>.
-        </p>
-        <p className="booking-note">Availability is checked again by the server when you confirm. Payment is processed securely by Razorpay.</p></aside>
-    </form>
-    <p style={{ marginTop: 20 }}>
-      <button type="button" className="secondary-button" onClick={() => navigate("/courts")}>
-        ← See all courts and availability
-      </button>
-    </p>
-
-  </main>;
+  return (
+    <main className="page-container">
+      <span className="eyebrow">YOUR GAME STARTS HERE</span>
+      <h1 className="page-title">CONFIRM YOUR BOOKING</h1>
+      <form className="booking-layout" onSubmit={handleSubmit}>
+        <section className="booking-card">
+          <div className="booking-court-banner">INDOOR PICKLEBALL</div>
+          <h2>{court.court.name}</h2>
+          <div className="booking-price">
+            ₹{hourlyRate.toLocaleString("en-IN")} <span>/ court / hour</span>
+          </div>
+          <label htmlFor="date">Playing date</label>
+          <input
+            id="date"
+            className="booking-input"
+            type="date"
+            min={today()}
+            value={date}
+            onChange={(e) => {
+              setDate(e.target.value);
+              setStartTime("");
+              setBookWholeCourt(false);
+            }}
+          />
+          <label>Choose start time</label>
+          <div className="time-grid">
+            {court.slots.map((slot) => {
+              const past = isPastSlot(date, slot.startTime);
+              const selectable = slot.status === "available" && !past;
+              return (
+                <button
+                  type="button"
+                  key={slot.startTime}
+                  disabled={!selectable}
+                  className={timeButtonClass(slot)}
+                  title={
+                    past
+                      ? "This time has already passed"
+                      : slot.blockedReason || slot.status
+                  }
+                  onClick={() => {
+                    if (selectable) {
+                      setStartTime(slot.startTime);
+                      setBookWholeCourt(false);
+                    }
+                  }}
+                >
+                  {formatTime12h(slot.startTime)} ({capacityLabel(slot)})
+                </button>
+              );
+            })}
+          </div>
+          {!hasBookableStarts && (
+            <p className="error-message">
+              No available start times for this date.
+            </p>
+          )}
+          <label htmlFor="duration">Duration</label>
+          <select
+            id="duration"
+            className="booking-input"
+            value={duration}
+            disabled={!startTime}
+            onChange={(e) => setDuration(Number(e.target.value))}
+          >
+            {[1, 2, 3, 4].map((n) => {
+              const disabled = startTime !== "" && n > maxDuration;
+              const reason = disabled
+                ? startHour + n > closingHour
+                  ? " — past closing"
+                  : " — unavailable"
+                : "";
+              return (
+                <option key={n} value={n} disabled={disabled}>
+                  {n} {n === 1 ? "hour" : "hours"}
+                  {reason}
+                </option>
+              );
+            })}
+          </select>
+          {startTime && maxDuration === 0 && (
+            <p className="error-message">
+              This start time can no longer be booked. Please choose another
+              time.
+            </p>
+          )}
+          {startTime && duration > maxDuration && maxDuration > 0 && (
+            <p className="booking-note">
+              Only up to {maxDuration} {maxDuration === 1 ? "hour" : "hours"}{" "}
+              available from {formatTime12h(startTime)}.
+            </p>
+          )}
+          <label htmlFor="players">Players in your booking</label>
+          <select
+            id="players"
+            className="booking-input"
+            value={playerCount}
+            onChange={(e) => {
+              const count = Number(e.target.value);
+              setPlayerCount(count);
+              if (count !== 2) setBookWholeCourt(false);
+            }}
+          >
+            {playerOptions.map((n) => (
+              <option key={n} value={n}>
+                {n} {n === 1 ? "player" : "players"}
+              </option>
+            ))}
+          </select>
+          {playerCount === 2 && (
+            <div className="whole-court-option">
+              <label
+                className={`whole-court-toggle${bookWholeCourt ? " selected" : ""}`}
+                htmlFor="book-whole-court"
+              >
+                <input
+                  id="book-whole-court"
+                  type="checkbox"
+                  checked={bookWholeCourt}
+                  disabled={!canBookWholeCourt && !bookWholeCourt}
+                  onChange={(event) => setBookWholeCourt(event.target.checked)}
+                />
+                <span>
+                  <strong>Reserve the whole court</strong>
+                  <small>Hold all 4 spots; the full court rate applies.</small>
+                </span>
+              </label>
+              {!startTime && (
+                <p className="booking-note">
+                  Choose a start time to check whole-court availability.
+                </p>
+              )}
+              {startTime && !canBookWholeCourt && (
+                <p className="booking-note">
+                  Whole-court booking requires all 4 spots to be free for every
+                  selected hour.
+                </p>
+              )}
+            </div>
+          )}
+          {startTime && availablePlayers === 0 && (
+            <p className="error-message">
+              There are not enough spaces for this duration. Choose another time
+              or shorten the booking.
+            </p>
+          )}
+          <p className="booking-note">
+            Up to four players can share each court hour. The fee is split
+            equally across everyone booked for each hour; shares update as
+            players join or cancel.
+          </p>
+        </section>
+        <aside className="booking-summary">
+          <h2>Booking Summary</h2>
+          {membershipActive && (
+            <div className="membership-booking-banner">
+              <strong>{membership.planType === "student" ? "Student" : "Adult"} membership active</strong>
+              <span>{membership.remainingHours} booking hours remaining</span>
+              <small>Reservation uses 1 hour and has a ₹0 booking charge.</small>
+            </div>
+          )}
+          <p>
+            <strong>Court:</strong> {court.court.name}
+          </p>
+          <p>
+            <strong>Date:</strong> {formatBookingDate(date)}
+          </p>
+          <p>
+            <strong>Time:</strong>{" "}
+            {startTime
+              ? `${formatTime12h(startTime)} – ${formatTime12h(endTime)}`
+              : "Choose a time"}
+          </p>
+          <p>
+            <strong>Duration:</strong> {duration} hour(s)
+          </p>
+          <p>
+            <strong>Players:</strong> {playerCount}
+          </p>
+          {bookWholeCourt && (
+            <p>
+              <strong>Reservation:</strong> Whole court (all 4 spots)
+            </p>
+          )}
+          <div className="summary-total">
+            <span>Total court cost</span>
+            <strong>₹{courtTotal.toFixed(2)}</strong>
+          </div>
+          <p>
+            <strong>Your group share: ₹{total.toFixed(2)}</strong>
+          </p>
+          <p>
+            <strong>
+              Each player pays: ₹
+              {(playerCount ? total / playerCount : 0).toFixed(2)}
+            </strong>
+          </p>
+          <label htmlFor="phone">Phone Number (10 digits, required)</label>
+          <input
+            id="phone"
+            className="booking-input"
+            type="tel"
+            inputMode="numeric"
+            placeholder="e.g. 9876543210"
+            value={phone}
+            onChange={(event) =>
+              setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))
+            }
+            required
+          />
+          {error && <p className="error-message">{error}</p>}
+          <button
+            type="submit"
+            className="auth-button"
+            disabled={!isAvailable || submitting}
+          >{submitting ? "Processing..." : membershipActive ? "Reserve Using Membership" : `Pay ₹${total.toFixed(2)}`}</button>
+          <p className="booking-policy-note">
+            By proceeding, you agree to our{" "}
+            <Link to="/policies/terms">Terms of Service</Link>,{" "}
+            <Link to="/policies/privacy">Privacy Policy</Link>, and{" "}
+            <Link to="/policies/payments">Payment Policy</Link>.
+          </p>
+          <p className="booking-note">
+            Availability is checked again by the server when you confirm.
+            Payment is processed securely by Razorpay.
+          </p>
+        </aside>
+      </form>
+      <p style={{ marginTop: 20 }}>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => navigate("/courts")}
+        >
+          ← See all courts and availability
+        </button>
+      </p>
+    </main>
+  );
 }

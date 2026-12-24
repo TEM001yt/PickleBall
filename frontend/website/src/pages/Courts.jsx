@@ -156,22 +156,30 @@ export default function Courts() {
                     return (
                       <button
                         key={slot.startTime}
-                        disabled={!view.bookable}
+                        aria-disabled={!view.bookable}
                         className={`slot-choice ${view.state}`}
                         aria-label={`${formatTime12h(slot.startTime)}. ${view.title}`}
                         title={view.title}
-                        onClick={() => view.bookable && navigate(`/book/${court._id}?date=${date}&start=${slot.startTime}`)}
+                        onClick={() => {
+                          if (view.bookable) {
+                            navigate(`/book/${court._id}?date=${date}&start=${slot.startTime}`);
+                          }
+                        }}
                       >
                         {formatTime12h(slot.startTime)}
                         <small className="slot-status" aria-hidden="true">
-                          <span className="slot-capacity-dots">
-                            {Array.from({ length: MAX_SPOTS }, (_, index) => (
-                              <span
-                                key={index}
-                                className={`slot-capacity-dot ${index < availableSpots ? "available" : "unavailable"}`}
-                              />
-                            ))}
-                          </span>
+                          {view.state === "blocked" && slot.blockedReason ? (
+                            <span className="slot-inline-reason">{slot.blockedReason.replace(/\n/g, " ")}</span>
+                          ) : (
+                            <span className="slot-capacity-dots">
+                              {Array.from({ length: MAX_SPOTS }, (_, index) => (
+                                <span
+                                  key={index}
+                                  className={`slot-capacity-dot ${index < availableSpots ? "available" : "unavailable"}`}
+                                />
+                              ))}
+                            </span>
+                          )}
                         </small>
                       </button>
                     );

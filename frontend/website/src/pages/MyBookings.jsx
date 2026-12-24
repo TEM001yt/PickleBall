@@ -332,6 +332,17 @@ function MyBookings() {
                           : "Cancel Booking"}
                       </button>
                     )}
+                    {statusLower === "pending" && !isPast && !isCancelled && (
+                      <button
+                        className="cancel-booking-btn"
+                        onClick={() => cancelBooking(booking._id, booking)}
+                        disabled={cancellingId === booking._id}
+                      >
+                        {cancellingId === booking._id
+                          ? "Cancelling..."
+                          : "Cancel Pending"}
+                      </button>
+                    )}
                     {isPast && !isCancelled && (
                       <span className="completed-badge">Completed</span>
                     )}

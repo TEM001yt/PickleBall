@@ -14,11 +14,19 @@ const crypto = require("crypto");
 const getRazorpay = require("../utils/razorpayClient");
 const { getPaymentMode, assertLiveRazorpayCredentials } = require("../utils/paymentMode");
 const { sendBookingSms } = require("../utils/smsProvider");
+const { isWeekdayCoachingTime } = require("../utils/timeRanges");
+const Subscription = require("../models/Subscription");
 
 const router = express.Router();
 
 const toMinutes = time => { const [h, m] = time.split(":").map(Number); return h * 60 + m; };
 const formatTime = minutes => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const formatTime12h = time => {
+  const [hours, minutes] = time.split(":").map(Number);
+  const suffix = hours >= 12 ? "PM" : "AM";
+  const hour12 = hours % 12 || 12;
+  return `${hour12}:${String(minutes).padStart(2, "0")} ${suffix}`;
+};
 const getHourlySlots = (start, end) => {
   const keys = [];
   for (let minute = toMinutes(start); minute < toMinutes(end); minute += 60) keys.push(formatTime(minute));
@@ -28,6 +36,7 @@ const getHourlySlots = (start, end) => {
 class SlotCapacityError extends Error {}
 class CourtUnavailableError extends Error {}
 class TournamentConflictError extends Error {}
+class CoachingConflictError extends Error {}
 
 const eventDateQuery = bookingDate => ({
   $or: [
@@ -51,9 +60,6 @@ const rebalanceBookingShares = async (bookings, session, hourlyRate) => {
 router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
   try {
     const paymentMode = getPaymentMode();
-    if (paymentMode !== "razorpay") {
-      return res.status(503).json({ success: false, message: "Razorpay is required for bookings." });
-    }
     const { courtId, bookingDate, startTime, durationHours = 1, playerCount = 1, phone } = req.body;
     const bookWholeCourt = req.body.bookWholeCourt === true;
     if (typeof req.body.bookWholeCourt !== "undefined" && typeof req.body.bookWholeCourt !== "boolean") {
@@ -98,10 +104,28 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
     const endTime = formatTime(toMinutes(startTime) + hours * 60);
     const slotKeys = getHourlySlots(startTime, endTime);
 
+    if (/^court\s*1$/i.test(court.name.trim()) && isWeekdayCoachingTime(bookingDate, startTime, endTime)) {
+      return res.status(409).json({
+        success: false,
+        message: "Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday. Please choose another time."
+      });
+    }
+
     await ensureCourtDayLock(court._id, bookingDate);
 
     const events = await TournamentEvent.find(eventDateQuery(bookingDate))
       .select("title startDate endDate eventDate startTime endTime");
+    const matchingAdminBlock = (court.blockedSlots || []).find(block =>
+      block.date === bookingDate &&
+      toMinutes(block.startTime) < toMinutes(endTime) &&
+      toMinutes(block.endTime) > toMinutes(startTime)
+    );
+    if (matchingAdminBlock) {
+      return res.status(409).json({
+        success: false,
+        message: `${matchingAdminBlock.reason || "Unavailable"} (${formatTime12h(matchingAdminBlock.startTime)}-${formatTime12h(matchingAdminBlock.endTime)})`
+      });
+    }
     if (events.some(event => eventBlocksBooking(event, bookingDate, startTime, endTime))) {
       return res.status(409).json({
         success: false,
@@ -303,10 +327,28 @@ router.get("/availability", async (req, res) => {
         const endTime = formatTime(toMinutes(startTime) + 60);
         const playersBooked = playerCounts.get(startTime) || 0;
         const remainingCapacity = Math.max(0, MAX_PLAYERS_PER_SLOT - playersBooked);
-        const event = events.find(item => eventBlocksBooking(item, bookingDate, startTime, endTime));
-        const isBlocked = blocked.some(b => toMinutes(b.startTime) < toMinutes(endTime) && toMinutes(b.endTime) > toMinutes(startTime));
-        const status = event || isBlocked ? "blocked" : remainingCapacity === 0 ? "full" : "available";
-        return { startTime, endTime, status, remainingCapacity, blockedReason: event ? event.title : isBlocked ? "Unavailable" : "" };
+        const matchingEvents = events.filter(item => eventBlocksBooking(item, bookingDate, startTime, endTime));
+        const matchingBlocks = blocked.filter(b => toMinutes(b.startTime) < toMinutes(endTime) && toMinutes(b.endTime) > toMinutes(startTime));
+        const isAdminBlocked = matchingBlocks.length > 0;
+        const isCoachingBlocked =
+          /^court\s*1$/i.test(court.name.trim()) &&
+          isWeekdayCoachingTime(bookingDate, startTime, endTime);
+        const status = matchingEvents.length > 0 || isAdminBlocked || isCoachingBlocked ? "blocked" : remainingCapacity === 0 ? "full" : "available";
+        const reasons = [];
+        for (const block of matchingBlocks) {
+          reasons.push(`${block.reason || "Unavailable"} (${formatTime12h(block.startTime)}-${formatTime12h(block.endTime)})`);
+        }
+        for (const tournament of matchingEvents) {
+          const tournamentRange = tournament.startTime && tournament.endTime
+            ? ` (${formatTime12h(tournament.startTime)}-${formatTime12h(tournament.endTime)})`
+            : "";
+          reasons.push(`Tournament: ${tournament.title}${tournamentRange}`);
+        }
+        if (isCoachingBlocked) {
+          reasons.push("Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday.");
+        }
+        const blockedReason = [...new Set(reasons)].join("\n");
+        return { startTime, endTime, status, remainingCapacity, blockedReason };
       });
       return { court: { _id: court._id, name: court.name, hourlyRate: court.hourlyRate || HOURLY_RATE, courtType: court.courtType }, slots: availability };
     });
@@ -496,6 +538,130 @@ router.post("/", protect, playerOnly, async (req, res) => {
   }
 });
 
+router.post("/subscription/reserve", protect, playerOnly, async (req, res) => {
+  try {
+    const { courtId, bookingDate, startTime, phone } = req.body || {};
+    if (!mongoose.isValidObjectId(courtId) || !/^\d{4}-\d{2}-\d{2}$/.test(bookingDate || "") ||
+      !/^([01]\d|2[0-3]):00$/.test(startTime || "")) {
+      return res.status(400).json({ success: false, message: "Court, date and a whole-hour start time are required." });
+    }
+    if (bookingDate < new Date().toISOString().slice(0, 10)) {
+      return res.status(400).json({ success: false, message: "Past dates cannot be booked." });
+    }
+
+    const subscription = await Subscription.findOne({
+      userId: req.user._id,
+      membershipStatus: "active",
+      paymentStatus: "SUCCESS",
+      expiryDate: { $gt: new Date() }
+    }).sort({ expiryDate: -1 });
+    if (!subscription) return res.status(403).json({ success: false, message: "An active, paid membership is required." });
+    if (subscription.planType === "student" && subscription.verificationStatus !== "approved") {
+      return res.status(403).json({ success: false, message: "Your student membership is awaiting verification approval." });
+    }
+    if (subscription.remainingHours < 1) {
+      return res.status(409).json({ success: false, message: "You do not have enough membership booking hours." });
+    }
+
+    const court = await Court.findOne({ _id: courtId, isActive: true });
+    if (!court) return res.status(404).json({ success: false, message: "Court not found or inactive." });
+    const endTime = formatTime(toMinutes(startTime) + 60);
+    if (toMinutes(endTime) > 1380) return res.status(400).json({ success: false, message: "The selected slot is outside opening hours." });
+    if (/^court\s*1$/i.test(court.name.trim()) && isWeekdayCoachingTime(bookingDate, startTime, endTime)) {
+      return res.status(409).json({ success: false, message: "Coaching is scheduled from 5:00 PM to 6:00 PM, Monday to Friday." });
+    }
+
+    await ensureCourtDayLock(court._id, bookingDate);
+    const session = await mongoose.startSession();
+    let reservation;
+    try {
+      await session.withTransaction(async () => {
+        await acquireCourtDayLock(court._id, bookingDate, session);
+        const lockedSubscription = await Subscription.findOne({
+          _id: subscription._id,
+          userId: req.user._id,
+          membershipStatus: "active",
+          paymentStatus: "SUCCESS",
+          expiryDate: { $gt: new Date() },
+          remainingHours: { $gte: 1 }
+        }).session(session);
+        if (!lockedSubscription) throw new Error("MEMBERSHIP_UNAVAILABLE");
+        if (lockedSubscription.planType === "student" && lockedSubscription.verificationStatus !== "approved") {
+          throw new Error("STUDENT_NOT_APPROVED");
+        }
+
+        const events = await TournamentEvent.find(eventDateQuery(bookingDate))
+          .select("title startDate endDate eventDate startTime endTime")
+          .session(session);
+        if (events.some(event => eventBlocksBooking(event, bookingDate, startTime, endTime))) {
+          throw new TournamentConflictError();
+        }
+
+        const matchingAdminBlock = (court.blockedSlots || []).find(block =>
+          block.date === bookingDate &&
+          toMinutes(block.startTime) < toMinutes(endTime) &&
+          toMinutes(block.endTime) > toMinutes(startTime)
+        );
+        if (matchingAdminBlock) throw new CourtUnavailableError();
+
+        const slotKeys = [startTime];
+        const existing = await Booking.find({
+          court: court._id,
+          bookingDate,
+          $or: [
+            { status: "Confirmed" },
+            { status: "Pending", reservationExpiresAt: { $gt: new Date() } }
+          ]
+        }).session(session);
+        if (!canFitPlayers(existing, slotKeys, 1, false)) throw new SlotCapacityError();
+
+        reservation = await Booking.create([{
+          user: req.user._id,
+          court: court._id,
+          bookingDate,
+          startTime,
+          endTime,
+          slotKeys,
+          durationHours: 1,
+          playerCount: 1,
+          bookWholeCourt: false,
+          totalAmount: 0,
+          amountPerPlayer: 0,
+          status: "Confirmed",
+          paymentStatus: "Paid",
+          paymentMethod: "Membership",
+          subscriptionId: lockedSubscription._id,
+          bookingType: "Membership",
+          membershipHoursDeducted: 1,
+          phone: validateOptionalPhone(phone || req.user.phone || "")
+        }], { session }).then(rows => rows[0]);
+
+        lockedSubscription.remainingHours -= 1;
+        await lockedSubscription.save({ session });
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    if (!reservation) return res.status(409).json({ success: false, message: "The membership reservation could not be confirmed." });
+    const populated = await Booking.findById(reservation._id).populate("court", "name hourlyRate courtType");
+    res.status(201).json({
+      success: true,
+      message: "Court reserved using membership.",
+      booking: populated,
+      remainingHours: subscription.remainingHours - 1
+    });
+  } catch (error) {
+    if (error.message === "MEMBERSHIP_UNAVAILABLE") return res.status(409).json({ success: false, message: "Membership is no longer active or has insufficient hours." });
+    if (error.message === "STUDENT_NOT_APPROVED") return res.status(403).json({ success: false, message: "Your student membership is awaiting verification approval." });
+    if (error instanceof SlotCapacityError) return res.status(409).json({ success: false, message: "That court slot is no longer available." });
+    if (error instanceof CourtUnavailableError) return res.status(409).json({ success: false, message: "That court time is unavailable." });
+    if (error instanceof TournamentConflictError) return res.status(409).json({ success: false, message: "A tournament is scheduled during this time." });
+    console.error("Membership reservation error:", error);
+    res.status(500).json({ success: false, message: "Could not reserve the court using membership." });
+  }
+});
+
 router.get("/my", protect, playerOnly, async (req, res) => {
   try {
     const bookings = await Booking.find({ user: req.user._id }).populate("court", "name hourlyRate courtType").sort({ bookingDate: -1, startTime: -1 });
@@ -562,9 +728,9 @@ router.patch("/:id/cancel", protect, async (req, res) => {
   let session;
   let refundFailed = false;
   try {
-    const filter = { _id: req.params.id, status: "Confirmed" };
+    const filter = { _id: req.params.id, status: { $in: ["Confirmed", "Pending"] } };
     if (!req.admin) filter.user = req.user._id;
-    const currentBooking = await Booking.findOne(filter).select("court bookingDate");
+    const currentBooking = await Booking.findOne(filter).select("court bookingDate status paymentStatus");
     if (!currentBooking) return res.status(404).json({ success: false, message: "Active booking not found" });
 
     await ensureCourtDayLock(currentBooking.court, currentBooking.bookingDate);
@@ -575,8 +741,28 @@ router.patch("/:id/cancel", protect, async (req, res) => {
       cancelledBooking = await Booking.findOne(filter).session(session);
       if (!cancelledBooking) return;
 
+      const wasConfirmed = cancelledBooking.status === "Confirmed";
+      const wasPaid = ["Paid", "SUCCESS"].includes(cancelledBooking.paymentStatus);
+
+      if (wasConfirmed && cancelledBooking.bookingType === "Membership" &&
+        cancelledBooking.subscriptionId && !cancelledBooking.membershipHoursRestored) {
+        const bookingStart = new Date(`${cancelledBooking.bookingDate}T${cancelledBooking.startTime}:00`);
+        const withinCancellationPeriod = bookingStart.getTime() - Date.now() >= 3 * 60 * 60 * 1000;
+        if (withinCancellationPeriod) {
+          const membership = await Subscription.findById(cancelledBooking.subscriptionId).session(session);
+          if (membership) {
+            membership.remainingHours = Math.min(
+              membership.totalHours,
+              membership.remainingHours + (cancelledBooking.membershipHoursDeducted || cancelledBooking.durationHours)
+            );
+            await membership.save({ session });
+            cancelledBooking.membershipHoursRestored = true;
+          }
+        }
+      }
+
       // Refund paid bookings immediately through Razorpay.
-      if (["Paid", "SUCCESS"].includes(cancelledBooking.paymentStatus)) {
+      if (wasConfirmed && wasPaid) {
         if (cancelledBooking.razorpayPaymentId) {
           if (!["PENDING", "PROCESSED"].includes(cancelledBooking.refundStatus)) {
             try {

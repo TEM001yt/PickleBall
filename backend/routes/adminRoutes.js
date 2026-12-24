@@ -13,6 +13,7 @@ const getJwtSecret = require("../utils/jwtSecret");
 const { ensureCourtDayLock, acquireCourtDayLock } = require("../utils/courtDayLock");
 const { calculateBookingShares } = require("../utils/bookingPricing");
 const getRazorpay = require("../utils/razorpayClient");
+const Subscription = require("../models/Subscription");
 const router = express.Router();
 
 router.post("/register", async (req, res) => {
@@ -203,6 +204,22 @@ router.patch("/bookings/:id/cancel", protect, adminOnly, async (req, res) => {
         } else {
           console.error("Could not refund cancelled booking: Razorpay payment ID is missing.", cancelledBooking._id);
           refundFailed = true;
+        }
+      }
+
+      if (cancelledBooking.bookingType === "Membership" && cancelledBooking.subscriptionId &&
+        !cancelledBooking.membershipHoursRestored) {
+        const bookingStart = new Date(`${cancelledBooking.bookingDate}T${cancelledBooking.startTime}:00`);
+        if (bookingStart.getTime() - Date.now() >= 3 * 60 * 60 * 1000) {
+          const membership = await Subscription.findById(cancelledBooking.subscriptionId).session(session);
+          if (membership) {
+            membership.remainingHours = Math.min(
+              membership.totalHours,
+              membership.remainingHours + (cancelledBooking.membershipHoursDeducted || cancelledBooking.durationHours)
+            );
+            await membership.save({ session });
+            cancelledBooking.membershipHoursRestored = true;
+          }
         }
       }
 

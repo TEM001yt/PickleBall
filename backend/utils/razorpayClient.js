@@ -10,7 +10,7 @@ const getRazorpay = () => {
   if (!keyId || !keySecret) {
     throw new Error("Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.");
   }
-  if (process.env.NODE_ENV === "production" && keyId.startsWith("rzp_test_")) {
+  if (process.env.VERCEL_ENV === "production" && keyId.startsWith("rzp_test_")) {
     throw new Error("Production cannot use a Razorpay test key. Configure rzp_live_* credentials.");
   }
 
