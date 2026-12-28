@@ -11,7 +11,7 @@ import {
   Trophy,
   Phone,
   Mail,
-  MapPinned
+  MapPinned,
 } from "lucide-react";
 import womenlog from "../images/femalecoaching.png";
 import menlog from "../images/mencoaching.png";
@@ -107,41 +107,54 @@ export default function Home() {
 
         <div className="highlights-carousel">
           <div className="highlights-grid" ref={courtHighlightsRef}>
-          <div className="highlight-card">
-            <div className="highlight-icon">
-              <Clock size={20} />
+            <div className="highlight-card">
+              <div className="highlight-icon">
+                <Clock size={20} />
+              </div>
+              <div className="highlight-body">
+                <h3>Open Play</h3>
+                <p>Up to 4 players per court, all skill levels welcome.</p>
+              </div>
             </div>
-            <div className="highlight-body">
-              <h3>Open Play</h3>
-              <p>Up to 4 players per court, all skill levels welcome.</p>
-            </div>
-          </div>
 
-          <div className="highlight-card">
-            <div className="highlight-icon">
-              <div className="highlight-rupee">₹</div>
+            <div className="highlight-card">
+              <div className="highlight-icon">
+                <div className="highlight-rupee">₹</div>
+              </div>
+              <div className="highlight-body">
+                <h3>₹600 / hour</h3>
+                <p>Transparent hourly rate, no hidden fees.</p>
+              </div>
             </div>
-            <div className="highlight-body">
-              <h3>₹600 / hour</h3>
-              <p>Transparent hourly rate, no hidden fees.</p>
-            </div>
-          </div>
 
-          <div className="highlight-card">
-            <div className="highlight-icon">
-              <Trophy size={20} />
-            </div>
-            <div className="highlight-body">
-              <h3>Tournaments</h3>
-              <p>Weekly brackets and community events.</p>
+            <div className="highlight-card">
+              <div className="highlight-icon">
+                <Trophy size={20} />
+              </div>
+              <div className="highlight-body">
+                <h3>Tournaments</h3>
+                <p>Weekly brackets and community events.</p>
+              </div>
             </div>
           </div>
-          </div>
-          <div className="highlight-controls" aria-label="Court highlights controls">
-            <button type="button" className="highlight-arrow highlight-arrow-prev" onClick={() => scrollHighlights(courtHighlightsRef, -1)} aria-label="Previous highlight">
+          <div
+            className="highlight-controls"
+            aria-label="Court highlights controls"
+          >
+            <button
+              type="button"
+              className="highlight-arrow highlight-arrow-prev"
+              onClick={() => scrollHighlights(courtHighlightsRef, -1)}
+              aria-label="Previous highlight"
+            >
               <ChevronLeft size={20} />
             </button>
-            <button type="button" className="highlight-arrow highlight-arrow-next" onClick={() => scrollHighlights(courtHighlightsRef, 1)} aria-label="Next highlight">
+            <button
+              type="button"
+              className="highlight-arrow highlight-arrow-next"
+              onClick={() => scrollHighlights(courtHighlightsRef, 1)}
+              aria-label="Next highlight"
+            >
               <ChevronRight size={20} />
             </button>
           </div>
@@ -156,52 +169,62 @@ export default function Home() {
 
         <div className="highlights-carousel">
           <div className="highlights-grid" ref={coachingHighlightsRef}>
-          <div className="highlight-card">
-            <div className="highlight-body">
-              <img
-                src={womenlog}
-                alt="Women Coaching"
-                style={{ width: "80%", height: "auto", marginLeft: "10%" }}
-              />
-              <h3 style={{ textAlign: "center" }}>Women's Coaching </h3>
+            <div className="highlight-card">
+              <div className="highlight-body">
+                <img
+                  src={womenlog}
+                  alt="Women Coaching"
+                  style={{ width: "80%", height: "auto", marginLeft: "10%" }}
+                />
+                <h3 style={{ textAlign: "center" }}>Women's Coaching </h3>
+              </div>
+            </div>
+
+            <div className="highlight-card">
+              <div className="highlight-body">
+                <img
+                  src={menlog}
+                  alt="Men Coaching"
+                  style={{ width: "50%", height: "auto", marginLeft: "25%" }}
+                />
+                <h3 style={{ textAlign: "center" }}>Men's Coaching</h3>
+              </div>
+            </div>
+
+            <div className="highlight-card">
+              <div className="highlight-body">
+                <img
+                  src={kidlog}
+                  alt="Kids Coaching"
+                  style={{ width: "50%", height: "auto", marginLeft: "25%" }}
+                />
+                <h3 style={{ textAlign: "center" }}>Kids' Coaching</h3>
+              </div>
             </div>
           </div>
-
-          <div className="highlight-card">
-            <div className="highlight-body">
-              <img
-                src={menlog}
-                alt="Men Coaching"
-                style={{ width: "50%", height: "auto", marginLeft: "25%" }}
-              />
-              <h3 style={{ textAlign: "center" }}>Men's Coaching</h3>
-
-            </div>
-          </div>
-
-          <div className="highlight-card">
-            <div className="highlight-body">
-              <img
-                src={kidlog}
-                alt="Kids Coaching"
-                style={{ width: "50%", height: "auto", marginLeft: "25%" }}
-              />
-              <h3 style={{ textAlign: "center" }}>Kids' Coaching</h3>
-            </div>
-          </div>
-          </div>
-          <div className="highlight-controls" aria-label="Coaching highlights controls">
-            <button type="button" className="highlight-arrow highlight-arrow-prev" onClick={() => scrollHighlights(coachingHighlightsRef, -1)} aria-label="Previous coaching highlight">
+          <div
+            className="highlight-controls"
+            aria-label="Coaching highlights controls"
+          >
+            <button
+              type="button"
+              className="highlight-arrow highlight-arrow-prev"
+              onClick={() => scrollHighlights(coachingHighlightsRef, -1)}
+              aria-label="Previous coaching highlight"
+            >
               <ChevronLeft size={20} />
             </button>
-            <button type="button" className="highlight-arrow highlight-arrow-next" onClick={() => scrollHighlights(coachingHighlightsRef, 1)} aria-label="Next coaching highlight">
+            <button
+              type="button"
+              className="highlight-arrow highlight-arrow-next"
+              onClick={() => scrollHighlights(coachingHighlightsRef, 1)}
+              aria-label="Next coaching highlight"
+            >
               <ChevronRight size={20} />
             </button>
           </div>
         </div>
       </section>
-
-
 
       <section className="how-it-works">
         <div className="section-head">
@@ -239,50 +262,272 @@ export default function Home() {
       </section>
 
       <footer className="site-footer">
-
-        <div className="footer-links">
-          <div className="footer-group">
-            <span className="footer-group-title">OUR STORY</span>
-            <Link to="/about/about">About</Link>
-            <Link to="/about/promise">Our Promise</Link>
-            <Link to="/about/faqs">FAQ's</Link>
-            <Link to="/about/contact">Contact Us</Link>
-            <Link to="/about/pickle-talk">Pickle Talk</Link>
+        <div
+          className="footer-grid"
+          style={{
+            maxWidth: "1200px",
+            margin: "0 auto",
+            display: "grid",
+            gridTemplateColumns: "1.4fr 1fr 1fr 1.5fr",
+            gap: "2.5rem",
+          }}
+        >
+          {/* Brand Column */}
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}
+          >
+            <div
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: "clamp(1.5rem, 4vw, 2.5rem)",
+                fontWeight: "var(--font-weight-black)",
+                color: "var(--text-primary)",
+              }}
+            >
+              thecourtyard<span style={{ color: '#D4FF59' }}>.</span>
+            </div>
+            <p
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: "0.875rem",
+                color: "var(--text-secondary)",
+                margin: "0",
+                lineHeight: "1.4",
+              }}
+            >
+              Indoor Pro Pickleball Club • Bikarnakatte, Mangalore
+            </p>
+            <div style={{ display: "inline-flex", gap: "0.5rem" }}>
+              <Link
+                to="/courts"
+                className="primary-button"
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "0.875rem",
+                  padding: "0.5rem 1rem",
+                  background: "var(--accent-lime)",
+                  color: "var(--bg-base)",
+                  borderRadius: "var(--radius)",
+                  transition: "var(--transition)",
+                }}
+              >
+                Book a Court →
+              </Link>
+            </div>
           </div>
 
-          <div className="footer-group">
-            <span className="footer-group-title">POLICIES</span>
-            <Link to="/policies/privacy">Privacy Policy</Link>
-            <Link to="/policies/terms">Terms of Service</Link>
-            <Link to="/policies/payments">Payments</Link>
-          </div>
-          <div className="footer-group">
-            <span className="footer-group-title">CONTACT INFO</span>
-            <span href="tel:+919876543210" style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px", textDecoration: "none" }}>
-              <Phone size={17} /> +918296505003, +917795171717, +919916100942
+          {/* OUR STORY Column */}
+          <div>
+            <span
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: "0.75rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "#D4FF59",
+                marginBottom: "1rem",
+                display: "block",
+              }}
+            >
+              OUR STORY
             </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", fontFamily: "var(--font-sans)" }}>
+              <Link
+                to="/about/about"
+                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
+              >
+                About
+              </Link>
+              <Link
+                to="/about/promise"
+                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
+              >
+                Our Promise
+              </Link>
+              <Link
+                to="/about/faqs"
+                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
+              >
+                FAQ's
+              </Link>
+              <Link
+                to="/about/contact"
+                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
+              >
+                Contact Us
+              </Link>
+              <Link
+                to="/about/pickle-talk"
+                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
+              >
+                Pickle Talk
+              </Link>
+            </div>
+          </div>
 
-            <span href="mailto:info@example.com" style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px", textDecoration: "none" }}>
+          {/* POLICIES Column */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", fontFamily: "var(--font-sans)" }}>
+            <span
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: "0.75rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "#D4FF59",
+                marginBottom: "1rem",
+                display: "block",
+              }}
+            >
+              POLICIES
+            </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", fontFamily: "var(--font-sans)" }}>
+              <Link
+                to="/policies/privacy"
+                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
+              >
+                Privacy Policy
+              </Link>
+              <Link
+                to="/policies/terms"
+                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
+              >
+                Terms of Service
+              </Link>
+              <Link
+                to="/policies/payments"
+                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
+              >
+                Payments
+              </Link>
+            </div>
+          </div>
+
+          {/* CONTACT INFO Column */}
+          <div style={{ fontFamily: "var(--font-sans)", gap: "0.65rem" }}>
+            <span
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: "0.75rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "#D4FF59",
+                marginBottom: "1rem",
+                display: "block",
+              }}
+            >
+              CONTACT INFO
+            </span>
+            <a
+              href="tel:+918296505003"
+              style={{
+                color: "var(--text-primary)",
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+              }}
+            >
+              <Phone size={17} /> +918296505003
+            </a>
+            <a
+              href="tel:+917795171717"
+              style={{
+                color: "var(--text-primary)",
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+              }}
+            >
+              <Phone size={17} /> +917795171717
+            </a>
+            <a
+              href="tel:+919916100942"
+              style={{
+                color: "var(--text-primary)",
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+              }}
+            >
+              <Phone size={17} /> +919916100942
+            </a>
+            <a
+              href="mailto:info@example.com"
+              style={{
+                color: "var(--text-primary)",
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+              }}
+            >
               <Mail size={17} /> info@example.com
-            </span  >
-
-            <span style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px" }}>
-              <MapPinned size={17} /> Ground of Padavu Megina Mane, Bikarnakatte, Mangalore.
-            </span>
-            <a href="https://facebook.com"><FaFacebookF />  Facebook</a>
-            <a href="https://www.instagram.com/thecourtyard.official"><FaInstagram />   Instagram</a>
-
+            </a>
+            <a
+              href="https://maps.app.goo.gl/s3QGJJGxEx5apsdQ7"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                color: "var(--text-primary)",
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                transition: "var(--transition)",
+              }}
+            >
+              <MapPinned size={17} /> Ground of Padavu Megina Mane,
+              Bikarnakatte, Mangalore
+            </a>
+            <a
+              href="https://facebook.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                color: "var(--text-primary)",
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                transition: "var(--transition)",
+              }}
+            >
+              <FaFacebookF /> Facebook
+            </a>
+            <a
+              href="https://www.instagram.com/thecourtyard.official"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                color: "var(--text-primary)",
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                transition: "var(--transition)",
+              }}
+            >
+              <FaInstagram /> Instagram
+            </a>
           </div>
-
         </div>
 
-
-        <div className="footer-note" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "20px" }}>
-        
-          <div> <p> © 2026 www.thecourtyard.in. All rights reserved</p></div>
-         
+        <div
+          className="footer-note"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "20px",
+            marginTop: "2rem",
+            fontFamily: "var(--font-sans)",
+            fontSize: "13px",
+          }}
+        >
+          <p>© 2026 www.thecourtyard.in. All rights reserved</p>
         </div>
-       
       </footer>
     </main>
   );

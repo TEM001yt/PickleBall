@@ -364,6 +364,21 @@ a:hover {
   font-style: normal;
 }
 
+.site-footer .footer-grid > div > a {
+  color: var(--text-primary);
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  transition: var(--transition);
+  font-family: var(--font-sans);
+}
+
+.site-footer .footer-grid > div > a:hover {
+  color: #D4FF59;
+}
+
 /* Uppercase kicker labels and tags - JetBrains Mono */
 .uppercase-kicker,
 .eyebrow,
