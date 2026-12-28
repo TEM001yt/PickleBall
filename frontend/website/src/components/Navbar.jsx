@@ -62,7 +62,7 @@ export default function Navbar() {
   const brandDestination = isAdmin ? "/admin" : isAdminArea ? "/admin/login" : "/";
   const toggleTheme = () => setTheme(prev => prev === "dark" ? "light" : "dark");
   return (
-    <header className="navbar">
+    <header className="navbar" style={{ borderRadius: '20px 20px 0 0', overflow: 'hidden' }}>
       <Link to={brandDestination} className="brand" onClick={closeMenu}>
         <img className="brand-logo" src={logo} alt="" />
         thecourtyard<span className="brand-dot">.</span>

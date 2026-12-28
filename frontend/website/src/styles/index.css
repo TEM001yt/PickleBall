@@ -1,0 +1,392 @@
+/* ==========================================
+   Font Face Registrations
+   ========================================== */
+
+/* NewRodin Display Font - FOT-NewRodin Pro UB */
+@font-face {
+  font-family: 'FOT-NewRodin Pro UB';
+  src: url('../assets/fonts/FOT-NewRodin Pro UB.otf') format('opentype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Plus Jakarta Sans - Variable font */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('../assets/fonts/PlusJakartaSans-VariableFont_wght.ttf') format('opentype');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* JetBrains Mono - Variable font */
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../assets/fonts/JetBrainsMono-VariableFont_wght.ttf') format('opentype');
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==========================================
+   CSS Variables
+   ========================================== */
+
+:root {
+  /* Font family variables */
+  --font-display: 'FOT-NewRodin Pro UB', serif;
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Font weights */
+  --font-weight-thin: 100;
+  --font-weight-extralight: 200;
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
+
+  /* Spacing and layout */
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+  --transition: 200ms ease;
+
+  /* Color tokens */
+  --slate-900: #0b1118;
+  --slate-800: #111824;
+  --slate-700: #1e293b;
+  --slate-600: #334155;
+  --slate-400: #94a3b8;
+  --slate-300: #cbd5e1;
+  --slate-100: #f1f5f9;
+
+  --lime-500: #84cc16;
+  --lime-400: #a3e635;
+  --lime-300: #bef264;
+
+  /* Light mode design tokens */
+  --bg-base: #ffffff;
+  --bg-card: #f8fafc;
+  --bg-elevated: #f1f5f9;
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --border-subtle: #e4e4e7;
+  --border-color: var(--border-subtle);
+  --accent-lime: #84cc16;
+  --accent-lime-hover: #a3e635;
+
+  /* Legacy aliases */
+  --bg: var(--bg-base);
+  --surface: var(--bg-base);
+  --surface-elev: var(--bg-card);
+  --border: var(--border-subtle);
+  --text: var(--text-primary);
+  --text-muted: var(--text-secondary);
+  --text-dim: var(--text-secondary);
+  --accent: var(--accent-lime);
+  --accent-hover: var(--accent-lime-hover);
+  --accent-dark: #09090b;
+
+  /* Dark mode */
+  --bg-dark: #09090b;
+  --bg-card-dark: #121215;
+  --bg-elevated-dark: #1c1c21;
+  --text-primary-dark: #fafafa;
+  --text-secondary-dark: #a1a1aa;
+  --border-subtle-dark: #27272a;
+  --border-color-dark: var(--border-subtle-dark);
+  --accent-lime-dark: #bef264;
+  --accent-lime-hover-dark: #a3e635;
+}
+
+/* Dark mode overrides */
+[data-theme="dark"] {
+  --bg-base: #09090b;
+  --bg-card: #121215;
+  --bg-elevated: #1c1c21;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --border-subtle: #27272a;
+  --border-color: var(--border-subtle);
+  --accent-lime: #bef264;
+  --accent-lime-hover: #a3e635;
+
+  --bg: var(--bg-base);
+  --surface: var(--bg-base);
+  --surface-elev: var(--bg-card);
+  --border: var(--border-subtle);
+  --text: var(--text-primary);
+  --text-muted: var(--text-secondary);
+  --text-dim: var(--text-secondary);
+  --accent: var(--accent-lime);
+  --accent-hover: var(--accent-lime-hover);
+  --accent-dark: #09090b;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: var(--font-weight-normal);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Remove excess italic from base elements */
+i, em, cite { font-style: normal; }
+button, input, textarea, select { font-style: normal; }
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* ==========================================
+   Typography Hierarchy
+   ========================================== */
+
+/* Display headings - NewRodin with italic */
+h1 {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: var(--font-weight-black);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin-top: 0;
+  margin-bottom: 0.5em;
+}
+
+h2 {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(28px, 5vw, 40px);
+  font-weight: var(--font-weight-black);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  margin-top: 0;
+  margin-bottom: 0.5em;
+}
+
+h3 {
+  font-family: var(--font-sans);
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+  letter-spacing: 0px;
+  color: var(--text-primary);
+  margin-top: 0;
+  margin-bottom: 0.5em;
+}
+
+h4 {
+  font-family: var(--font-sans);
+  font-size: clamp(16px, 2vw, 20px);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
+  letter-spacing: 0px;
+  color: var(--text-primary);
+  margin-top: 0;
+  margin-bottom: 0.5em;
+}
+
+/* Body text - Plus Jakarta Sans */
+p {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: var(--font-weight-normal);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin-top: 0;
+  margin-bottom: 1em;
+}
+
+blockquote {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin: 1.5em 0;
+}
+
+ul, ol {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin: 0 0 1em 1.5em;
+}
+
+li {
+  margin-bottom: 0.25em;
+}
+
+/* Inline text elements */
+small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+strong {
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: var(--font-weight-normal);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Numbers/data - JetBrains Mono */
+pre {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: var(--font-weight-normal);
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  padding: 16px;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+td {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: var(--font-weight-normal);
+  color: var(--text-primary);
+}
+
+dd {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* Buttons and interactive elements */
+button, input, textarea, select {
+  font-family: var(--font-sans);
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* Links */
+a {
+  font-family: var(--font-sans);
+  color: var(--accent-lime);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+a:hover {
+  color: var(--accent-lime-hover);
+}
+
+/* ==========================================
+   Component-specific typography resets
+   ========================================== */
+
+/* Remove italic from buttons */
+.btn, .btn-primary, .primary-button, .secondary-button,
+ .nav-register, .auth-button, .payment-submit, .book-court-button,
+ .event-pick-card-select {
+  font-style: normal;
+  font-family: var(--font-sans);
+}
+
+/* Navigation links */
+.nav-links a {
+  font-family: var(--font-sans);
+  font-style: normal;
+}
+
+/* Forms */
+.form-label {
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-medium);
+  font-style: normal;
+}
+
+.form-input,
+.form-select {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-style: normal;
+}
+
+/* Cards */
+.card-title {
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-semibold);
+  font-style: normal;
+}
+
+.card-text {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  font-style: normal;
+}
+
+/* Status/pill elements */
+.pill,
+.badge {
+  font-family: var(--font-sans);
+  font-style: normal;
+}
+
+/* Footer */
+.footer-note {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-style: normal;
+}
+
+/* Uppercase kicker labels and tags - JetBrains Mono */
+.uppercase-kicker,
+.eyebrow,
+.category-tag,
+.status-badge,
+.price-tag,
+.date-tag,
+.stat-value {
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-semibold);
+  font-style: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 11px;
+  color: var(--accent);
+}
+
+/* ==========================================
+   Reduced motion and accessibility
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  h1, h2, h3, h4 { transition: none; }
+  p, li, td, dd { transition: none; }
+  .highlight-card:hover { transition: none; }
+}
