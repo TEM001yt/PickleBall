@@ -1,4 +1,61 @@
 
+@font-face {
+  font-family: 'NewRodin';
+  src: url('../assets/fonts/FOT-NewRodin Pro UB.otf') format('opentype');
+  font-weight: 900;
+  font-style: normal;
+}
+
+.page-title,
+.hero h1,
+.court-highlights h2,
+.section-head h2,
+.section-title,
+.auth-card h1,
+.bookings-heading h1 {
+  font-family: 'NewRodin', sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+
+.eyebrow,
+.auth-eyebrow,
+.amenity-label,
+.footer-group-title,
+.summary-label {
+  font-family: 'NewRodin', sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.btn,
+.btn-primary,
+.primary-button,
+.secondary-button,
+.nav-register,
+.auth-button,
+.payment-submit,
+.book-court-button,
+.event-pick-card-select {
+  font-family: 'NewRodin', sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.brand,
+.footer-brand,
+.nav-links a {
+  font-family: 'NewRodin', sans-serif;
+  font-style: italic;
+  font-weight: 900;
+}
+
 * {
   margin: 0;
   padding: 0;
