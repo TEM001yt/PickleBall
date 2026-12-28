@@ -4,12 +4,20 @@ import FeedbackMessage from "../components/FeedbackMessage";
 
 export default function Community() {
   const [communities, setCommunities] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    setLoading(true);
     apiRequest("/api/communities")
-      .then(data => setCommunities(data.communities || []))
-      .catch(requestError => setError(requestError.message));
+      .then(data => {
+        setCommunities(data.communities || []);
+        setLoading(false);
+      })
+      .catch(requestError => {
+        setError(requestError.message);
+        setLoading(false);
+      });
   }, []);
 
   return (
@@ -19,7 +27,19 @@ export default function Community() {
       <p className="page-description">Follow court updates, meet players, and hear about upcoming tournaments.</p>
       <section className="community-listing">
         <FeedbackMessage>{error}</FeedbackMessage>
-        {communities.length === 0 && !error ? <p>No community links are available yet.</p> : (
+        {loading ? (
+          <div className="managed-card-list">
+            {Array(3).fill(0).map((_, i) => (
+              <article className="managed-card event-card skeleton-card" key={i}>
+                <div className="skeleton-row-first" />
+                <div className="skeleton-row-mid" />
+                <div className="skeleton-row-last" />
+              </article>
+            ))}
+          </div>
+        ) : communities.length === 0 && !error ? (
+          <p>No community links are available yet.</p>
+        ) : (
           <div className="managed-card-list">
             {communities.map(item => (
               <article className="managed-card event-card" key={item._id}>

@@ -395,7 +395,11 @@ export default function BookCourt() {
     return (
       <main className="page-container">
         <h1 className="page-title">BOOK A PICKLEBALL COURT</h1>
-        <p>{error || "Loading court availability..."}</p>
+        <section className="skeleton-card" style={{ padding: 20 }}>
+          <div className="skeleton-row skeleton-row-first" style={{ width: "70%" }} />
+          <div className="skeleton-row skeleton-row-mid" style={{ width: "50%" }} />
+          <div className="skeleton-row skeleton-row-last" style={{ width: "30%" }} />
+        </section>
         <button className="primary-button" onClick={() => navigate("/courts")}>
           Back to all courts
         </button>

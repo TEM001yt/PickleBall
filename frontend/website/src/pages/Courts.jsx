@@ -123,7 +123,26 @@ export default function Courts() {
       </div>
       <section className="availability-results">
         <div className="availability-legend"><span><i className="dot available-dot" /> Available spots</span><span><i className="dot booked-dot" /> Full</span><span><i className="dot blocked-dot" /> Unavailable / passed</span></div>
-        {loading && <p>Checking court availability...</p>}
+        {loading && (
+        <section className="availability-card skeleton-card">
+          <div className="availability-card-head">
+            <div>
+              <span className="eyebrow">INDOOR PICKLEBALL</span>
+              <h2>Loading courts...</h2>
+            </div>
+            <div className="availability-card-actions">
+              <strong>₹600<span>/hour</span></strong>
+            </div>
+          </div>
+          <div className="slot-grid">
+            {Array(6).fill(0).map((_, i) => (
+              <div key={i} className="skeleton-row skeleton-row-first" />
+            ))}
+            <div key={6} className="skeleton-row skeleton-row-mid" />
+            <div key={7} className="skeleton-row skeleton-row-last" />
+          </div>
+        </section>
+      )}
         <FeedbackMessage>{error}</FeedbackMessage>
         {!loading && !error && courts.length === 0 && <p>No courts are active. Please contact the administrator.</p>}
         <div className="availability-courts">

@@ -37,7 +37,13 @@ export default function Profile() {
   };
 
   if (loading) {
-    return <main className="page-container">Loading profile...</main>;
+    return <main className="page-container">
+        <div className="skeleton-card" style={{ padding: 20 }}>
+          <div className="skeleton-row skeleton-row-first" style={{ width: "70%" }} />
+          <div className="skeleton-row skeleton-row-mid" style={{ width: "50%" }} />
+          <div className="skeleton-row skeleton-row-last" style={{ width: "30%" }} />
+        </div>
+      </main>;
   }
 
   if (!user) {

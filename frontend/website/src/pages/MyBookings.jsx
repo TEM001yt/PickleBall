@@ -169,7 +169,22 @@ function MyBookings() {
   const filteredBookings = getFilteredBookings();
 
   if (loading) {
-    return <div className="bookings-page">Loading your bookings...</div>;
+    return (
+      <div className="bookings-page">
+        <div className="bookings-heading">
+          <p className="section-tag">YOUR ACTIVITY</p>
+          <h1>My Bookings</h1>
+          <p>Manage your upcoming pickleball sessions.</p>
+        </div>
+        <section className="booking-results">
+          <div className="skeleton-card" style={{ padding: 20 }}>
+            <div className="skeleton-row skeleton-row-first" style={{ width: "70%" }} />
+            <div className="skeleton-row skeleton-row-mid" style={{ width: "50%" }} />
+            <div className="skeleton-row skeleton-row-last" style={{ width: "30%" }} />
+          </div>
+        </section>
+      </div>
+    );
   }
 
   return (

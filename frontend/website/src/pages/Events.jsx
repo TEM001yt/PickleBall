@@ -41,6 +41,7 @@ const roundLabel = (round, total) => {
 
 export default function Events() {
   const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedEventId, setSelectedEventId] = useState("");
   const [registeredEventIds, setRegisteredEventIds] = useState(new Set());
   const [registrationModalOpen, setRegistrationModalOpen] = useState(false);
@@ -59,10 +60,12 @@ export default function Events() {
 
   const loadEvents = async () => {
     try {
+      setLoading(true);
       const data = await apiRequest("/api/events");
       const loadedEvents = data.events || [];
       setEvents(loadedEvents);
       setSelectedEventId(current => loadedEvents.some(item => item._id === current) ? current : "");
+      setLoading(false);
       if (token && user?.role === "player") {
         const entries = await apiRequest("/api/events/my-entries");
         setRegisteredEventIds(new Set(entries.eventIds || []));
@@ -136,7 +139,20 @@ export default function Events() {
       <p className="page-description">Select a tournament card to view its details and open the registration form.</p>
       <section className="events-listing">
       <FeedbackMessage>{loadError}</FeedbackMessage>
-      {events.length === 0 ? (loadError ? null : <p>No upcoming events are scheduled.</p>) : (
+      {loading ? (
+        <div className="event-pick-grid">
+          {Array(4).fill(0).map((_, i) => (
+            <article className="event-pick-card skeleton-card" key={i}>
+              <div className="event-pick-card-actions">
+                <strong>₹600<span>/court/hour</span></strong>
+              </div>
+              <div className="skeleton-row-first" />
+              <div className="skeleton-row-mid" />
+              <div className="skeleton-row-last" />
+            </article>
+          ))}
+        </div>
+      ) : events.length === 0 ? (loadError ? null : <p>No upcoming events are scheduled.</p>) : (
         <>
           <div className="event-pick-grid">
             {events.map(item => {
