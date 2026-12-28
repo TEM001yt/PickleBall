@@ -2,7 +2,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, UserRound, Sun, Moon, Crown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { clearSession, getStoredAccountType, getStoredUser, getToken, useAuthChange } from "../utils/auth";
-import logo from "../images/logo.jpg";
+import logo from "../images/rounded_corner_logo.png";
 export default function Navbar() {
   // Re-render when login/logout/role changes happen in another tab.
   useAuthChange();
@@ -20,19 +20,6 @@ export default function Navbar() {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("theme", theme);
   }, [theme]);
-
-  useEffect(() => {
-    document.title = "The Courtyard";
-
-    let favicon = document.querySelector('link[rel="icon"]');
-    if (!favicon) {
-      favicon = document.createElement("link");
-      favicon.rel = "icon";
-      document.head.appendChild(favicon);
-    }
-    favicon.type = "image/jpeg";
-    favicon.href = logo;
-  }, []);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
