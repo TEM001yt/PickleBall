@@ -141,14 +141,22 @@ export default function Events() {
       <FeedbackMessage>{loadError}</FeedbackMessage>
       {loading ? (
         <div className="event-pick-grid">
-          {Array(4).fill(0).map((_, i) => (
+          {Array(3).fill(0).map((_, i) => (
             <article className="event-pick-card skeleton-card" key={i}>
+              <span className="skeleton-card-image">
+                <span className="skeleton-row skeleton-row-first" style={{ width: "90%" }} />
+              </span>
+              <button type="button" className="event-pick-card-select">
+                <span className="event-pick-card-content">
+                  <strong className="skeleton-row skeleton-row-first" style={{ width: "60%" }} />
+                  <span className="skeleton-row skeleton-row-mid" style={{ width: "40%" }} />
+                  <span className="skeleton-row skeleton-row-last" style={{ width: "30%" }} />
+                </span>
+              </button>
               <div className="event-pick-card-actions">
-                <strong>₹600<span>/court/hour</span></strong>
+                <span className="skeleton-row skeleton-row-first" style={{ width: "50%" }} />
+                <span className="skeleton-row skeleton-row-last" style={{ width: "30%" }} />
               </div>
-              <div className="skeleton-row-first" />
-              <div className="skeleton-row-mid" />
-              <div className="skeleton-row-last" />
             </article>
           ))}
         </div>
