@@ -4340,3 +4340,98 @@ a:hover .brand-wordmark::after {
 .time-button:hover:not(:disabled) { transform: translateY(-1px); }
 .time-button:active, .date-pill:active, .availability-card:active { transform: scale(0.96); }
 .time-button.selected { transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* ---- Courts page: dark-mode date input ---- */
+#booking-date {
+  background: #0B1012;
+  color: #F4F3EE;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+  padding: 0.45rem 1rem;
+  font-family: var(--font-mono);
+  color-scheme: dark;
+}
+
+[data-theme="light"] #booking-date {
+  background: #FFFFFF;
+  color: #0F172A;
+  color-scheme: light;
+}
+
+/* ---- Courts page: short blocked-slot labels ---- */
+.slot-short-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  color: #fca5a5;
+}
+
+.slot-choice.full .slot-short-label { color: #fbbf24; }
+
+/* ---- Courts page: BOOK COURT pill + micro-interactions ---- */
+.book-court-button {
+  border-radius: 9999px;
+  padding: 0.6rem 1.35rem;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.book-court-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(212, 255, 89, 0.25);
+}
+
+.book-court-button:active { transform: scale(0.96); }
+
+.date-pill, .slot-choice {
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.date-pill:hover { transform: translateY(-2px); }
+.date-pill:active { transform: scale(0.96); }
+
+.slot-choice.available:hover { transform: translateY(-2px); border-color: #D4FF59; }
+.slot-choice.available:active { transform: scale(0.96); }
+
+/* ---- Courts page: tightened vertical density ---- */
+.availability-card { padding-top: 1rem; padding-bottom: 1rem; }
+.slot-grid { gap: 0.6rem; }
+
+@media (max-width: 390px) {
+  .slot-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ---- Booking page polish overrides ---- */
+.booking-court-banner {
+  min-height: 0 !important;
+  padding: 1rem 1.25rem !important;
+  display: inline-block !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  margin-bottom: 1rem !important;
+}
+
+.booking-summary .auth-button {
+  border-radius: 9999px !important;
+  padding: 0.9rem 1.5rem !important;
+  font-family: var(--font-mono) !important;
+  font-weight: 700 !important;
+}
+
+.booking-summary .auth-button:hover:not(:disabled) {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 24px rgba(212, 255, 89, 0.25) !important;
+}
+
+.booking-summary > p {
+  display: flex !important;
+  justify-content: space-between !important;
+  gap: 0.5rem !important;
+  margin: 12px 0 !important;
+}
+
+.booking-summary > p strong {
+  font-family: var(--font-mono) !important;
+  color: var(--text-primary) !important;
+}

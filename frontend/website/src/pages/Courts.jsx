@@ -187,8 +187,12 @@ export default function Courts() {
                       >
                         {formatTime12h(slot.startTime)}
                         <small className="slot-status" aria-hidden="true">
-                          {view.state === "blocked" && slot.blockedReason ? (
-                            <span className="slot-inline-reason">{slot.blockedReason.replace(/\n/g, " ")}</span>
+                          {view.state === "blocked" ? (
+                            <span className="slot-short-label">
+                              {/coach/i.test(slot.blockedReason || "") ? "COACHING" : "BLOCKED"}
+                            </span>
+                          ) : view.state === "full" ? (
+                            <span className="slot-short-label">FULL</span>
                           ) : (
                             <span className="slot-capacity-dots">
                               {Array.from({ length: MAX_SPOTS }, (_, index) => (
