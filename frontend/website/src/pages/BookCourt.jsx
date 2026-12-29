@@ -484,7 +484,7 @@ export default function BookCourt() {
                     }
                   }}
                 >
-                  {formatTime12h(slot.startTime)} ({capacityLabel(slot)})
+                  {formatTime12h(slot.startTime)}
                 </button>
               );
             })}
@@ -498,12 +498,6 @@ export default function BookCourt() {
           <div className="pill-row duration-pills" role="group" aria-label="Duration">
             {[1, 2, 3, 4].map((n) => {
               const disabled = startTime !== "" && n > maxDuration;
-              const disabledReason =
-                disabled
-                  ? startHour + n > closingHour
-                    ? "past closing hours"
-                    : "consecutive slot is booked or past closing hours"
-                  : "";
               return (
                 <button
                   type="button"
@@ -517,11 +511,20 @@ export default function BookCourt() {
               );
             })}
           </div>
-          {startTime && [2, 3, 4].some((n) => n > maxDuration) && (
-            <p className="pill-reason">
-              2h+ unavailable: consecutive slot is booked or past closing hours
-            </p>
-          )}
+          {(() => {
+            if (!startTime) return null;
+            const disabledDurations = [1,2,3,4].filter((n) => n > maxDuration);
+            if (disabledDurations.length === 0) return null;
+            const minD = Math.min(...disabledDurations);
+            const maxD = Math.max(...disabledDurations);
+            const contiguous = disabledDurations.length === maxD - minD + 1;
+            let msg;
+            if (minD === 2 && maxD === 4 && contiguous) msg = "2+ hours unavailable: consecutive slot is booked or past closing";
+            else if (minD === 3 && maxD === 4 && contiguous) msg = "3–4 hours unavailable: extends past closing or hits a booked slot";
+            else if (minD === 4 && maxD === 4) msg = "4 hours unavailable: extends past 11:00 PM closing";
+            else msg = `${disabledDurations.join(", ")} hours unavailable`;
+            return <p className="pill-reason">{msg}</p>;
+          })()}
           {startTime && maxDuration === 0 && (
             <p className="error-message">
               This start time can no longer be booked. Please choose another

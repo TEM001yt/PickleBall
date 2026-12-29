@@ -4435,3 +4435,23 @@ a:hover .brand-wordmark::after {
   font-family: var(--font-mono) !important;
   color: var(--text-primary) !important;
 }
+
+/* ---- Booking page: time-slot hover vs selected contrast ---- */
+.time-button:hover:not(:disabled):not(.selected):not(.in-block) {
+  background: rgba(212, 255, 89, 0.12) !important;
+  border-color: #D4FF59 !important;
+  color: #F4F3EE !important;
+  transform: translateY(-1px) !important;
+}
+
+.time-button.selected, .time-button.in-block {
+  background: #D4FF59 !important;
+  color: #090D0E !important;
+}
+
+/* ---- Booking page: disclaimer normal block flow ---- */
+.booking-policy-note {
+  display: block !important;
+  text-align: center !important;
+  line-height: 1.5 !important;
+}
