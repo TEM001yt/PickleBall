@@ -208,14 +208,21 @@ export default function MyMembership() {
             type="button"
             className="membership-renew-btn"
             style={{
-              border: "1.5px solid #D4FF59 !important",
-              background: "rgba(212,255,89,0.08) !important",
-              color: "#D4FF59 !important",
-              borderRadius: "9999px !important",
-              padding: "0.7rem 1.45rem !important",
-              fontFamily: "var(--font-mono) !important",
-              fontWeight: "700 !important",
+              marginTop: "1.35rem",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              border: "1.5px solid #D4FF59",
+              background: "rgba(212, 255, 89, 0.08)",
+              color: "#D4FF59",
+              borderRadius: "9999px",
+              padding: "0.7rem 1.45rem",
+              fontFamily: "var(--font-mono)",
+              fontSize: "0.8rem",
+              fontWeight: 700,
+              letterSpacing: "0.08em",
               textTransform: "uppercase",
+              cursor: "pointer",
             }}
             onClick={() =>
               navigate(`/subscription/checkout?plan=${subscription.planType}`)
