@@ -144,6 +144,15 @@ export default function Subscription() {
         .subscription-plan-card.is-disabled .subscription-plan-cta {
           opacity: 0.45;
         }
+        .subscription-page .subscription-plan-grid {
+          display: grid !important;
+          grid-template-columns: 1fr !important;
+          max-width: 520px !important;
+          margin: 0 auto !important;
+        }
+        .subscription-page .subscription-price {
+          white-space: nowrap;
+        }
       `}</style>
 
       <section className="subscription-hero">
@@ -175,31 +184,20 @@ export default function Subscription() {
         ) : error ? (
           <p className="error-message">{error}</p>
         ) : (
-          <div className="subscription-plan-grid">
-            {["student", "adult"].map((planType) => {
+          <div className="subscription-plan-grid" style={{ maxWidth: "560px", margin: "0 auto" }}>
+            {["adult"].map((planType) => {
               const plan = plans.find((item) => item.planType === planType);
-              const fallbackPrice = planType === "student" ? 2000 : 8000;
-              const title =
-                planType === "student"
-                  ? "STUDENT MEMBERSHIP"
-                  : "ADULT MEMBERSHIP";
+              const fallbackPrice = 8000;
+              const title = "CLUB MEMBERSHIP";
               const planBenefits = plan?.benefits?.length
                 ? plan.benefits
-                : planType === "student"
-                  ? [
-                      "Student ID verification required",
-                      "Membership booking access",
-                      "Booking history",
-                      "Membership validity tracking",
-                      "Student-exclusive benefits",
-                    ]
-                  : [
-                      "Priority booking",
-                      "Membership booking access",
-                      "Booking history",
-                      "Membership validity tracking",
-                      "Exclusive member benefits",
-                    ];
+                : [
+                    "Priority booking",
+                    "Membership booking access",
+                    "Booking history",
+                    "Membership validity tracking",
+                    "Exclusive member benefits",
+                  ];
               const isDisabled = !plan?.durationDays || !plan?.totalHours;
 
               return (

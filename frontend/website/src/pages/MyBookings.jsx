@@ -189,10 +189,43 @@ function MyBookings() {
 
   return (
     <div className="bookings-page">
+      <style>{`
+        .bookings-page .section-tag {
+          font-family: var(--font-mono) !important;
+          letter-spacing: 0.12em !important;
+          text-transform: uppercase !important;
+        }
+        .bookings-page h1 {
+          font-family: var(--font-display) !important;
+          font-weight: 900 !important;
+          font-style: italic !important;
+          text-transform: uppercase !important;
+          letter-spacing: -0.02em !important;
+        }
+        .bookings-page .filter-count,
+        .bookings-page .date-with-pill strong,
+        .bookings-page .detail-item strong,
+        .bookings-page .my-booking-details strong {
+          font-family: var(--font-mono) !important;
+        }
+        .empty-bookings {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          justify-content: center !important;
+          text-align: center !important;
+          padding: 3rem 1.5rem !important;
+          width: 100% !important;
+        }
+        .booking-filter-tabs {
+          flex-wrap: wrap !important;
+          gap: 0.65rem !important;
+        }
+      `}</style>
       <div className="bookings-heading">
         <div>
           <p className="section-tag">YOUR ACTIVITY</p>
-          <h1>My Bookings</h1>
+          <h1>MY BOOKINGS</h1>
           <p>Manage your upcoming pickleball sessions.</p>
         </div>
 
@@ -248,16 +281,35 @@ function MyBookings() {
               ? "Cancelled bookings will appear here."
               : "Your court reservations will appear here."}
           </p>
-          {activeFilter !== "all" && (
-            <button className="book-more-btn" onClick={() => setActiveFilter("all")}>
-              View All Bookings
-            </button>
-          )}
-          {activeFilter === "all" && (
-            <Link to="/courts" className="book-more-btn">
-              Explore Courts
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0.85rem", marginTop: "1.5rem" }}>
+            {activeFilter !== "all" && filterCounts.all > 0 && (
+              <button
+                className="book-more-btn"
+                onClick={() => setActiveFilter("all")}
+                style={{
+                  background: "transparent",
+                  border: "1.5px solid rgba(255, 255, 255, 0.2)",
+                  color: "#F4F3EE",
+                  borderRadius: "9999px",
+                }}
+              >
+                View All Bookings
+              </button>
+            )}
+            <Link
+              to="/courts"
+              className="book-more-btn"
+              style={{
+                background: "#D4FF59",
+                color: "#090D0E",
+                fontWeight: 700,
+                borderRadius: "9999px",
+                textDecoration: "none",
+              }}
+            >
+              Book a Court →
             </Link>
-          )}
+          </div>
         </div>
       )) : (
         <div className="my-bookings-list">

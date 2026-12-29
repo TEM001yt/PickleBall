@@ -169,7 +169,7 @@ export default function Home() {
 
         <div className="highlights-carousel">
           <div className="highlights-grid" ref={coachingHighlightsRef}>
-            <div className="highlight-card">
+            <Link to="/coaching" className="highlight-card" style={{ textDecoration: "none" }}>
               <div className="highlight-body">
                 <img
                   src={womenlog}
@@ -178,9 +178,9 @@ export default function Home() {
                 />
                 <h3 style={{ textAlign: "center" }}>Women's Coaching </h3>
               </div>
-            </div>
+            </Link>
 
-            <div className="highlight-card">
+            <Link to="/coaching" className="highlight-card" style={{ textDecoration: "none" }}>
               <div className="highlight-body">
                 <img
                   src={menlog}
@@ -189,9 +189,9 @@ export default function Home() {
                 />
                 <h3 style={{ textAlign: "center" }}>Men's Coaching</h3>
               </div>
-            </div>
+            </Link>
 
-            <div className="highlight-card">
+            <Link to="/coaching" className="highlight-card" style={{ textDecoration: "none" }}>
               <div className="highlight-body">
                 <img
                   src={kidlog}
@@ -200,7 +200,7 @@ export default function Home() {
                 />
                 <h3 style={{ textAlign: "center" }}>Kids' Coaching</h3>
               </div>
-            </div>
+            </Link>
           </div>
           <div
             className="highlight-controls"

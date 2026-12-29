@@ -76,8 +76,8 @@ export default function Navbar() {
             </>
           ) : isAdminArea ? null : (
             <>
-              <NavLink to="/" onClick={closeMenu}>Home</NavLink>
               <NavLink to={isSignedIn ? "/courts" : "/login"} onClick={closeMenu}>Book a Court</NavLink>
+              <NavLink to="/coaching" onClick={closeMenu}>Coaching</NavLink>
               <NavLink to="/subscription" onClick={closeMenu}>
                 <Crown size={16} /> Subscription
               </NavLink>
