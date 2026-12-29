@@ -521,7 +521,8 @@ export default function BookCourt() {
                       ) : slot.remainingCapacity === 2 ? (
                         "2 left"
                       ) : "1 left"
-                    )}
+                    }
+                    </span>
                   )}
                 </button>
               );
