@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   BellRing,
   CalendarCheck,
+  CheckCircle2,
   Crown,
   History,
   RotateCcw,
@@ -73,11 +74,19 @@ export default function Subscription() {
     },
   ];
 
-  const steps = [
-    "Choose your subscription plan.",
-    "Complete payment.",
-    "Membership gets activated.",
-    "Start booking your PickleBall court.",
+  const highlights = [
+    {
+      title: "Pre-loaded Court Hours",
+      text: "Book sessions directly from your membership balance with zero per-game checkout.",
+    },
+    {
+      title: "Priority Court Access",
+      text: "Reserve high-demand evening and weekend slots ahead of standard bookings.",
+    },
+    {
+      title: "Club Tournaments & Perks",
+      text: "Unlock member-only events, renewal tracking, and exclusive club offers.",
+    },
   ];
 
   return (
@@ -94,13 +103,80 @@ export default function Subscription() {
         }
         .subscription-page .eyebrow,
         .subscription-page .subscription-price,
-        .subscription-page .subscription-step-card > span {
+        .subscription-page .subscription-step-card > span,
+        .subscription-page .mini-step-number {
           font-family: var(--font-mono) !important;
           font-style: normal !important;
         }
         .subscription-page .eyebrow {
           letter-spacing: 0.12em;
           text-transform: uppercase;
+          display: block;
+          margin-bottom: 0.5rem;
+        }
+        .subscription-hero-split {
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 3rem 1.5rem 2rem;
+          display: grid;
+          grid-template-columns: 1.1fr 0.9fr;
+          gap: 3rem;
+          align-items: start;
+        }
+        @media (max-width: 900px) {
+          .subscription-hero-split {
+            grid-template-columns: 1fr;
+            gap: 2.5rem;
+            padding-top: 2rem;
+          }
+        }
+        .subscription-hero-left {
+          display: flex;
+          flex-direction: column;
+        }
+        .subscription-hero-left h1 {
+          font-size: clamp(2.5rem, 6vw, 4rem);
+          margin-bottom: 1rem;
+        }
+        .subscription-hero-left p {
+          font-size: 1.15rem;
+          margin-bottom: 2.5rem;
+          opacity: 0.9;
+        }
+        .subscription-mini-steps {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 1.5rem 1rem;
+          border-top: 1px solid rgba(255,255,255,0.1);
+          padding-top: 2rem;
+        }
+        [data-theme="light"] .subscription-mini-steps {
+          border-top-color: rgba(0,0,0,0.1);
+        }
+        @media (min-width: 600px) {
+          .subscription-mini-steps {
+            grid-template-columns: repeat(4, 1fr);
+          }
+        }
+        .mini-step-item {
+          display: flex;
+          flex-direction: column;
+          gap: 0.4rem;
+        }
+        .mini-step-number {
+          font-size: 0.75rem;
+          color: #D4FF59;
+          font-weight: 600;
+        }
+        [data-theme="light"] .mini-step-number {
+          color: #15803D;
+        }
+        .mini-step-text {
+          font-size: 0.8rem;
+          line-height: 1.3;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.02em;
         }
         .subscription-plan-card.is-clickable {
           cursor: pointer;
@@ -147,45 +223,92 @@ export default function Subscription() {
         .subscription-page .subscription-plan-grid {
           display: grid !important;
           grid-template-columns: 1fr !important;
-          max-width: 520px !important;
-          margin: 0 auto !important;
+          width: 100% !important;
         }
         .subscription-page .subscription-price {
           white-space: nowrap;
         }
+        .subscription-benefit-grid {
+          padding: 2rem 1.5rem 3.5rem !important;
+          gap: 1rem !important;
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+        }
+        @media (max-width: 1000px) {
+          .subscription-benefit-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+        @media (max-width: 600px) {
+          .subscription-benefit-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+        .subscription-benefit-card {
+          padding: 1.25rem !important;
+        }
+        .subscription-highlight-list {
+          display: flex;
+          flex-direction: column;
+          gap: 1.25rem;
+        }
+        .highlight-item {
+          display: flex;
+          align-items: flex-start;
+          gap: 1rem;
+        }
+        .highlight-icon {
+          color: #D4FF59;
+          flex-shrink: 0;
+          margin-top: 0.15rem;
+        }
+        [data-theme="light"] .highlight-icon {
+          color: #15803D;
+        }
+        .highlight-title {
+          font-family: var(--font-display) !important;
+          font-weight: 900 !important;
+          font-style: italic !important;
+          text-transform: uppercase;
+          font-size: 1.1rem;
+          margin-bottom: 0.25rem;
+          line-height: 1.2;
+        }
+        .highlight-text {
+          font-size: 0.9rem;
+          line-height: 1.4;
+          opacity: 0.85;
+        }
       `}</style>
 
-      <section className="subscription-hero">
-        <div className="subscription-hero-content">
+      <section className="subscription-hero-split">
+        <div className="subscription-hero-left">
           <span className="eyebrow">MEMBER ACCESS</span>
           <h1>PICKLEBALL MEMBERSHIP</h1>
           <p>Play More. Pay Less. Be a Member!</p>
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() =>
-              document
-                .querySelector("#subscription-plans")
-                ?.scrollIntoView({ behavior: "smooth" })
-            }
-          >
-            View memberships <ArrowRight size={18} />
-          </button>
+          <div className="subscription-highlight-list">
+            {highlights.map(({ title, text }) => (
+              <div className="highlight-item" key={title}>
+                <CheckCircle2 size={20} className="highlight-icon" />
+                <div className="highlight-content">
+                  <h3 className="highlight-title">{title}</h3>
+                  <p className="highlight-text">{text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      </section>
-
-      <section className="subscription-section" id="subscription-plans">
-        <div className="subscription-section-heading">
-          <span className="eyebrow">CHOOSE YOUR PLAN</span>
-          <h2>Membership plans</h2>
-        </div>
-        {loading ? (
-          <p className="subscription-loading">Loading memberships...</p>
-        ) : error ? (
-          <p className="error-message">{error}</p>
-        ) : (
-          <div className="subscription-plan-grid" style={{ maxWidth: "560px", margin: "0 auto" }}>
-            {["adult"].map((planType) => {
+        <div className="subscription-hero-right">
+          {loading ? (
+            <p className="subscription-loading">Loading memberships...</p>
+          ) : error ? (
+            <p className="error-message">{error}</p>
+          ) : (
+            <div
+              className="subscription-plan-grid"
+              style={{ maxWidth: "520px", margin: "0 auto" }}
+            >
+              {["adult"].map((planType) => {
               const plan = plans.find((item) => item.planType === planType);
               const fallbackPrice = 8000;
               const title = "CLUB MEMBERSHIP";
@@ -258,7 +381,8 @@ export default function Subscription() {
               );
             })}
           </div>
-        )}
+          )}
+        </div>
       </section>
 
       <section className="subscription-section">
@@ -272,21 +396,6 @@ export default function Subscription() {
               <Icon size={24} />
               <h3>{title}</h3>
               <p>{text}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="subscription-section subscription-how">
-        <div className="subscription-section-heading">
-          <span className="eyebrow">HOW IT WORKS</span>
-          <h2>Join in four simple steps</h2>
-        </div>
-        <div className="subscription-step-grid">
-          {steps.map((step, index) => (
-            <article className="subscription-step-card" key={step}>
-              <span>{String(index + 1).padStart(2, "0")}</span>
-              <p>{step}</p>
             </article>
           ))}
         </div>

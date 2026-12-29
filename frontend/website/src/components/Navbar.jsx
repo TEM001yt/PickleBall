@@ -1,5 +1,5 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, UserRound, Sun, Moon, Crown } from "lucide-react";
+import { Menu, X, UserRound, Sun, Moon } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { clearSession, getStoredAccountType, getStoredUser, getToken, useAuthChange } from "../utils/auth";
 import logo from "../images/rounded_corner_logo.png";
@@ -77,7 +77,7 @@ export default function Navbar() {
     <header className="navbar" style={{ borderRadius: '20px 20px 0 0', overflow: 'hidden' }}>
       <Link to={brandDestination} className="brand" onClick={closeMenu}>
         <img className="brand-logo" src={logo} alt="" />
-        thecourtyard<span className="brand-dot"></span>
+        <span className="brand-wordmark">thecourtyard</span><span className="brand-dot"></span>
       </Link>
 
       <button
@@ -120,13 +120,11 @@ export default function Navbar() {
             <>
               <NavLink to={isSignedIn ? "/courts" : "/login"} onClick={closeMenu}>Book a Court</NavLink>
               <NavLink to="/coaching" onClick={closeMenu}>Coaching</NavLink>
-              <NavLink to="/subscription" onClick={closeMenu}>
-                <Crown size={16} /> Subscription
-              </NavLink>
-              {user && <NavLink to="/my-bookings" onClick={closeMenu}>My Bookings</NavLink>}
-              {user && <NavLink to="/my-membership" onClick={closeMenu}>My Membership</NavLink>}
+              <NavLink to="/subscription" onClick={closeMenu}>Subscription</NavLink>
               <NavLink to="/events" onClick={closeMenu}>Events</NavLink>
               <NavLink to="/community" onClick={closeMenu}>Community</NavLink>
+              {user && <NavLink to="/my-bookings" onClick={closeMenu}>My Bookings</NavLink>}
+              {user && <NavLink to="/my-membership" onClick={closeMenu}>My Membership</NavLink>}
             </>
           )}
         </nav>
