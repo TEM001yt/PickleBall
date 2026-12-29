@@ -55,25 +55,32 @@
 }
 
 .auth-button.membership-renew-btn {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  border-radius: 9999px;
-  border: 1.5px solid #D4FF59;
-  background: rgba(212, 255, 89, 0.08);
-  color: #D4FF59;
-  padding: 0.5rem 1.5rem;
-  font-size: 0.875rem;
+  font-family: var(--font-mono) !important;
+  text-transform: uppercase !important;
+  border-radius: 9999px !important;
+  border: 1.5px solid #D4FF59 !important;
+  background: rgba(212, 255, 89, 0.08) !important;
+  color: #D4FF59 !important;
+  padding: 0.7rem 1.45rem !important;
+  font-weight: 700 !important;
   transition: all 0.2s;
 }
 
 .auth-button.membership-renew-btn:hover {
-  background: #D4FF59;
-  color: #090D0E;
+  background: #D4FF59 !important;
+  color: #090D0E !important;
+  transform: translateY(-2px);
 }
 
 .auth-button.membership-renew-btn:hover[data-theme="light"] {
-  background: #15803D;
-  color: #090D0E;
+  border-color: #15803D !important;
+  background: rgba(21, 128, 61, 0.08) !important;
+  color: #14532D !important;
+}
+
+.auth-button.membership-renew-btn:hover[data-theme="light"]:hover {
+  background: #15803D !important;
+  color: #FFFFFF !important;
 }
 
 /* Court Hours Progress Bar */

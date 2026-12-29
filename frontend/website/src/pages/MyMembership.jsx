@@ -122,7 +122,17 @@ export default function MyMembership() {
           </dl>
           <button
             type="button"
-            className="auth-button membership-renew-btn"
+            className="membership-renew-btn"
+            style={{
+              border: "1.5px solid #D4FF59 !important",
+              background: "rgba(212,255,89,0.08) !important",
+              color: "#D4FF59 !important",
+              borderRadius: "9999px !important",
+              padding: "0.7rem 1.45rem !important",
+              fontFamily: "var(--font-mono) !important",
+              fontWeight: "700 !important",
+              textTransform: "uppercase",
+            }}
             onClick={() => navigate(`/subscription/checkout?plan=${subscription.planType}`)}
           >
             <RotateCcw size={17} /> Renew membership
