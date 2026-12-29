@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, UserRound, Sun, Moon, Crown } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { clearSession, getStoredAccountType, getStoredUser, getToken, useAuthChange } from "../utils/auth";
 import logo from "../images/rounded_corner_logo.png";
 export default function Navbar() {
@@ -40,6 +40,8 @@ export default function Navbar() {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const navRef = useRef(null);
+  const [pill, setPill] = useState({ left: 0, width: 0, height: 0, opacity: 0 });
   const user = getStoredUser();
   const isSignedIn = Boolean(getToken());
   const isAdminArea = location.pathname.startsWith("/admin");
@@ -48,6 +50,27 @@ export default function Navbar() {
   const logout = () => { clearSession(); closeMenu(); navigate("/"); window.location.reload(); };
   const brandDestination = isAdmin ? "/admin" : isAdminArea ? "/admin/login" : "/";
   const toggleTheme = () => setTheme(prev => prev === "dark" ? "light" : "dark");
+
+  useEffect(() => {
+    const updatePill = () => {
+      const nav = navRef.current;
+      if (!nav) return;
+      const active = nav.querySelector("a.active, [aria-current='page']");
+      if (!active || location.pathname === "/") {
+        setPill((p) => ({ ...p, opacity: 0 }));
+        return;
+      }
+      setPill({
+        left: active.offsetLeft - 4,
+        width: active.offsetWidth + 8,
+        height: active.offsetHeight + 4,
+        opacity: 1,
+      });
+    };
+    updatePill();
+    window.addEventListener("resize", updatePill);
+    return () => window.removeEventListener("resize", updatePill);
+  }, [location.pathname]);
   return (
     <header className="navbar" style={{ borderRadius: '20px 20px 0 0', overflow: 'hidden' }}>
       <Link to={brandDestination} className="brand" onClick={closeMenu}>
@@ -65,7 +88,24 @@ export default function Navbar() {
       </button>
 
       <div className={menuOpen ? "mobile-menu open" : "mobile-menu"}>
-        <nav className="nav-links">
+        <nav className="nav-links" ref={navRef} style={{ position: "relative" }}>
+          <span
+            className="nav-sliding-pill"
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              top: "50%",
+              transform: "translateY(-50%)",
+              left: pill.left,
+              width: pill.width,
+              height: pill.height,
+              borderRadius: "9999px",
+              pointerEvents: "none",
+              opacity: pill.opacity,
+              transition:
+                "left 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease",
+            }}
+          />
           {isAdmin ? (
             <>
               <NavLink to="/admin" end onClick={closeMenu}>Dashboard</NavLink>
@@ -104,10 +144,7 @@ export default function Navbar() {
               <Link to="/admin/login" className="login-link">Admin Login</Link>
             ) : null
           ) : user ? (
-            <>
-              <Link to="/profile" className="login-link">{user.name || "Account"}</Link>
-              <button className="nav-logout" onClick={logout}>Logout</button>
-            </>
+            <Link to="/profile" className="login-link">{user.name || "Account"}</Link>
           ) : (
             <Link to="/register" className="nav-register">
               <UserRound size={17} />Join Now

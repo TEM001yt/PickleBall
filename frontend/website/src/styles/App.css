@@ -235,28 +235,27 @@ a {
   font-family: var(--font-sans);
 }
 
+.nav-sliding-pill {
+  border: 2px solid #D4FF59;
+  background: rgba(212, 255, 89, 0.08);
+}
+[data-theme="light"] .nav-sliding-pill {
+  border: 2px solid #15803D;
+  background: rgba(163, 230, 53, 0.18);
+}
 .nav-links a.active,
 .nav-links a[aria-current="page"] {
   color: #D4FF59;
-  border: 2px solid #D4FF59;
-  background: rgba(212, 255, 89, 0.1);
-  border-radius: 9999px;
-  padding: 0.35rem 1.05rem;
-  font-family: var(--font-display);
-  font-style: normal !important;
   font-weight: 800;
-  font-size: 0.8rem;
   letter-spacing: 0.03em;
 }
-
 [data-theme="light"] .nav-links a.active,
 [data-theme="light"] .nav-links a[aria-current="page"] {
-  color: #11181C;
-  border: 2px solid #1B3B1E;
-  background: rgba(212, 255, 89, 0.45);
+  color: #14532D;
 }
-
 .nav-links a:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 9999px;
   color: var(--accent-lime);
 }
 
