@@ -16,7 +16,11 @@ router.get("/me", protect, playerOnly, (req, res) => {
             email: req.user.email,
             phone: req.user.phone,
             role: req.user.role,
-            createdAt: req.user.createdAt
+            createdAt: req.user.createdAt,
+            profilePic: req.user.profilePic,
+            skillLevel: req.user.skillLevel,
+            location: req.user.location,
+            bio: req.user.bio
         }
     });
 });
@@ -31,7 +35,8 @@ router.put("/me", protect, playerOnly, async (req, res) => {
             "location",
             "phone",
             "bio",
-            "preferredPosition"
+            "preferredPosition",
+            "profilePic"
         ];
 
         const updates = req.body;
@@ -72,7 +77,8 @@ router.put("/me", protect, playerOnly, async (req, res) => {
                 location: req.user.location,
                 phone: req.user.phone,
                 bio: req.user.bio,
-                preferredPosition: req.user.preferredPosition
+                preferredPosition: req.user.preferredPosition,
+                profilePic: req.user.profilePic
             }
         });
 

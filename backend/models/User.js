@@ -60,6 +60,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["Singles", "Doubles", "Both"],
       default: "Both"
+    },
+
+    profilePic: {
+      type: String,
+      default: ""
     }
   },
   

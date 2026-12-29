@@ -44,6 +44,8 @@ export default function Navbar() {
   const [pill, setPill] = useState({ left: 0, width: 0, height: 0, opacity: 0 });
   const user = getStoredUser();
   const isSignedIn = Boolean(getToken());
+  const avatarSrc = user?.profilePic || user?.avatar || user?.picture || user?.image;
+  const initial = (user?.name || "A").charAt(0).toUpperCase();
   const isAdminArea = location.pathname.startsWith("/admin");
   const isAdmin = isAdminArea && isSignedIn && getStoredAccountType() === "admin";
   const closeMenu = () => setMenuOpen(false);
@@ -144,7 +146,9 @@ export default function Navbar() {
               <Link to="/admin/login" className="login-link">Admin Login</Link>
             ) : null
           ) : user ? (
-            <Link to="/profile" className="login-link">{user.name || "Account"}</Link>
+            <Link to="/profile" className="login-link" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: "9999px", border: "1.5px solid #D4FF59", overflow: "hidden", background: "rgba(212,255,89,0.12)", color: "#D4FF59", fontWeight: 900, textDecoration: "none" }}>
+              {avatarSrc ? <img src={avatarSrc} alt={user?.name || "Account"} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : initial}
+            </Link>
           ) : (
             <Link to="/register" className="nav-register">
               <UserRound size={17} />Join Now
