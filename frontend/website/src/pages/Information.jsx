@@ -1,4 +1,5 @@
 import { Navigate, useParams } from "react-router-dom";
+import BackButton from "../components/BackButton.jsx";
 
 const informationContent = {
   about: {
@@ -96,6 +97,9 @@ export default function Information() {
 
   return (
     <main className="information-page">
+      <div style={{ marginBottom: "1.5rem" }}>
+        <BackButton />
+      </div>
       <span className="eyebrow">THE COURTYARD</span>
       <h1 className="page-title">{information.title}</h1>
       <article className="information-content">{information.content}</article>

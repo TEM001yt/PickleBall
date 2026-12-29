@@ -1,4 +1,5 @@
 import { Navigate, useParams } from "react-router-dom";
+import BackButton from "../components/BackButton.jsx";
 
 const policyContent = {
   privacy: {
@@ -70,6 +71,9 @@ export default function Policies({ forcedSection }) {
 
   return (
     <main className="policy-page">
+      <div style={{ marginBottom: "1.5rem" }}>
+        <BackButton />
+      </div>
       <span className="eyebrow">THE COURTYARD</span>
       <h1 className="page-title">{policy.title}</h1>
       <article className="policy-content">{policy.content}</article>

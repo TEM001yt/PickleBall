@@ -465,7 +465,7 @@ export default function Home() {
                 <span>info@example.com</span>
               </a>
               <a
-                href="https://goo.gl"
+                href="https://www.google.com/maps/place/TheCourtyard-+Pickleball+Court/@12.8713084,74.8694469,14z/data=!4m6!3m5!1s0x3ba35bb02520e79b:0x4b3524c098f4c563!8m2!3d12.8856062!4d74.8665164!16s%2Fg%2F11z1k8krzd?entry=ttu"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-link"
