@@ -494,29 +494,34 @@ export default function BookCourt() {
               No available start times for this date.
             </p>
           )}
-          <label htmlFor="duration">Duration</label>
-          <select
-            id="duration"
-            className="booking-input"
-            value={duration}
-            disabled={!startTime}
-            onChange={(e) => setDuration(Number(e.target.value))}
-          >
+          <label>Duration</label>
+          <div className="pill-row duration-pills" role="group" aria-label="Duration">
             {[1, 2, 3, 4].map((n) => {
               const disabled = startTime !== "" && n > maxDuration;
-              const reason = disabled
-                ? startHour + n > closingHour
-                  ? " — past closing"
-                  : " — unavailable"
-                : "";
+              const disabledReason =
+                disabled
+                  ? startHour + n > closingHour
+                    ? "past closing hours"
+                    : "consecutive slot is booked or past closing hours"
+                  : "";
               return (
-                <option key={n} value={n} disabled={disabled}>
+                <button
+                  type="button"
+                  key={n}
+                  className={`pill-button${duration === n ? " active" : ""}${disabled ? " disabled" : ""}`}
+                  disabled={disabled || !startTime}
+                  onClick={() => !disabled && startTime && setDuration(n)}
+                >
                   {n} {n === 1 ? "hour" : "hours"}
-                  {reason}
-                </option>
+                </button>
               );
             })}
-          </select>
+          </div>
+          {startTime && [2, 3, 4].some((n) => n > maxDuration) && (
+            <p className="pill-reason">
+              2h+ unavailable: consecutive slot is booked or past closing hours
+            </p>
+          )}
           {startTime && maxDuration === 0 && (
             <p className="error-message">
               This start time can no longer be booked. Please choose another
@@ -529,23 +534,28 @@ export default function BookCourt() {
               available from {formatTime12h(startTime)}.
             </p>
           )}
-          <label htmlFor="players">Players in your booking</label>
-          <select
-            id="players"
-            className="booking-input"
-            value={playerCount}
-            onChange={(e) => {
-              const count = Number(e.target.value);
-              setPlayerCount(count);
-              if (count !== 2) setBookWholeCourt(false);
-            }}
-          >
-            {playerOptions.map((n) => (
-              <option key={n} value={n}>
-                {n} {n === 1 ? "player" : "players"}
-              </option>
-            ))}
-          </select>
+          <label>Players in your booking</label>
+          <div className="pill-row players-pills" role="group" aria-label="Players in your booking">
+            {[1, 2, 3, 4].map((n) => {
+              const disabled = n > availablePlayers;
+              return (
+                <button
+                  type="button"
+                  key={n}
+                  className={`pill-button${playerCount === n ? " active" : ""}${disabled ? " disabled" : ""}`}
+                  disabled={disabled || !startTime}
+                  onClick={() => {
+                    if (disabled || !startTime) return;
+                    const count = n;
+                    setPlayerCount(count);
+                    if (count !== 2) setBookWholeCourt(false);
+                  }}
+                >
+                  {n} {n === 1 ? "Player" : "Players"}
+                </button>
+              );
+            })}
+          </div>
           {playerCount === 2 && (
             <div className="whole-court-option">
               <label

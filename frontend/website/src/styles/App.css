@@ -4267,3 +4267,76 @@ a:hover .brand-wordmark::after {
   border-color: #15803D;
   color: #14532D;
 }
+
+/* ---- Animated interactive pills (Duration / Players) ---- */
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.pill-button {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: #F4F3EE;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  padding: 0.55rem 1.25rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pill-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #D4FF59;
+}
+
+.pill-button:active {
+  transform: scale(0.96);
+}
+
+.pill-button.active {
+  background: #D4FF59;
+  color: #090D0E;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(212, 255, 89, 0.22);
+  border-color: #D4FF59;
+}
+
+.pill-button.disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+[data-theme="light"] .pill-button {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0F172A;
+}
+
+[data-theme="light"] .pill-button.active {
+  background: #15803D;
+  color: #FFFFFF;
+  box-shadow: 0 4px 16px rgba(21, 128, 61, 0.22);
+  border-color: #15803D;
+}
+
+.pill-reason {
+  font-size: 0.8rem;
+  color: #fca5a5;
+  margin: 0 0 0.75rem;
+}
+
+/* ---- Micro-animations for court cards, date pills, time slots ---- */
+.availability-card, .date-pill, .time-button {
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.availability-card:hover { transform: translateY(-2px); }
+.date-pill:hover:not(.active) { transform: translateY(-1px); }
+.time-button:hover:not(:disabled) { transform: translateY(-1px); }
+.time-button:active, .date-pill:active, .availability-card:active { transform: scale(0.96); }
+.time-button.selected { transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
