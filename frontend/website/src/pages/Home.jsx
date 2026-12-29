@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 import { useRef } from "react";
 import {
   ArrowRight,
@@ -261,269 +261,274 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="site-footer">
+      <footer
+        className="site-footer"
+        style={{
+          padding: "3.5rem 1.5rem 2rem",
+          borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+        }}
+      >
+        <style>{`
+          .site-footer .footer-heading {
+            color: #D4FF59;
+          }
+          [data-theme="light"] .site-footer .footer-heading {
+            color: #14532D !important;
+          }
+          .site-footer .footer-link {
+            color: var(--text-primary, rgba(255, 255, 255, 0.85));
+            text-decoration: none;
+            font-family: var(--font-sans);
+            font-size: 0.95rem;
+            transition: color 0.2s ease, transform 0.2s ease;
+            width: fit-content;
+          }
+          .site-footer .footer-link:hover,
+          .site-footer .footer-link:hover svg {
+            color: #D4FF59 !important;
+            transform: translateX(3px);
+          }
+          [data-theme="light"] .site-footer .footer-link:hover,
+          [data-theme="light"] .site-footer .footer-link:hover svg {
+            color: #15803D !important;
+          }
+        `}</style>
+
         <div
           className="footer-grid"
           style={{
             maxWidth: "1200px",
             margin: "0 auto",
             display: "grid",
-            gridTemplateColumns: "1.4fr 1fr 1fr 1.5fr",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
             gap: "2.5rem",
           }}
         >
-          {/* Brand Column */}
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}
-          >
-            <div
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "clamp(1.5rem, 4vw, 2.5rem)",
-                fontWeight: "var(--font-weight-black)",
-                color: "var(--text-primary)",
-              }}
-            >
-              thecourtyard<span style={{ color: '#D4FF59' }}>.</span>
-            </div>
-            <p
-              style={{
-                fontFamily: "var(--font-sans)",
-                fontSize: "0.875rem",
-                color: "var(--text-secondary)",
-                margin: "0",
-                lineHeight: "1.4",
-              }}
-            >
-              Indoor Pro Pickleball Club • Bikarnakatte, Mangalore
-            </p>
-            <div style={{ display: "inline-flex", gap: "0.5rem" }}>
-              <Link
-                to="/courts"
-                className="primary-button"
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "0.875rem",
-                  padding: "0.5rem 1rem",
-                  background: "var(--accent-lime)",
-                  color: "var(--bg-base)",
-                  borderRadius: "var(--radius)",
-                  transition: "var(--transition)",
-                }}
-              >
-                Book a Court →
-              </Link>
-            </div>
-          </div>
-
           {/* OUR STORY Column */}
           <div>
             <span
+              className="footer-heading"
               style={{
                 fontFamily: "var(--font-mono)",
                 fontSize: "0.75rem",
                 textTransform: "uppercase",
                 letterSpacing: "0.1em",
-                color: "#D4FF59",
                 marginBottom: "1rem",
                 display: "block",
               }}
             >
               OUR STORY
             </span>
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", fontFamily: "var(--font-sans)" }}>
-              <Link
-                to="/about/about"
-                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
-              >
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.7rem",
+              }}
+            >
+              <Link to="/about/about" className="footer-link">
                 About
               </Link>
-              <Link
-                to="/about/promise"
-                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
-              >
+              <Link to="/about/promise" className="footer-link">
                 Our Promise
               </Link>
-              <Link
-                to="/about/faqs"
-                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
-              >
+              <Link to="/about/faqs" className="footer-link">
                 FAQ's
               </Link>
-              <Link
-                to="/about/contact"
-                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
-              >
+              <Link to="/about/contact" className="footer-link">
                 Contact Us
               </Link>
-              <Link
-                to="/about/pickle-talk"
-                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
-              >
+              <Link to="/about/pickle-talk" className="footer-link">
                 Pickle Talk
               </Link>
             </div>
           </div>
 
           {/* POLICIES Column */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", fontFamily: "var(--font-sans)" }}>
+          <div>
             <span
+              className="footer-heading"
               style={{
                 fontFamily: "var(--font-mono)",
                 fontSize: "0.75rem",
                 textTransform: "uppercase",
                 letterSpacing: "0.1em",
-                color: "#D4FF59",
                 marginBottom: "1rem",
                 display: "block",
               }}
             >
               POLICIES
             </span>
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", fontFamily: "var(--font-sans)" }}>
-              <Link
-                to="/policies/privacy"
-                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
-              >
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.7rem",
+              }}
+            >
+              <Link to="/policies/privacy" className="footer-link">
                 Privacy Policy
               </Link>
-              <Link
-                to="/policies/terms"
-                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
-              >
+              <Link to="/policies/terms" className="footer-link">
                 Terms of Service
               </Link>
-              <Link
-                to="/policies/payments"
-                style={{ textDecoration: "none", color: "var(--text-primary)", fontFamily: "var(--font-sans)", transition: "var(--transition)" }}
-              >
+              <Link to="/policies/payments" className="footer-link">
                 Payments
               </Link>
             </div>
           </div>
 
           {/* CONTACT INFO Column */}
-          <div style={{ fontFamily: "var(--font-sans)", gap: "0.65rem" }}>
+          <div>
             <span
+              className="footer-heading"
               style={{
                 fontFamily: "var(--font-mono)",
                 fontSize: "0.75rem",
                 textTransform: "uppercase",
                 letterSpacing: "0.1em",
-                color: "#D4FF59",
                 marginBottom: "1rem",
                 display: "block",
               }}
             >
               CONTACT INFO
             </span>
-            <a
-              href="tel:+918296505003"
+            <div
               style={{
-                color: "var(--text-primary)",
-                textDecoration: "none",
                 display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
+                flexDirection: "column",
+                gap: "0.85rem",
               }}
             >
-              <Phone size={17} /> +918296505003
-            </a>
-            <a
-              href="tel:+917795171717"
-              style={{
-                color: "var(--text-primary)",
-                textDecoration: "none",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-              }}
-            >
-              <Phone size={17} /> +917795171717
-            </a>
-            <a
-              href="tel:+919916100942"
-              style={{
-                color: "var(--text-primary)",
-                textDecoration: "none",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-              }}
-            >
-              <Phone size={17} /> +919916100942
-            </a>
-            <a
-              href="mailto:info@example.com"
-              style={{
-                color: "var(--text-primary)",
-                textDecoration: "none",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-              }}
-            >
-              <Mail size={17} /> info@example.com
-            </a>
-            <a
-              href="https://maps.app.goo.gl/s3QGJJGxEx5apsdQ7"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                color: "var(--text-primary)",
-                textDecoration: "none",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                transition: "var(--transition)",
-              }}
-            >
-              <MapPinned size={17} /> Ground of Padavu Megina Mane,
-              Bikarnakatte, Mangalore
-            </a>
-            <a
-              href="https://facebook.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                color: "var(--text-primary)",
-                textDecoration: "none",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                transition: "var(--transition)",
-              }}
-            >
-              <FaFacebookF /> Facebook
-            </a>
-            <a
-              href="https://www.instagram.com/thecourtyard.official"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                color: "var(--text-primary)",
-                textDecoration: "none",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                transition: "var(--transition)",
-              }}
-            >
-              <FaInstagram /> Instagram
-            </a>
+              <a
+                href="tel:+918296505003"
+                className="footer-link"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "flex-start",
+                  gap: "0.65rem",
+                  lineHeight: "1.45",
+                }}
+              >
+                <Phone
+                  size={17}
+                  style={{ marginTop: "0.2rem", flexShrink: 0 }}
+                />
+                <span>+918296505003</span>
+              </a>
+              <a
+                href="tel:+917795171717"
+                className="footer-link"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "flex-start",
+                  gap: "0.65rem",
+                  lineHeight: "1.45",
+                }}
+              >
+                <Phone
+                  size={17}
+                  style={{ marginTop: "0.2rem", flexShrink: 0 }}
+                />
+                <span>+917795171717</span>
+              </a>
+              <a
+                href="tel:+919916100942"
+                className="footer-link"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "flex-start",
+                  gap: "0.65rem",
+                  lineHeight: "1.45",
+                }}
+              >
+                <Phone
+                  size={17}
+                  style={{ marginTop: "0.2rem", flexShrink: 0 }}
+                />
+                <span>+919916100942</span>
+              </a>
+              <a
+                href="mailto:info@example.com"
+                className="footer-link"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "flex-start",
+                  gap: "0.65rem",
+                  lineHeight: "1.45",
+                }}
+              >
+                <Mail
+                  size={17}
+                  style={{ marginTop: "0.2rem", flexShrink: 0 }}
+                />
+                <span>info@example.com</span>
+              </a>
+              <a
+                href="https://goo.gl"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-link"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "flex-start",
+                  gap: "0.65rem",
+                  lineHeight: "1.45",
+                }}
+              >
+                <MapPin
+                  size={17}
+                  style={{ marginTop: "0.2rem", flexShrink: 0 }}
+                />
+                <span>
+                  Ground of Padavu Megina Mane, Bikarnakatte, Mangalore
+                </span>
+              </a>
+              <a
+                href="https://facebook.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-link"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "flex-start",
+                  gap: "0.65rem",
+                  lineHeight: "1.45",
+                }}
+              >
+                <FaFacebookF style={{ marginTop: "0.2rem", flexShrink: 0 }} />
+                <span>Facebook</span>
+              </a>
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-link"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "flex-start",
+                  gap: "0.65rem",
+                  lineHeight: "1.45",
+                }}
+              >
+                <FaInstagram style={{ marginTop: "0.2rem", flexShrink: 0 }} />
+                <span>Instagram</span>
+              </a>
+            </div>
           </div>
         </div>
 
         <div
           className="footer-note"
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "20px",
-            marginTop: "2rem",
+            maxWidth: "1200px",
+            margin: "2.5rem auto 0",
+            paddingTop: "1.5rem",
+            borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+            textAlign: "center",
             fontFamily: "var(--font-sans)",
             fontSize: "13px",
+            opacity: 0.65,
           }}
         >
           <p>© 2026 www.thecourtyard.in. All rights reserved</p>

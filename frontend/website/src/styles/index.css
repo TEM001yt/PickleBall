@@ -364,19 +364,29 @@ a:hover {
   font-style: normal;
 }
 
-.site-footer .footer-grid > div > a {
+.site-footer a {
   color: var(--text-primary);
   text-decoration: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  transition: var(--transition);
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  line-height: 1.45;
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+  transition: color 0.2s ease, transform 0.2s ease;
   font-family: var(--font-sans);
 }
 
-.site-footer .footer-grid > div > a:hover {
-  color: #D4FF59;
+.site-footer a:hover {
+  color: #D4FF59 !important;
+  transform: translateX(3px);
+}
+
+/* Footer grid: 3 columns on desktop, 1 column on mobile */
+@media (max-width: 768px) {
+  .footer-grid {
+    gridTemplateColumns: 1fr !important;
+  }
 }
 
 /* Uppercase kicker labels and tags - JetBrains Mono */
@@ -404,4 +414,107 @@ a:hover {
   h1, h2, h3, h4 { transition: none; }
   p, li, td, dd { transition: none; }
   .highlight-card:hover { transition: none; }
+}
+
+/* Primary button hover */
+.primary-button:hover {
+  background: #E2FF85;
+  transform: translateY(-1px);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+/* Footer links and buttons already have hover via .site-footer a:hover */
+
+/* Navbar/other button hover variants */
+.nav-links a:hover,
+.auth-button:hover,
+.booking-button:hover {
+  color: var(--accent-lime-hover);
+  transform: translateY(-1px);
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.site-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 3.5rem 1.5rem 2rem;
+}
+
+.footer-grid {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.5rem;
+}
+
+.footer-heading {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #D4FF59;
+  margin-bottom: 1rem;
+  display: block;
+}
+
+[data-theme="light"] .footer-heading {
+  color: #14532D;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.footer-contact-links {
+  gap: 0.85rem;
+}
+
+.footer-link {
+  color: var(--text-primary);
+  text-decoration: none;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  transition: color 0.2s ease, transform 0.2s ease;
+  width: fit-content;
+}
+
+.footer-link:hover {
+  color: #D4FF59;
+  transform: translateX(3px);
+}
+
+[data-theme="light"] .footer-link:hover {
+  color: #15803D;
+}
+
+.footer-contact-item {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  line-height: 1.45;
+}
+
+.footer-icon {
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+}
+
+.footer-note {
+  max-width: 1200px;
+  margin: 2.5rem auto 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  opacity: 0.65;
+}
+
+@media (max-width: 768px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
 }
