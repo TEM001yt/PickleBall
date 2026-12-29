@@ -4455,3 +4455,20 @@ a:hover .brand-wordmark::after {
   text-align: center !important;
   line-height: 1.5 !important;
 }
+
+/* ---- Booking page: court-switcher pills ---- */
+.court-switcher-pills { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.5rem 0 0.75rem; }
+.court-pill { border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); color: #F4F3EE; border-radius: 9999px; font-family: var(--font-mono); padding: 0.55rem 1.25rem; font-size: 0.85rem; cursor: pointer; transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.court-pill:hover:not(.active):not(:disabled) { border-color: #15803D; background: rgba(21,128,61,0.12); color: #FFFFFF; }
+.court-pill.active { background: #D4FF59; color: #090D0E; font-weight: 700; box-shadow: 0 4px 16px rgba(212,255,89,0.22); border-color: #D4FF59; }
+.court-pill:disabled { opacity: 0.38; cursor: not-allowed; border-style: dashed; }
+
+/* ---- Booking page: slot spot count ---- */
+.slot-spot-count { font-size: 0.68rem; font-family: var(--font-mono); letter-spacing: 0.02em; color: #66f1c9; margin-top: 0.2rem; }
+
+/* ---- Booking page: slot tile contrast states ---- */
+.time-button { transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.time-button.available:not(.selected):not(.in-block):hover { border-color: #D4FF59; background: rgba(212, 255, 89, 0.12); color: #F4F3EE; transform: translateY(-1px); }
+.time-button.available:not(.selected):not(.in-block) { border: 1px solid rgba(255,255,255,0.18); background: #13181B; color: #F4F3EE; }
+.time-button.unavailable, .time-button.past { background: rgba(255,255,255,0.02)!important; border: 1px dashed rgba(255,255,255,0.1)!important; color: rgba(255,255,255,0.42)!important; text-decoration: line-through!important; }
+.time-button.unavailable .slot-short-label, .time-button.past .slot-short-label { color: rgba(255,255,255,0.42)!important; }

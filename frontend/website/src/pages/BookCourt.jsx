@@ -80,7 +80,9 @@ const loadRazorpayCheckout = () =>
   });
 
 export default function BookCourt() {
-  const { courtId } = useParams();
+  const { courtId: routeCourtId } = useParams();
+  const [selectedCourtId, setSelectedCourtId] = useState(routeCourtId);
+  const [allCourts, setAllCourts] = useState([]);
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [date, setDate] = useState(params.get("date") || today());
@@ -121,8 +123,10 @@ export default function BookCourt() {
       )
         .then((data) => {
           if (!alive) return;
-          const selected = (data.courts || []).find(
-            (item) => item.court._id === courtId,
+          const courts = data.courts || [];
+          setAllCourts(courts);
+          const selected = courts.find(
+            (item) => item.court._id === selectedCourtId,
           );
           setCourt(selected || null);
         })
@@ -444,6 +448,29 @@ export default function BookCourt() {
       <form className="booking-layout" onSubmit={handleSubmit}>
         <section className="booking-card">
           <div className="booking-court-banner">INDOOR PICKLEBALL</div>
+          <div className="court-switcher-pills" role="group" aria-label="Select court">
+            {[1, 2, 3].map((n) => {
+              const isSelected = routeCourtId === String(n) || selectedCourtId === String(n);
+              return (
+                <button
+                  type="button"
+                  key={n}
+                  className={`court-pill${isSelected ? " active" : ""}`}
+                  onClick={() => {
+                    setSelectedCourtId(String(n));
+                    setStartTime("");
+                    setBookWholeCourt(false);
+                    const urlParams = new URLSearchParams();
+                    urlParams.set("date", date);
+                    urlParams.set("start", "");
+                    navigate(`/book/${n}?${urlParams.toString()}`);
+                  }}
+                >
+                  {n} Court
+                </button>
+              );
+            })}
+          </div>
           <h2>{court.court.name}</h2>
           <div className="booking-price">
             ₹{hourlyRate.toLocaleString("en-IN")} <span>/ court / hour</span>
@@ -485,6 +512,17 @@ export default function BookCourt() {
                   }}
                 >
                   {formatTime12h(slot.startTime)}
+                  {view.state === "available" && (
+                    <span className="slot-spot-count">
+                      {slot.remainingCapacity === 4 ? (
+                        "4 spots"
+                      ) : slot.remainingCapacity === 3 ? (
+                        "3 spots"
+                      ) : slot.remainingCapacity === 2 ? (
+                        "2 left"
+                      ) : "1 left"
+                    )}
+                  )}
                 </button>
               );
             })}
