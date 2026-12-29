@@ -65,9 +65,9 @@ export default function Home() {
           <span className="eyebrow">INDOOR PICKLEBALL CLUB</span>
 
           <h1>
-            Book your court.
+            Book your court
             <br />
-            <span>Own the game.</span>
+            <span>Own the game</span>
           </h1>
 
           <p>

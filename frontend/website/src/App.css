@@ -54,7 +54,7 @@
   --pill-bg: rgba(248, 113, 113, 0.08);
 }
 
-.auth-button.membership-renew-btn {
+.membership-renew-btn {
   font-family: var(--font-mono) !important;
   text-transform: uppercase !important;
   border-radius: 9999px !important;
@@ -64,21 +64,28 @@
   padding: 0.7rem 1.45rem !important;
   font-weight: 700 !important;
   transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
 }
 
-.auth-button.membership-renew-btn:hover {
+.membership-renew-btn:hover {
   background: #D4FF59 !important;
   color: #090D0E !important;
   transform: translateY(-2px);
 }
 
-.auth-button.membership-renew-btn:hover[data-theme="light"] {
+/* Light mode overrides */
+[data-theme="light"] .membership-renew-btn {
   border-color: #15803D !important;
   background: rgba(21, 128, 61, 0.08) !important;
   color: #14532D !important;
 }
 
-.auth-button.membership-renew-btn:hover[data-theme="light"]:hover {
+[data-theme="light"] .membership-renew-btn:hover {
   background: #15803D !important;
   color: #FFFFFF !important;
 }

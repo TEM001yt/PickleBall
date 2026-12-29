@@ -52,7 +52,7 @@ export default function Navbar() {
     <header className="navbar" style={{ borderRadius: '20px 20px 0 0', overflow: 'hidden' }}>
       <Link to={brandDestination} className="brand" onClick={closeMenu}>
         <img className="brand-logo" src={logo} alt="" />
-        thecourtyard<span className="brand-dot">.</span>
+        thecourtyard<span className="brand-dot"></span>
       </Link>
 
       <button
