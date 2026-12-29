@@ -1,20 +1,101 @@
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
+.status-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  border-radius: 9999px;
+  padding: 0.25rem 0.7rem;
+  white-space: nowrap;
+}
 
-  &:hover {
-    border-color: var(--accent-border);
+@media (prefers-color-scheme: dark) {
+  .status-pill {
+    --pill-fg: #9ca3af;
+    --pill-bg: rgba(23, 32, 42, 0.5);
   }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+}
+
+.status-pill.Volt-lime {
+  --pill-fg: #D4FF59;
+  --pill-bg: rgba(212, 255, 89, 0.14);
+}
+.status-pill.Volt-lime[data-theme="light"] {
+  --pill-bg: rgba(212, 255, 89, 0.08);
+}
+
+.status-pill.Amber {
+  --pill-fg: #FBBF24;
+  --pill-bg: rgba(251, 191, 36, 0.14);
+}
+.status-pill.Amber[data-theme="light"] {
+  --pill-bg: rgba(251, 191, 36, 0.08);
+}
+
+.status-pill.Red {
+  --pill-fg: #F87171;
+  --pill-bg: rgba(248, 113, 113, 0.14);
+}
+.status-pill.Red[data-theme="light"] {
+  --pill-bg: rgba(248, 113, 113, 0.08);
+}
+
+/* Light mode overrides */
+[data-theme="light"] .status-pill.Volt-lime {
+  --pill-fg: #D4FF59;
+  --pill-bg: rgba(212, 255, 89, 0.08);
+}
+[data-theme="light"] .status-pill.Amber {
+  --pill-fg: #FBBF24;
+  --pill-bg: rgba(251, 191, 36, 0.08);
+}
+[data-theme="light"] .status-pill.Red {
+  --pill-fg: #F87171;
+  --pill-bg: rgba(248, 113, 113, 0.08);
+}
+
+.auth-button.membership-renew-btn {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  border-radius: 9999px;
+  border: 1.5px solid #D4FF59;
+  background: rgba(212, 255, 89, 0.08);
+  color: #D4FF59;
+  padding: 0.5rem 1.5rem;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+}
+
+.auth-button.membership-renew-btn:hover {
+  background: #D4FF59;
+  color: #090D0E;
+}
+
+.auth-button.membership-renew-btn:hover[data-theme="light"] {
+  background: #15803D;
+  color: #090D0E;
+}
+
+/* Court Hours Progress Bar */
+.court-hours-progress {
+  width: 100%;
+  height: 8px;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.court-hours-fill {
+  height: 100%;
+  width: 0%;
+  background: #D4FF59;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.court-hours-fill[data-theme="light"] {
+  background: #15803D;
 }
 
 .hero {

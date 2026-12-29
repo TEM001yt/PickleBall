@@ -3,7 +3,37 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays, Clock3, Crown, CreditCard, RotateCcw } from "lucide-react";
 import { apiRequest } from "../services/api";
 
-const formatDate = value => value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
+// Helper: map raw database values to human-readable labels
+const formatStatus = value => {
+  const map = {
+    not_required: "Not Required",
+    pending: "Pending",
+    active: "Active",
+    expired: "Expired",
+    paid: "Paid",
+    verified: "Verified",
+    rejected: "Rejected",
+    student: "Student Plan",
+    adult: "Adult Plan",
+  };
+  return map[value] || value;
+};
+
+// Color mapping for status pills (dark mode)
+const statusColor = value => {
+  const light = value === "Pending";
+  const base = {
+    Active: { bg: "rgba(212,255,89,0.14)", fg: "#D4FF59" },
+    Paid: { bg: "rgba(212,255,89,0.14)", fg: "#D4FF59" },
+    Verified: { bg: "rgba(212,255,89,0.14)", fg: "#D4FF59" },
+    "Not Required": { bg: "rgba(212,255,89,0.14)", fg: "#D4FF59" },
+    Pending: { bg: "rgba(251,191,36,0.14)", fg: "#FBBF24" },
+    Expired: { bg: "rgba(248,113,113,0.14)", fg: "#F87171" },
+    Rejected: { bg: "rgba(248,113,113,0.14)", fg: "#F87171" },
+    Failed: { bg: "rgba(248,113,113,0.14)", fg: "#F87171" },
+  };
+  return base[value] || { bg: "rgba(100,100,100,0.14)", fg: "#646464" };
+};
 
 export default function MyMembership() {
   const location = useLocation();
@@ -28,8 +58,6 @@ export default function MyMembership() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <main className="page-container">Loading membership...</main>;
-
   const expiryDays = subscription?.expiryDate
     ? Math.ceil((new Date(subscription.expiryDate).getTime() - Date.now()) / 86400000)
     : null;
@@ -46,7 +74,9 @@ export default function MyMembership() {
           <div className="membership-current-heading">
             <div className="subscription-plan-icon"><Crown size={26} /></div>
             <div>
-              <span className={`membership-status ${subscription.membershipStatus}`}>{subscription.membershipStatus}</span>
+              <span className={`membership-status ${subscription.membershipStatus}`}>
+                {formatStatus(subscription.membershipStatus)}
+              </span>
               <h2>{subscription.planType === "student" ? "Student Membership" : "Adult Membership"}</h2>
             </div>
           </div>
@@ -58,14 +88,43 @@ export default function MyMembership() {
             <article><CalendarDays size={20} /><span>Valid until</span><strong>{formatDate(subscription.expiryDate)}</strong></article>
             <article><Clock3 size={20} /><span>Remaining hours</span><strong>{subscription.remainingHours}</strong></article>
             <article><Clock3 size={20} /><span>Used hours</span><strong>{usedHours}</strong></article>
+            {/* Court Hours Progress Bar */}
+            <article>
+              <span>Court Hours Balance</span>
+              <strong>
+                {subscription.remainingHours}/{subscription.totalHours} HRS LEFT
+              </strong>
+              <div className="court-hours-progress">
+                <div
+                  className="court-hours-fill"
+                  style={{
+                    width: subscription.totalHours > 0 ? (subscription.remainingHours / subscription.totalHours) * 100 : 0,
+                  }}
+                />
+              </div>
+            </article>
           </div>
           <dl className="membership-details">
             <div><dt>Start date</dt><dd>{formatDate(subscription.startDate)}</dd></div>
             <div><dt>Total booking hours</dt><dd>{subscription.totalHours}</dd></div>
-            <div><dt>Payment status</dt><dd>{subscription.paymentStatus}</dd></div>
-            <div><dt>Verification status</dt><dd>{subscription.verificationStatus}</dd></div>
+            <div>
+              <dt>Payment status</dt>
+              <dd>
+                <span className="status-pill">{formatStatus(subscription.paymentStatus)}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Verification status</dt>
+              <dd>
+                <span className="status-pill">{formatStatus(subscription.verificationStatus)}</span>
+              </dd>
+            </div>
           </dl>
-          <button type="button" className="auth-button" onClick={() => navigate(`/subscription/checkout?plan=${subscription.planType}`)}>
+          <button
+            type="button"
+            className="auth-button membership-renew-btn"
+            onClick={() => navigate(`/subscription/checkout?plan=${subscription.planType}`)}
+          >
             <RotateCcw size={17} /> Renew membership
           </button>
         </section>
@@ -83,13 +142,26 @@ export default function MyMembership() {
         {history.length === 0 ? <p>No previous memberships.</p> : (
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>Plan</th><th>Amount</th><th>Status</th><th>Payment</th><th>Created</th><th>Expiry</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Payment</th>
+                  <th>Created</th>
+                  <th>Expiry</th>
+                </tr>
+              </thead>
               <tbody>{history.map(item => (
                 <tr key={item._id}>
-                  <td>{item.planType}</td>
+                  <td>{formatStatus(item.planType)}</td>
                   <td>₹{Number(item.amount).toLocaleString("en-IN")}</td>
-                  <td>{item.membershipStatus}</td>
-                  <td>{item.paymentStatus}</td>
+                  <td>
+                    <span className="status-pill">{formatStatus(item.membershipStatus)}</span>
+                  </td>
+                  <td>
+                    <span className="status-pill">{formatStatus(item.paymentStatus)}</span>
+                  </td>
                   <td>{formatDate(item.createdAt)}</td>
                   <td>{formatDate(item.expiryDate)}</td>
                 </tr>
@@ -101,3 +173,6 @@ export default function MyMembership() {
     </main>
   );
 }
+
+// Format date value to locale string
+const formatDate = value => value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
