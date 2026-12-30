@@ -1530,6 +1530,10 @@ a:hover .brand-wordmark::after {
   color: var(--text-primary);
   cursor: pointer;
   font-weight: 700;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 0.2rem !important;
 }
 
 .time-button:hover:not(:disabled),
@@ -1543,6 +1547,12 @@ a:hover .brand-wordmark::after {
   background: var(--accent-lime-hover);
   border-color: var(--accent-lime);
   color: var(--accent-dark);
+}
+
+.time-button.selected .slot-spot-count,
+.time-button.selected .slot-muted-label,
+.time-button.in-block .slot-spot-count {
+  color: #090D0E !important;
 }
 
 .time-button:disabled {
@@ -1559,6 +1569,15 @@ a:hover .brand-wordmark::after {
   color: var(--text-secondary);
   text-decoration: line-through;
   cursor: not-allowed;
+}
+
+.slot-muted-label {
+  font-size: 0.65rem;
+  font-family: var(--font-mono);
+  color: rgba(255,255,255,0.5);
+  margin-top: 0.2rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .booking-summary {

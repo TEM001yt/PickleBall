@@ -449,24 +449,29 @@ export default function BookCourt() {
         <section className="booking-card">
           <div className="booking-court-banner">INDOOR PICKLEBALL</div>
           <div className="court-switcher-pills" role="group" aria-label="Select court">
-            {[1, 2, 3].map((n) => {
-              const isSelected = routeCourtId === String(n) || selectedCourtId === String(n);
+            {(allCourts.length ? allCourts : []).map((c, index) => {
+              const cid = c?.court?._id || c?._id;
+              const isSelected = String(cid) === String(routeCourtId) || String(cid) === String(selectedCourtId);
+              const label = c?.court?.name || `Court ${c?.court?.courtNumber || index + 1}`;
+              const firstAvailableStart = (c?.slots || []).find((s) => s?.status === "available" && !isPastSlot(date, s.startTime))?.startTime || "";
+              const selectedStart = (court?.slots || []).some((s) => s?.startTime === startTime && s?.status === "available") ? startTime : "";
               return (
                 <button
                   type="button"
-                  key={n}
+                  key={cid || index}
                   className={`court-pill${isSelected ? " active" : ""}`}
+                  style={isSelected ? { background: "#D4FF59", color: "#090D0E", fontWeight: "bold" } : {}}
                   onClick={() => {
-                    setSelectedCourtId(String(n));
+                    setSelectedCourtId(String(cid));
                     setStartTime("");
                     setBookWholeCourt(false);
                     const urlParams = new URLSearchParams();
                     urlParams.set("date", date);
-                    urlParams.set("start", "");
-                    navigate(`/book/${n}?${urlParams.toString()}`);
+                    urlParams.set("start", selectedStart || firstAvailableStart || "");
+                    navigate(`/book/${cid}?${urlParams.toString()}`);
                   }}
                 >
-                  {n} Court
+                  {label}
                 </button>
               );
             })}
@@ -522,6 +527,15 @@ export default function BookCourt() {
                         "2 left"
                       ) : "1 left"
                     }
+                    </span>
+                  )}
+                  {(slot?.status === "blocked" || slot?.status === "full") && slot.blockedReason && (
+                    <span className="slot-muted-label">
+                      {slot.blockedReason.includes("coaching") || slot.blockedReason.includes("Coaching")
+                        ? "COACHING"
+                        : slot.blockedReason.includes("full") || slot.blockedReason.includes("Full")
+                          ? "FULL"
+                          : slot.blockedReason}
                     </span>
                   )}
                 </button>
@@ -705,12 +719,12 @@ export default function BookCourt() {
             className="auth-button"
             disabled={!isAvailable || submitting}
           >{submitting ? "Processing..." : membershipActive ? "Reserve Using Membership" : `Pay ₹${total.toFixed(2)}`}</button>
-          <p className="booking-policy-note">
+          <div style={{ display: "block", textAlign: "center", lineHeight: "1.55", fontSize: "0.8rem", marginTop: "0.85rem" }}>
             By proceeding, you agree to our{" "}
-            <Link to="/policies/terms">Terms of Service</Link>,{" "}
-            <Link to="/policies/privacy">Privacy Policy</Link>, and{" "}
-            <Link to="/policies/payments">Payment Policy</Link>.
-          </p>
+            <Link to="/policies/terms" style={{ display: "inline" }}>Terms of Service</Link>,{" "}
+            <Link to="/policies/privacy" style={{ display: "inline" }}>Privacy Policy</Link>, and{" "}
+            <Link to="/policies/payments" style={{ display: "inline" }}>Payment Policy</Link>.
+          </div>
           <p className="booking-note">
             Availability is checked again by the server when you confirm.
             Payment is processed securely by Razorpay.
