@@ -155,7 +155,7 @@ export default function BookCourt() {
       document.removeEventListener("visibilitychange", refreshOnVisibility);
       window.removeEventListener("storage", refreshOnAvailabilityUpdate);
     };
-  }, [date, courtId]);
+  }, [date, routeCourtId]);
 
   // Keep the URL-param preselection honest: once availability loads,
   // clear an invalid start (e.g. ?start=05:00 when that slot just filled
@@ -177,7 +177,7 @@ export default function BookCourt() {
     setError("");
     if (!getToken())
       return navigate(
-        `/login?redirect=${encodeURIComponent(`/book/${courtId}?date=${date}&start=${startTime}`)}`,
+        `/login?redirect=${encodeURIComponent(`/book/${routeCourtId}?date=${date}&start=${startTime}`)}`,
       );
     if (getStoredAccountType() === "admin")
       return setError("Admin accounts cannot make player bookings.");
@@ -205,7 +205,7 @@ export default function BookCourt() {
       if (duration !== 1) return setError("Membership reservations use one-hour court slots.");
       if (Number(membership.remainingHours) < 1) return setError("You do not have enough remaining membership hours.");
       const confirmed = window.confirm(
-        `Confirm membership reservation?\n\nCourt: ${court.court.name}\nDate: ${formatBookingDate(date)}\nTime: ${formatTime12h(startTime)} – ${formatTime12h(endTime)}\nMembership: ${membership.planType}\nRemaining before booking: ${membership.remainingHours} hour(s)\nRemaining after booking: ${Number(membership.remainingHours) - 1} hour(s)\nBooking charge: ₹0 (covered by membership)`
+        `Confirm membership reservation?\n\nCourt: ${court?.court?.name}\nDate: ${formatBookingDate(date)}\nTime: ${formatTime12h(startTime)} – ${formatTime12h(endTime)}\nMembership: ${membership.planType}\nRemaining before booking: ${membership.remainingHours} hour(s)\nRemaining after booking: ${Number(membership.remainingHours) - 1} hour(s)\nBooking charge: ₹0 (covered by membership)`
       );
       if (!confirmed) return;
       setSubmitting(true);
@@ -213,7 +213,7 @@ export default function BookCourt() {
         const data = await apiRequest("/api/bookings/subscription/reserve", {
           method: "POST",
           body: JSON.stringify({
-            courtId,
+            routeCourtId,
             bookingDate: date,
             startTime,
             phone: phoneDigits
@@ -234,7 +234,7 @@ export default function BookCourt() {
       const order = await apiRequest("/api/bookings/razorpay/order", {
         method: "POST",
         body: JSON.stringify({
-          courtId,
+          routeCourtId,
           bookingDate: date,
           startTime,
           durationHours: Number(duration),
@@ -262,7 +262,7 @@ export default function BookCourt() {
         amount: order.amount,
         currency: order.currency,
         name: "The Courtyard",
-        description: `${court.court.name} court booking`,
+        description: `${court?.court?.name || ""} court booking`,
         order_id: order.orderId,
         prefill: { name: user?.name || "", email: user?.email || "", contact: phoneDigits },
         theme: { color: "#84cc16" },
@@ -512,7 +512,7 @@ export default function BookCourt() {
                   }}
                 >
                   {formatTime12h(slot.startTime)}
-                  {view.state === "available" && (
+                  {slot?.status === "available" && (
                     <span className="slot-spot-count">
                       {slot.remainingCapacity === 4 ? (
                         "4 spots"
