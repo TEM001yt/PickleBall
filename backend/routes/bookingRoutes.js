@@ -14,7 +14,7 @@ const crypto = require("crypto");
 const getRazorpay = require("../utils/razorpayClient");
 const { getPaymentMode, assertLiveRazorpayCredentials } = require("../utils/paymentMode");
 const { sendBookingSms } = require("../utils/smsProvider");
-const { isWeekdayCoachingTime } = require("../utils/timeRanges");
+const { isCoachingBlocked } = require("../utils/timeRanges");
 const CoachingSchedule = require("../models/CoachingSchedule");
 const Subscription = require("../models/Subscription");
 
@@ -105,10 +105,22 @@ router.post("/razorpay/order", protect, playerOnly, async (req, res) => {
     const endTime = formatTime(toMinutes(startTime) + hours * 60);
     const slotKeys = getHourlySlots(startTime, endTime);
 
-    if (/^court\s*1$/i.test(court.name.trim()) && isWeekdayCoachingTime(bookingDate, startTime, endTime, court.name)) {
+    // Use the saved coaching schedule (reserved courts + saved time window) instead of a Court-1 / 5-6 PM hardcode.
+    let scheduleDoc;
+    try {
+      scheduleDoc = await CoachingSchedule.findOne({ key: "default" });
+    } catch (e) {
+      scheduleDoc = null;
+    }
+    const scheduleExceptions = scheduleDoc ? scheduleDoc.exceptions || [] : [];
+    const exceptionsForDate = scheduleExceptions.filter(e => e.date === bookingDate);
+    if (
+      scheduleDoc &&
+      isCoachingBlocked(scheduleDoc, court._id, bookingDate, startTime, endTime, exceptionsForDate)
+    ) {
       return res.status(409).json({
         success: false,
-        message: "Coaching is scheduled from 5:00 PM to 6:00 PM every day. Please choose another time."
+        message: "Coaching is scheduled during this time. Please choose another court or time."
       });
     }
 
@@ -339,40 +351,28 @@ router.get("/availability", async (req, res) => {
         const matchingEvents = events.filter(item => eventBlocksBooking(item, bookingDate, startTime, endTime));
         const matchingBlocks = blocked.filter(b => toMinutes(b.startTime) < toMinutes(endTime) && toMinutes(b.endTime) > toMinutes(startTime));
         const isAdminBlocked = matchingBlocks.length > 0;
-        // Check coaching exceptions per slot
-        const coachingExceptions = allCoachingExceptions.filter(e => e.date === bookingDate);
-        const coachingMatchingExceptions = coachingExceptions.filter(e =>
-          e.type === "cancel"
-            ? true // a cancel exception means coaching is not running, so courts are available
-            : toMinutes(e.startTime) < toMinutes(endTime) && toMinutes(e.endTime) > toMinutes(startTime)
-        );
-        const hasCancelException = coachingMatchingExceptions.some(e => e.type === "cancel");
-        const hasChangeException = coachingMatchingExceptions.some(e => e.type === "change");
-        const isCoachingBlocked =
-          /^court\s*1$/i.test(court.name.trim()) &&
-          isWeekdayCoachingTime(bookingDate, startTime, endTime, court.name) &&
-          !(hasCancelException || hasChangeException);
-        const status = matchingEvents.length > 0 || isAdminBlocked || isCoachingBlocked ? "blocked" : remainingCapacity === 0 ? "full" : "available";
+        // Check coaching schedule per court using the saved schedule + per-date exceptions.
+        // A cancel exception unblocks this court/date; a change exception moves the coaching
+        // window to the exception's startTime/endTime for affected courts.
+        const exceptionsForDate = allCoachingExceptions.filter(e => e.date === bookingDate);
+        const isCoachingBlockedSlot =
+          scheduleDoc &&
+          isCoachingBlocked(scheduleDoc, court._id, bookingDate, startTime, endTime, exceptionsForDate);
+
+        const status = matchingEvents.length > 0 || isAdminBlocked || isCoachingBlockedSlot ? "blocked" : remainingCapacity === 0 ? "full" : "available";
         const reasons = [];
-        for (const block of matchingBlocks) {
-          reasons.push(`${block.reason || "Unavailable"} (${formatTime12h(block.startTime)}-${formatTime12h(block.endTime)})`);
-        }
-        // Add coaching exception reasons
-        for (const exc of coachingMatchingExceptions) {
-          if (exc.type === "cancel") {
-            reasons.push(`Coaching cancelled for ${exc.date}`);
-          } else if (exc.type === "change") {
-            reasons.push(`Coaching changed: ${formatTime12h(exc.startTime)}-${formatTime12h(exc.endTime)} (${exc.reason || "Coach unavailable"})`);
-          }
-        }
+        // Tournaments take priority over coaching blocks.
         for (const tournament of matchingEvents) {
           const tournamentRange = tournament.startTime && tournament.endTime
             ? ` (${formatTime12h(tournament.startTime)}-${formatTime12h(tournament.endTime)})`
             : "";
           reasons.push(`Tournament: ${tournament.title}${tournamentRange}`);
         }
-        if (isCoachingBlocked) {
-          reasons.push("Coaching is scheduled from 5:00 PM to 6:00 PM every day.");
+        for (const block of matchingBlocks) {
+          reasons.push(`${block.reason || "Unavailable"} (${formatTime12h(block.startTime)}-${formatTime12h(block.endTime)})`);
+        }
+        if (isCoachingBlockedSlot) {
+          reasons.push(`Coaching is scheduled from ${formatTime12h(scheduleDoc.startTime || "17:00")} to ${formatTime12h(scheduleDoc.endTime || "18:00")}.`);
         }
         const blockedReason = [...new Set(reasons)].join("\n");
         return { startTime, endTime, status, remainingCapacity, blockedReason };
@@ -594,24 +594,20 @@ router.post("/subscription/reserve", protect, playerOnly, async (req, res) => {
     if (!court) return res.status(404).json({ success: false, message: "Court not found or inactive." });
     const endTime = formatTime(toMinutes(startTime) + 60);
     if (toMinutes(endTime) > 1380) return res.status(400).json({ success: false, message: "The selected slot is outside opening hours." });
-    // Check coaching schedule exceptions before blocking
+    // Use the saved coaching schedule (reserved courts + saved time window) instead of a Court-1 / 5-6 PM hardcode.
     let scheduleDoc;
     try {
       scheduleDoc = await CoachingSchedule.findOne({ key: "default" });
     } catch (e) {
       scheduleDoc = null;
     }
-    const coachingExceptions = scheduleDoc ? scheduleDoc.exceptions.filter(e => e.date === bookingDate) : [];
-    const coachingMatchingExceptions = coachingExceptions.filter(e =>
-      e.type === "cancel"
-        ? false // cancelled coaching means courts are available, but we'll still respect the below logic
-        : toMinutes(e.startTime) < toMinutes(endTime) && toMinutes(e.endTime) > toMinutes(startTime)
-    );
-    // Only Court 1 is blocked during 5-6 PM on weekdays unless there's a "change" exception
-    const isCourt1 = /^court\s*1$/i.test(court.name.trim());
-    const hasChangeException = coachingMatchingExceptions.some(e => e.type === "change");
-    if (isCourt1 && isWeekdayCoachingTime(bookingDate, startTime, endTime, court.name) && !hasChangeException) {
-      return res.status(409).json({ success: false, message: "Coaching is scheduled from 5:00 PM to 6:00 PM every day." });
+    const scheduleExceptions = scheduleDoc ? scheduleDoc.exceptions || [] : [];
+    const exceptionsForDate = scheduleExceptions.filter(e => e.date === bookingDate);
+    if (
+      scheduleDoc &&
+      isCoachingBlocked(scheduleDoc, court._id, bookingDate, startTime, endTime, exceptionsForDate)
+    ) {
+      return res.status(409).json({ success: false, message: "Coaching is scheduled during this time." });
     }
 
     await ensureCourtDayLock(court._id, bookingDate);

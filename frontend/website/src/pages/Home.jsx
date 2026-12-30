@@ -449,7 +449,7 @@ export default function Home() {
                 <span>+91 9916100942</span>
               </a>
               <a
-                href="mailto:info@example.com"
+                href="mailto:thecourtyardofficial@gmail.com"
                 className="footer-link"
                 style={{
                   display: "inline-flex",

@@ -16,6 +16,7 @@ const MAX_TIME = "23:00";
 
 export default function AdminCoaching() {
   const [schedule, setSchedule] = useState({ courts: [], startTime: "17:00", endTime: "18:00" });
+  const [players, setPlayers] = useState([]);
   const [exceptions, setExceptions] = useState([]);
   const [filters, setFilters] = useState({ type: "all" });
   const [error, setError] = useState("");
@@ -23,6 +24,7 @@ export default function AdminCoaching() {
   const [busy, setBusy] = useState(false);
   const [courts, setCourts] = useState([]);
   const [selectedCourts, setSelectedCourts] = useState([]);
+  const [defaultsApplied, setDefaultsApplied] = useState(false);
 
   // Load courts and schedule
   useEffect(() => {
@@ -43,23 +45,22 @@ export default function AdminCoaching() {
   const loadSchedule = async () => {
     try {
       setError("");
+      setFeedback("");
       setBusy(true);
-      const [scheduleData, exceptionsData] = await Promise.all([
-        apiRequest("/api/admin/coaching"),
-        apiRequest("/api/admin/coaching/exceptions")
-      ]);
+      const scheduleData = await apiRequest("/api/admin/coaching");
       const sched = scheduleData.schedule || { courts: [], startTime: "17:00", endTime: "18:00" };
       setSchedule(sched);
-      setExceptions(exceptionsData.exceptions || []);
+      setExceptions(scheduleData.exceptions || []);
+      setPlayers(scheduleData.players || []);
       if (sched.courts && sched.courts.length > 0) {
         const ids = sched.courts.map(c => (typeof c === "object" ? c._id : c));
         setSelectedCourts(ids);
       } else {
-        // default 2 selected
         setSelectedCourts([]);
       }
     } catch (requestError) {
       setError(requestError.message);
+      setFeedback("");
     } finally {
       setBusy(false);
     }
@@ -72,6 +73,13 @@ export default function AdminCoaching() {
   const handleSaveSchedule = async e => {
     e.preventDefault();
     try {
+      if (selectedCourts.length === 0) {
+        setError("Select at least one court before saving.");
+        setFeedback("");
+        return;
+      }
+      setError("");
+      setFeedback("");
       setBusy(true);
       await apiRequest("/api/admin/coaching/schedule", {
         method: "PUT",
@@ -82,9 +90,10 @@ export default function AdminCoaching() {
         })
       });
       setFeedback("Schedule saved successfully.");
-      loadSchedule();
+      await loadSchedule();
     } catch (requestError) {
       setError(requestError.message);
+      setFeedback("");
     } finally {
       setBusy(false);
     }
@@ -94,6 +103,8 @@ export default function AdminCoaching() {
     e.preventDefault();
     if (!e.target.date || !e.target.type) return;
     try {
+      setError("");
+      setFeedback("");
       setBusy(true);
       await apiRequest("/api/admin/coaching/exceptions", {
         method: "POST",
@@ -107,9 +118,10 @@ export default function AdminCoaching() {
         })
       });
       setFeedback(`${e.target.type.value === "cancel" ? "Coaching cancelled" : "Timing changed"} for ${e.target.date.value}.`);
-      loadSchedule();
+      await loadSchedule();
     } catch (requestError) {
       setError(requestError.message);
+      setFeedback("");
     } finally {
       setBusy(false);
     }
@@ -119,14 +131,17 @@ export default function AdminCoaching() {
     e.preventDefault();
     if (!e.target.id) return;
     try {
+      setError("");
+      setFeedback("");
       setBusy(true);
       await apiRequest(`/api/admin/coaching/exceptions/${e.target.id}`, {
         method: "DELETE"
       });
       setFeedback("Exception removed.");
-      loadSchedule();
+      await loadSchedule();
     } catch (requestError) {
       setError(requestError.message);
+      setFeedback("");
     } finally {
       setBusy(false);
     }
@@ -137,12 +152,15 @@ export default function AdminCoaching() {
     return c ? c.name : id;
   };
 
-  // Default 2 courts selected if none from backend and courts loaded
+  // Default both courts selected once when the backend returned no reserved courts and courts loaded.
+  // Applies only before the user has made a manual selection (tracked via defaultsApplied).
   useEffect(() => {
+    if (defaultsApplied) return;
     if (selectedCourts.length === 0 && courts.length >= 2 && !(schedule.courts && schedule.courts.length > 0)) {
       setSelectedCourts(courts.slice(0, 2).map(c => c._id));
+      setDefaultsApplied(true);
     }
-  }, [courts, schedule.courts]);
+  }, [courts, schedule.courts, defaultsApplied]);
 
   return (
     <main className="page-container admin-page">
@@ -159,7 +177,7 @@ export default function AdminCoaching() {
         <form onSubmit={handleSaveSchedule} className="admin-coaching-form">
           <div className="admin-section-title">
             <span>Reserved Courts</span>
-            <span className="admin-section-count" style={{ fontFamily: "var(--font-mono)" }}>{selectedCourts.length}/2 courts selected</span>
+            <span className="admin-section-count" style={{ fontFamily: "var(--font-mono)" }}>{selectedCourts.length} court{selectedCourts.length !== 1 ? "s" : ""} selected</span>
           </div>
 
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
@@ -335,8 +353,8 @@ export default function AdminCoaching() {
               </tr>
             </thead>
             <tbody>
-              {schedule.players && schedule.players.length > 0 ? (
-                schedule.players.map(player => {
+              {players && players.length > 0 ? (
+                players.map(player => {
                   const matchesType = filters.type === "all"
                     || (filters.type === "kids" && /kids?|junior|youth/i.test(player.program || ""))
                     || (filters.type === "adults" && /adult|pro|open/i.test(player.program || ""));
