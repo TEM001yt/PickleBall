@@ -6,6 +6,7 @@ import { apiRequest, getAssetUrl } from "../services/api";
 import FeedbackMessage from "../components/FeedbackMessage";
 import "../styles/TournamentBracket.css";
 import { getStoredUser, getToken } from "../utils/auth";
+import { formatTime12h } from "../utils/timeFormat";
 
 const entryName = entry => entry ? [entry.playerName, entry.partnerName].filter(Boolean).join(" & ") : "Waiting for winner";
 const matchEntryName = (entry, match) => entry
@@ -184,7 +185,7 @@ export default function Events() {
                   >
                     <span className="event-pick-card-content">
                       <strong>{item.title}</strong>
-                      <span>{eventDateLabel(item)}</span>
+                      <span>{eventDateLabel(item)} · {formatTime12h(item.startTime || "09:00")}</span>
                       <span>{item.participantCount} / {item.maxEntries} entries</span>
                     </span>
                   </button>
@@ -248,7 +249,7 @@ export default function Events() {
                 )}
                 <div className="event-content">
                   <h2>{item.title}</h2>
-                  <p>{eventDateLabel(item)}</p>
+                  <p>{eventDateLabel(item)} · {formatTime12h(item.startTime || "09:00")}</p>
                   <p>{item.details}</p>
                   {item.sponsors?.length > 0 && (
                     <div className="event-sponsors">
@@ -396,7 +397,7 @@ export default function Events() {
                         <X size={20} />
                       </button>
                       <h2 id="registration-modal-title">Register for {item.title}</h2>
-                      <p>{eventDateLabel(item)} · {item.participantCount} / {item.maxEntries} entries</p>
+                      <p>{eventDateLabel(item)} · {formatTime12h(item.startTime || "09:00")} · {item.participantCount} / {item.maxEntries} entries</p>
                       <FeedbackMessage>{registrationError}</FeedbackMessage>
                       <form className="event-register-form registration-modal-form" onSubmit={formEvent => register(item, formEvent)}>
                         <label>

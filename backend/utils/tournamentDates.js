@@ -36,10 +36,9 @@ const timeRangesOverlap = (firstStart, firstEnd, secondStart, secondEnd) => {
 const eventBlocksBooking = (event, bookingDate, bookingStartTime, bookingEndTime) => {
   const range = getEventDateRange(event);
   if (!range.startDate || !range.endDate || !isDateInRange(bookingDate, range)) return false;
-  if (!event.startTime || !event.endTime) return true;
-  if (!bookingStartTime) return true;
-  const endTime = bookingEndTime || `${String(Number(bookingStartTime.slice(0, 2)) + 1).padStart(2, "0")}:00`;
-  return timeRangesOverlap(event.startTime, event.endTime, bookingStartTime, endTime);
+  // Tournament blocks the ENTIRE operating day (05:00-23:00) on its date(s)
+  // regardless of the event's startTime/endTime
+  return true;
 };
 
 module.exports = { getEventDateRange, isDateInRange, dateRangesOverlap, getDatesInRange, timeRangesOverlap, eventBlocksBooking };

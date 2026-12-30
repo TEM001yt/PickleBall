@@ -361,17 +361,16 @@ router.get("/availability", async (req, res) => {
 
         const status = matchingEvents.length > 0 || isAdminBlocked || isCoachingBlockedSlot ? "blocked" : remainingCapacity === 0 ? "full" : "available";
         const reasons = [];
-        // Tournaments take priority over coaching blocks.
+        // Tournaments take priority over coaching blocks and block the full operating day (05:00-23:00).
+        // Display shows "Full Day • Starts 9:00 AM" since tournament match start time is 9:00 AM.
         for (const tournament of matchingEvents) {
-          const tournamentRange = tournament.startTime && tournament.endTime
-            ? ` (${formatTime12h(tournament.startTime)}-${formatTime12h(tournament.endTime)})`
-            : "";
-          reasons.push(`Tournament: ${tournament.title}${tournamentRange}`);
+          reasons.push(`Tournament: ${tournament.title} (Full Day • Starts 9:00 AM)`);
         }
         for (const block of matchingBlocks) {
           reasons.push(`${block.reason || "Unavailable"} (${formatTime12h(block.startTime)}-${formatTime12h(block.endTime)})`);
         }
-        if (isCoachingBlockedSlot) {
+        // Only show coaching reason if NOT already blocked by tournament (tournaments override coaching)
+        if (isCoachingBlockedSlot && matchingEvents.length === 0) {
           reasons.push(`Coaching is scheduled from ${formatTime12h(scheduleDoc.startTime || "17:00")} to ${formatTime12h(scheduleDoc.endTime || "18:00")}.`);
         }
         const blockedReason = [...new Set(reasons)].join("\n");
