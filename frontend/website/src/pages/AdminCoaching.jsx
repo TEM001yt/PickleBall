@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { apiRequest, getAssetUrl } from "../services/api";
 import FeedbackMessage from "../components/FeedbackMessage";
 import { Calendar, CheckSquare, XCircle, Clock, Trash, RefreshCw, Eye } from "lucide-react";
-import { useState as useReactState } from "react";
 
 const formatDate = value => value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
 const formatTime12h = time => {
@@ -20,12 +19,26 @@ export default function AdminCoaching() {
   const [exceptions, setExceptions] = useState([]);
   const [filters, setFilters] = useState({ type: "all" });
   const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
+  const [courts, setCourts] = useState([]);
+  const [selectedCourts, setSelectedCourts] = useState([]);
 
-  // Load schedule and exceptions
+  // Load courts and schedule
   useEffect(() => {
+    loadCourts();
     loadSchedule();
   }, []);
+
+  const loadCourts = async () => {
+    try {
+      const data = await apiRequest("/api/courts");
+      const active = (data.courts || []).filter(c => c.isActive !== false);
+      setCourts(active);
+    } catch (e) {
+      // ignore
+    }
+  };
 
   const loadSchedule = async () => {
     try {
@@ -35,13 +48,25 @@ export default function AdminCoaching() {
         apiRequest("/api/admin/coaching"),
         apiRequest("/api/admin/coaching/exceptions")
       ]);
-      setSchedule(scheduleData.schedule || { courts: [], startTime: "17:00", endTime: "18:00" });
+      const sched = scheduleData.schedule || { courts: [], startTime: "17:00", endTime: "18:00" };
+      setSchedule(sched);
       setExceptions(exceptionsData.exceptions || []);
+      if (sched.courts && sched.courts.length > 0) {
+        const ids = sched.courts.map(c => (typeof c === "object" ? c._id : c));
+        setSelectedCourts(ids);
+      } else {
+        // default 2 selected
+        setSelectedCourts([]);
+      }
     } catch (requestError) {
       setError(requestError.message);
     } finally {
       setBusy(false);
     }
+  };
+
+  const toggleCourt = id => {
+    setSelectedCourts(prev => prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]);
   };
 
   const handleSaveSchedule = async e => {
@@ -51,7 +76,7 @@ export default function AdminCoaching() {
       await apiRequest("/api/admin/coaching/schedule", {
         method: "PUT",
         body: JSON.stringify({
-          courtIds: schedule.courts.map(c => c._id || c),
+          courtIds: selectedCourts,
           startTime: schedule.startTime,
           endTime: schedule.endTime
         })
@@ -77,7 +102,7 @@ export default function AdminCoaching() {
           type: e.target.type.value,
           startTime: e.target.type.value === "change" ? e.target.startTime.value : undefined,
           endTime: e.target.type.value === "change" ? e.target.endTime.value : undefined,
-          courts: [], // will use default from schedule
+          courts: [],
           reason: e.target.reason ? e.target.reason.value : undefined
         })
       });
@@ -107,6 +132,18 @@ export default function AdminCoaching() {
     }
   };
 
+  const courtName = id => {
+    const c = courts.find(x => x._id === id);
+    return c ? c.name : id;
+  };
+
+  // Default 2 courts selected if none from backend and courts loaded
+  useEffect(() => {
+    if (selectedCourts.length === 0 && courts.length >= 2 && !(schedule.courts && schedule.courts.length > 0)) {
+      setSelectedCourts(courts.slice(0, 2).map(c => c._id));
+    }
+  }, [courts, schedule.courts]);
+
   return (
     <main className="page-container admin-page">
       <span className="eyebrow">VENUE CONTROL CENTRE</span>
@@ -114,68 +151,87 @@ export default function AdminCoaching() {
       <p className="page-description">Reserve courts and manage coaching schedule.</p>
 
       {error && <FeedbackMessage type="error">{error}</FeedbackMessage>}
+      {feedback && <FeedbackMessage type="success">{feedback}</FeedbackMessage>}
 
       {/* Section 1: Recurring Coaching Courts & Timings */}
-      <section className="admin-section">
+      <section className="admin-section" style={{ background: "#13171A", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "14px", padding: "1.75rem", marginBottom: "1.5rem" }}>
         <h2>Recurring Coaching Courts &amp; Timings</h2>
         <form onSubmit={handleSaveSchedule} className="admin-coaching-form">
           <div className="admin-section-title">
             <span>Reserved Courts</span>
-            <span className="admin-section-count">{schedule.courts.length}/2 courts selected</span>
+            <span className="admin-section-count" style={{ fontFamily: "var(--font-mono)" }}>{selectedCourts.length}/2 courts selected</span>
           </div>
 
-          <div className="admin-coourt-grid">
-            {/* Get all active courts */}
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+            {courts.map(c => {
+              const sel = selectedCourts.includes(c._id);
+              return (
+                <button
+                  type="button"
+                  key={c._id}
+                  onClick={() => toggleCourt(c._id)}
+                  style={{
+                    borderRadius: "9999px",
+                    padding: "0.5rem 1rem",
+                    border: sel ? "1px solid #D4FF59" : "1px solid rgba(255,255,255,0.14)",
+                    background: sel ? "#D4FF59" : "#0B1012",
+                    color: sel ? "#090D0E" : "#F4F3EE",
+                    fontWeight: sel ? 700 : 500,
+                    fontFamily: "var(--font-mono)",
+                    cursor: "pointer"
+                  }}
+                >
+                  {c.name}
+                </button>
+              );
+            })}
           </div>
 
-          <div>
-            <label>Start Time <input type="time" name="startTime" value={schedule.startTime} required /></label>
-            <label>End Time <input type="time" name="endTime" value={schedule.endTime} required /></label>
+          <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+            <label style={{ flex: 1 }}>Start Time <input type="time" name="startTime" value={schedule.startTime} onChange={e => setSchedule({ ...schedule, startTime: e.target.value })} required style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)", colorScheme: "dark" }} /></label>
+            <label style={{ flex: 1 }}>End Time <input type="time" name="endTime" value={schedule.endTime} onChange={e => setSchedule({ ...schedule, endTime: e.target.value })} required style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)", colorScheme: "dark" }} /></label>
           </div>
 
           <button
             type="submit"
             disabled={busy}
-            className="table-action primary-button"
-            style={{ width: "100%", marginTop: "16px" }}
+            style={{ width: "100%", marginTop: "16px", borderRadius: "9999px", background: "#D4FF59", color: "#090D0E", fontFamily: "var(--font-mono)", fontWeight: 700, padding: "0.75rem", border: "none", cursor: "pointer" }}
           >
-            {busy ? "Saving..." : "Save Schedule"}
+            {busy ? "Saving..." : "SAVE SCHEDULE"}
           </button>
         </form>
       </section>
 
       {/* Section 2: Coach Unavailable / Date Override */}
-      <section className="admin-section">
+      <section className="admin-section" style={{ background: "#13171A", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "14px", padding: "1.75rem", marginBottom: "1.5rem" }}>
         <h2>Coach Unavailable / Date Override</h2>
 
         <div className="admin-coaching-form">
-          <select name="type" onChange={e => setFilters({ ...filters, type: e.target.value })} disabled={busy}>
-            <option value="">Select override type</option>
-            <option value="cancel">Cancel Coaching for Date</option>
-            <option value="change">Change Timing for Date</option>
-          </select>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            <button type="button" onClick={() => setFilters({ ...filters, type: "cancel" })} style={{ borderRadius: "9999px", padding: "0.5rem 1rem", background: filters.type === "cancel" ? "#D4FF59" : "#0B1012", color: filters.type === "cancel" ? "#090D0E" : "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", fontWeight: filters.type === "cancel" ? 700 : 500, fontFamily: "var(--font-mono)", cursor: "pointer" }}>Cancel Coaching for Date</button>
+            <button type="button" onClick={() => setFilters({ ...filters, type: "change" })} style={{ borderRadius: "9999px", padding: "0.5rem 1rem", background: filters.type === "change" ? "#D4FF59" : "#0B1012", color: filters.type === "change" ? "#090D0E" : "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", fontWeight: filters.type === "change" ? 700 : 500, fontFamily: "var(--font-mono)", cursor: "pointer" }}>Change Timing for Date</button>
+          </div>
 
           <div>
-            <label>Date <input type="date" name="date" disabled={busy} /></label>
+            <label>Date <input type="date" name="date" disabled={busy} style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)", colorScheme: "dark" }} /></label>
           </div>
 
           {filters.type === "change" && (
-            <div>
-              <label>New Start Time <input type="time" name="startTime" disabled={busy} /></label>
-              <label>New End Time <input type="time" name="endTime" disabled={busy} /></label>
+            <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+              <label style={{ flex: 1 }}>New Start Time <input type="time" name="startTime" disabled={busy} style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)", colorScheme: "dark" }} /></label>
+              <label style={{ flex: 1 }}>New End Time <input type="time" name="endTime" disabled={busy} style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)", colorScheme: "dark" }} /></label>
             </div>
           )}
 
           {filters.type === "cancel" && (
-            <label>Reason <input type="text" name="reason" placeholder="e.g., Coach unavailable" disabled={busy} /></label>
+            <label>Reason <input type="text" name="reason" placeholder="e.g., Coach unavailable" disabled={busy} style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)" }} /></label>
           )}
 
           <button
             type="button"
             disabled={busy}
             onClick={handleCreateException}
-            className="table-action"
-            style={{ width: "100%", marginTop: "12px" }}
+            style={{ width: "100%", marginTop: "12px", borderRadius: "9999px", background: "#D4FF59", color: "#090D0E", fontFamily: "var(--font-mono)", fontWeight: 700, padding: "0.75rem", border: "none", cursor: "pointer" }}
           >
             {busy ? "Applying..." : "Apply Override"}
           </button>
@@ -213,7 +269,7 @@ export default function AdminCoaching() {
                   </td>
                   <td>
                     {exc.courts && exc.courts.length > 0
-                      ? exc.courts.map(c => Court.findById(c).then(co => co.name).join(", ")).join(", ")
+                      ? exc.courts.map(c => courtName(c)).join(", ")
                       : "Default"}
                   </td>
                   <td>
@@ -238,18 +294,34 @@ export default function AdminCoaching() {
       </section>
 
       {/* Section 3: Enrolled Players Roster */}
-      <section className="admin-section">
+      <section className="admin-section" style={{ background: "#13171A", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "14px", padding: "1.75rem", marginBottom: "1.5rem" }}>
         <h2>Enrolled Players Roster</h2>
 
-        <div className="admin-coaching-filters">
-          <select value={filters.type} onChange={e => setFilters({ ...filters, type: e.target.value })} disabled={busy}>
-            <option value="all">All Players</option>
-            <option value="kids">Kids ₹2,000</option>
-            <option value="adults">Adults ₹3,000</option>
-          </select>
+        <div className="admin-coaching-filters" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+          {[
+            { key: "all", label: "All Players" },
+            { key: "kids", label: "Kids ₹2,000" },
+            { key: "adults", label: "Adults ₹3,000" }
+          ].map(f => (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => setFilters({ ...filters, type: f.key })}
+              style={{
+                borderRadius: "9999px",
+                padding: "0.5rem 1rem",
+                background: filters.type === f.key ? "#D4FF59" : "#0B1012",
+                color: filters.type === f.key ? "#090D0E" : "#F4F3EE",
+                border: "1px solid rgba(255,255,255,0.14)",
+                fontWeight: filters.type === f.key ? 700 : 500,
+                fontFamily: "var(--font-mono)",
+                cursor: "pointer"
+              }}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
-
-        {error && <FeedbackMessage type="error">{error}</FeedbackMessage>}
 
         <div className="admin-table-wrap">
           <table className="admin-table">
@@ -265,10 +337,10 @@ export default function AdminCoaching() {
             <tbody>
               {schedule.players && schedule.players.length > 0 ? (
                 schedule.players.map(player => {
-                  const playerProgram = player.skillLevel ? player.skillLevel.toLowerCase() : "";
                   const matchesType = filters.type === "all"
                     || (filters.type === "kids" && /kids?|junior|youth/i.test(player.program || ""))
                     || (filters.type === "adults" && /adult|pro|open/i.test(player.program || ""));
+                  if (!matchesType) return null;
                   return (
                     <tr key={player._id}>
                       <td>{player.name}</td>
