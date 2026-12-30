@@ -1,0 +1,104 @@
+.depth-carousel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+
+.depth-carousel__track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.depth-carousel__card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0B0D12;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  will-change: transform, opacity, filter;
+}
+
+.depth-carousel__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.depth-carousel__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 50;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(11, 13, 18, 0.6);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.depth-carousel__arrow--prev {
+  left: 12px;
+}
+
+.depth-carousel__arrow--next {
+  right: 12px;
+}
+
+.depth-carousel__arrow:hover,
+.depth-carousel__arrow:focus-visible {
+  color: #D4FF59;
+  border-color: #D4FF59;
+  transform: translateY(-50%) scale(1.06);
+}
+
+[data-theme="light"] .depth-carousel__arrow:hover,
+[data-theme="light"] .depth-carousel__arrow:focus-visible {
+  color: #15803D;
+  border-color: #15803D;
+}
+
+.depth-carousel__indicators {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.5rem;
+  z-index: 50;
+}
+
+.depth-carousel__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.2s ease, width 0.25s ease, border-color 0.2s ease;
+}
+
+.depth-carousel__dot.is-active {
+  background: #D4FF59;
+  border-color: #D4FF59;
+  width: 22px;
+  border-radius: 4px;
+}

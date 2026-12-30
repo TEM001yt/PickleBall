@@ -13,15 +13,20 @@ import {
   Mail,
   MapPinned,
 } from "lucide-react";
-import womenlog from "../images/femalecoaching.png";
-import menlog from "../images/mencoaching.png";
-import kidlog from "../images/kidcoaching.png";
+import courtyard1 from "../images/courtyard1.jpeg";
+import courtyard2 from "../images/courtyard2.jpeg";
+import courtyard3 from "../images/courtyard3.jpeg";
+import courtyard4 from "../images/courtyard4.jpeg";
+import courtyard5 from "../images/courtyard5.jpeg";
+import courtyard6 from "../images/courtyard6.jpeg";
 import { FaFacebookF, FaTwitter, FaInstagram, FaYoutube } from "react-icons/fa";
 import { getToken } from "../utils/auth";
+import DepthCarousel from "../components/DepthCarousel";
 export default function Home() {
   const courtsLink = getToken() ? "/courts" : "/login";
   const courtHighlightsRef = useRef(null);
-  const coachingHighlightsRef = useRef(null);
+
+  const courtyardPhotos = [courtyard1, courtyard2, courtyard3, courtyard4, courtyard5, courtyard6];
 
   const scrollHighlights = (ref, direction) => {
     const grid = ref.current;
@@ -161,67 +166,55 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="court-highlights">
-        <div className="section-head">
-          <span className="eyebrow">Live Court Highlights</span>
-          <h2>Coaching Available</h2>
-        </div>
-
-        <div className="highlights-carousel">
-          <div className="highlights-grid" ref={coachingHighlightsRef}>
-            <Link to="/coaching" className="highlight-card" style={{ textDecoration: "none" }}>
-              <div className="highlight-body">
-                <img
-                  src={womenlog}
-                  alt="Women Coaching"
-                  style={{ width: "80%", height: "auto", marginLeft: "10%" }}
-                />
-                <h3 style={{ textAlign: "center" }}>Women's Coaching </h3>
-              </div>
-            </Link>
-
-            <Link to="/coaching" className="highlight-card" style={{ textDecoration: "none" }}>
-              <div className="highlight-body">
-                <img
-                  src={menlog}
-                  alt="Men Coaching"
-                  style={{ width: "50%", height: "auto", marginLeft: "25%" }}
-                />
-                <h3 style={{ textAlign: "center" }}>Men's Coaching</h3>
-              </div>
-            </Link>
-
-            <Link to="/coaching" className="highlight-card" style={{ textDecoration: "none" }}>
-              <div className="highlight-body">
-                <img
-                  src={kidlog}
-                  alt="Kids Coaching"
-                  style={{ width: "50%", height: "auto", marginLeft: "25%" }}
-                />
-                <h3 style={{ textAlign: "center" }}>Kids' Coaching</h3>
-              </div>
-            </Link>
-          </div>
-          <div
-            className="highlight-controls"
-            aria-label="Coaching highlights controls"
+      <section className="courtyard-showcase">
+        <style>{`
+          [data-theme="light"] .courtyard-eyebrow { color: #14532D !important; }
+        `}</style>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '3.5rem 1.5rem' }}>
+          <span
+            className="courtyard-eyebrow"
+            style={{
+              display: 'block',
+              fontFamily: 'var(--font-mono)',
+              fontSize: '0.78rem',
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              color: '#D4FF59',
+              marginBottom: '0.75rem',
+            }}
           >
-            <button
-              type="button"
-              className="highlight-arrow highlight-arrow-prev"
-              onClick={() => scrollHighlights(coachingHighlightsRef, -1)}
-              aria-label="Previous coaching highlight"
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              type="button"
-              className="highlight-arrow highlight-arrow-next"
-              onClick={() => scrollHighlights(coachingHighlightsRef, 1)}
-              aria-label="Next coaching highlight"
-            >
-              <ChevronRight size={20} />
-            </button>
+            THE FACILITY
+          </span>
+          <h2
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontWeight: 900,
+              fontStyle: 'italic',
+              textTransform: 'uppercase',
+              marginBottom: '2rem',
+              color: 'var(--text-primary, rgba(255, 255, 255, 0.95))',
+            }}
+          >
+            INSIDE THE COURTYARD.
+          </h2>
+          <div style={{ height: '460px', position: 'relative', maxWidth: '1100px', margin: '0 auto' }}>
+            <DepthCarousel
+              items={courtyardPhotos}
+              cardWidth={340}
+              cardHeight={420}
+              depth={220}
+              spread={105}
+              tilt={28}
+              tiltDirection="right"
+              perspective={1100}
+              visibleCards={4}
+              falloff={0.22}
+              blur={6}
+              autoplay
+              loop
+              showControls={true}
+              showIndicators={false}
+            />
           </div>
         </div>
       </section>
