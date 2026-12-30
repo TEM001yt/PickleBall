@@ -4479,8 +4479,14 @@ a:hover .brand-wordmark::after {
 .court-switcher-pills { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.5rem 0 0.75rem; }
 .court-pill { border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); color: #F4F3EE; border-radius: 9999px; font-family: var(--font-mono); padding: 0.55rem 1.25rem; font-size: 0.85rem; cursor: pointer; transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
 .court-pill:hover:not(.active):not(:disabled) { border-color: #15803D; background: rgba(21,128,61,0.12); color: #FFFFFF; }
+.court-pill:active { transform: scale(0.96); }
 .court-pill.active { background: #D4FF59; color: #090D0E; font-weight: 700; box-shadow: 0 4px 16px rgba(212,255,89,0.22); border-color: #D4FF59; }
 .court-pill:disabled { opacity: 0.38; cursor: not-allowed; border-style: dashed; }
+
+/* ---- Legal links under PAY ---- */
+.legal-link { text-decoration: underline; text-underline-offset: 3px; transition: color 0.2s ease; }
+.legal-link:hover { color: #D4FF59; }
+[data-theme="light"] .legal-link:hover { color: #15803D; }
 
 /* ---- Booking page: slot spot count ---- */
 .slot-spot-count { font-size: 0.68rem; font-family: var(--font-mono); letter-spacing: 0.02em; color: #66f1c9; margin-top: 0.2rem; }

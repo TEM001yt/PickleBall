@@ -165,11 +165,17 @@ export default function BookCourt() {
   // preselections (the normal /courts click-through) are untouched.
   useEffect(() => {
     if (!court) return;
-    if (!startTime) return;
-    const slot = court.slots.find((s) => s.startTime === startTime);
-    if (!slot || slot.status !== "available" || isPastSlot(date, startTime)) {
-      setStartTime("");
+    if (startTime) {
+      const slot = court.slots.find((s) => s.startTime === startTime);
+      if (!slot || slot.status !== "available" || isPastSlot(date, startTime)) {
+        setStartTime("");
+      }
+      return;
     }
+    const firstAvailable = (court.slots || []).find(
+      (s) => s.status === "available" && !isPastSlot(date, s.startTime),
+    );
+    if (firstAvailable) setStartTime(firstAvailable.startTime);
   }, [court, startTime, date]);
 
   const handleSubmit = async (event) => {
@@ -314,7 +320,10 @@ export default function BookCourt() {
 
   const selectedSlots = slots.map((time) => slotByTime.get(time));
   const selectedSlotSet = new Set(slots);
-  const courtName = court?.court?.name || "";
+  const courtId = selectedCourtId;
+  const displayCourt = allCourts.find((c) => (c?._id || c?.court?._id) === courtId) || court;
+  const activeCourt = displayCourt || court;
+  const courtName = activeCourt?.court?.name || activeCourt?.name || "";
   const selectedEndTime =
     startTime === ""
       ? ""
@@ -373,7 +382,7 @@ export default function BookCourt() {
       setDuration(maxDuration);
   }, [startTime, maxDuration, duration]);
 
-  const hourlyRate = Number(court?.court?.hourlyRate) || HOURLY_RATE;
+  const hourlyRate = Number(activeCourt?.court?.hourlyRate || activeCourt?.hourlyRate) || HOURLY_RATE;
   const courtTotal = startTime === "" ? 0 : Number(duration) * hourlyRate;
   const total = bookWholeCourt
     ? selectedSlots.reduce(
@@ -451,10 +460,10 @@ export default function BookCourt() {
           <div className="court-switcher-pills" role="group" aria-label="Select court">
             {(allCourts.length ? allCourts : []).map((c, index) => {
               const cid = c?.court?._id || c?._id;
-              const isSelected = String(cid) === String(routeCourtId) || String(cid) === String(selectedCourtId);
+              const isSelected = String(cid) === String(courtId);
               const label = c?.court?.name || `Court ${c?.court?.courtNumber || index + 1}`;
               const firstAvailableStart = (c?.slots || []).find((s) => s?.status === "available" && !isPastSlot(date, s.startTime))?.startTime || "";
-              const selectedStart = (court?.slots || []).some((s) => s?.startTime === startTime && s?.status === "available") ? startTime : "";
+              const selectedStart = (activeCourt?.slots || []).some((s) => s?.startTime === startTime && s?.status === "available") ? startTime : "";
               return (
                 <button
                   type="button"
@@ -476,7 +485,7 @@ export default function BookCourt() {
               );
             })}
           </div>
-          <h2>{court.court.name}</h2>
+          <h2>{activeCourt?.court?.name || activeCourt?.name || ""}</h2>
           <div className="booking-price">
             ₹{hourlyRate.toLocaleString("en-IN")} <span>/ court / hour</span>
           </div>
@@ -498,6 +507,16 @@ export default function BookCourt() {
             {court.slots.map((slot) => {
               const past = isPastSlot(date, slot.startTime);
               const selectable = slot.status === "available" && !past;
+              const tournamentLabel = (slot.blockedReason || "").split("\n").find(reason => /tournament/i.test(reason));
+              const isTournament = Boolean(tournamentLabel);
+              // Compact one-line label so every tile keeps an identical height.
+              const blockLabel = isTournament
+                ? "TOURNAMENT"
+                : slot.status === "full"
+                  ? "FULL"
+                  : slot.status === "blocked"
+                    ? ((slot.blockedReason || "").split("\n").find(reason => /coaching/i.test(reason)) ? "COACHING" : "BLOCKED")
+                    : null;
               return (
                 <button
                   type="button"
@@ -507,7 +526,9 @@ export default function BookCourt() {
                   title={
                     past
                       ? "This time has already passed"
-                      : slot.blockedReason || slot.status
+                      : isTournament
+                        ? `Tournament: ${tournamentLabel.replace(/^Tournament:\s*/i, "")}`
+                        : slot.blockedReason || slot.status
                   }
                   onClick={() => {
                     if (selectable) {
@@ -529,13 +550,9 @@ export default function BookCourt() {
                     }
                     </span>
                   )}
-                  {(slot?.status === "blocked" || slot?.status === "full") && slot.blockedReason && (
-                    <span className="slot-muted-label">
-                      {slot.blockedReason.includes("coaching") || slot.blockedReason.includes("Coaching")
-                        ? "COACHING"
-                        : slot.blockedReason.includes("full") || slot.blockedReason.includes("Full")
-                          ? "FULL"
-                          : slot.blockedReason}
+                  {blockLabel && (
+                    <span className="slot-muted-label" style={{ fontSize: "0.65rem", fontFamily: "var(--font-mono)", textTransform: "uppercase" }}>
+                      {blockLabel}
                     </span>
                   )}
                 </button>
@@ -665,7 +682,7 @@ export default function BookCourt() {
             </div>
           )}
           <p>
-            <strong>Court:</strong> {court.court.name}
+            <strong>Court:</strong> {activeCourt?.court?.name || activeCourt?.name || ""}
           </p>
           <p>
             <strong>Date:</strong> {formatBookingDate(date)}
@@ -721,9 +738,9 @@ export default function BookCourt() {
           >{submitting ? "Processing..." : membershipActive ? "Reserve Using Membership" : `Pay ₹${total.toFixed(2)}`}</button>
           <div style={{ display: "block", textAlign: "center", lineHeight: "1.55", fontSize: "0.8rem", marginTop: "0.85rem" }}>
             By proceeding, you agree to our{" "}
-            <Link to="/policies/terms" style={{ display: "inline" }}>Terms of Service</Link>,{" "}
-            <Link to="/policies/privacy" style={{ display: "inline" }}>Privacy Policy</Link>, and{" "}
-            <Link to="/policies/payments" style={{ display: "inline" }}>Payment Policy</Link>.
+            <Link to="/policies/terms" className="legal-link">Terms of Service</Link>,{" "}
+            <Link to="/policies/privacy" className="legal-link">Privacy Policy</Link>, and{" "}
+            <Link to="/policies/payments" className="legal-link">Payment Policy</Link>.
           </div>
           <p className="booking-note">
             Availability is checked again by the server when you confirm.

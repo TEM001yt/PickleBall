@@ -30,6 +30,19 @@ const isPastSlot = (selectedDate, startTime) => {
 
 const MAX_SPOTS = 4; // backend MAX_PLAYERS_PER_SLOT
 
+// "Tournament: MPBL (7:00 AM-10:00 PM)" -> "TOURNAMENT: MPBL • 7:00 AM – 10:00 PM"
+const tournamentBanner = slots => {
+  const line = slots.find(slot => /tournament/i.test(slot.blockedReason || ""))?.blockedReason
+    ?.split("\n")
+    .find(reason => /tournament/i.test(reason));
+  if (!line) return "";
+  const match = /Tournament:\s*(.*?)\s*(?:\((.*?)\))?\s*$/i.exec(line);
+  const title = match && match[1] ? match[1] : "";
+  const range = match && match[2] ? match[2] : "";
+  const cleanRange = range ? range.replace(/\s*[-–]\s*/, " – ") : "";
+  return `TOURNAMENT: ${title}${cleanRange ? ` • ${cleanRange}` : ""}`;
+};
+
 export default function Courts() {
   const [date, setDate] = useState(today());
   const [courts, setCourts] = useState([]);
@@ -148,13 +161,16 @@ export default function Courts() {
         <div className="availability-courts">
           {courts.map(({ court, slots }) => {
             const firstBookable = slots.find(slot => slotView(slot).bookable);
+            const tournamentDay = slots.some(slot => /tournament/i.test(slot.blockedReason || ""));
             return (
               <section
                 className={`availability-card ${firstBookable ? "has-available-slots" : "no-available-slots"}`}
                 key={court._id}
               >
                 <div className="availability-card-head">
-                  <div><span className="eyebrow">INDOOR PICKLEBALL</span><h2>{court.name}</h2></div>
+                  <div><span className="eyebrow">INDOOR PICKLEBALL</span><h2>{court.name}</h2>
+                    {tournamentDay && <span className="court-tournament-badge">{tournamentBanner(slots)}</span>}
+                  </div>
                   <div className="availability-card-actions">
                     <strong>₹600<span>/hour</span></strong>
                     <button
@@ -189,7 +205,11 @@ export default function Courts() {
                         <small className="slot-status" aria-hidden="true">
                           {view.state === "blocked" ? (
                             <span className="slot-short-label">
-                              {/coach/i.test(slot.blockedReason || "") ? "COACHING" : "BLOCKED"}
+                              {/tournament/i.test(slot.blockedReason || "")
+                                ? "TOURNAMENT"
+                                : /coach/i.test(slot.blockedReason || "")
+                                ? "COACHING"
+                                : "BLOCKED"}
                             </span>
                           ) : view.state === "full" ? (
                             <span className="slot-short-label">FULL</span>
