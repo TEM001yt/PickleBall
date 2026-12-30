@@ -414,7 +414,7 @@ export default function Home() {
                   size={17}
                   style={{ marginTop: "0.2rem", flexShrink: 0 }}
                 />
-                <span>+918296505003</span>
+                <span>+91 8296505003</span>
               </a>
               <a
                 href="tel:+917795171717"
@@ -430,7 +430,7 @@ export default function Home() {
                   size={17}
                   style={{ marginTop: "0.2rem", flexShrink: 0 }}
                 />
-                <span>+917795171717</span>
+                <span>+91 7795171717</span>
               </a>
               <a
                 href="tel:+919916100942"
@@ -446,7 +446,7 @@ export default function Home() {
                   size={17}
                   style={{ marginTop: "0.2rem", flexShrink: 0 }}
                 />
-                <span>+919916100942</span>
+                <span>+91 9916100942</span>
               </a>
               <a
                 href="mailto:info@example.com"
@@ -462,7 +462,7 @@ export default function Home() {
                   size={17}
                   style={{ marginTop: "0.2rem", flexShrink: 0 }}
                 />
-                <span>info@example.com</span>
+                <span>thecourtyardofficial@gmail.com</span>
               </a>
               <a
                 href="https://www.google.com/maps/place/TheCourtyard-+Pickleball+Court/@12.8713084,74.8694469,14z/data=!4m6!3m5!1s0x3ba35bb02520e79b:0x4b3524c098f4c563!8m2!3d12.8856062!4d74.8665164!16s%2Fg%2F11z1k8krzd?entry=ttu"
@@ -484,23 +484,9 @@ export default function Home() {
                   Ground of Padavu Megina Mane, Bikarnakatte, Mangalore
                 </span>
               </a>
+              
               <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="footer-link"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "flex-start",
-                  gap: "0.65rem",
-                  lineHeight: "1.45",
-                }}
-              >
-                <FaFacebookF style={{ marginTop: "0.2rem", flexShrink: 0 }} />
-                <span>Facebook</span>
-              </a>
-              <a
-                href="https://instagram.com"
+                href="https://www.instagram.com/thecourtyard.official"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-link"

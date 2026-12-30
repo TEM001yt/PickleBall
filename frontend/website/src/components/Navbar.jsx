@@ -115,6 +115,7 @@ export default function Navbar() {
               <NavLink to="/admin/manage-events" onClick={closeMenu}>Manage Events</NavLink>
               <NavLink to="/admin/community" onClick={closeMenu}>Community</NavLink>
               <NavLink to="/admin/subscriptions" onClick={closeMenu}>Subscriptions</NavLink>
+              <NavLink to="/admin/coaching" onClick={closeMenu}>Coaching</NavLink>
             </>
           ) : isAdminArea ? null : (
             <>

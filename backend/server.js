@@ -20,6 +20,7 @@ const adminRoutes = require("./routes/adminRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 const communityRoutes = require("./routes/communityRoutes");
 const subscriptionRoutes = require("./routes/subscriptionRoutes");
+const coachingRoutes = require("./routes/coachingRoutes");
 const SubscriptionPlan = require("./models/SubscriptionPlan");
 const Subscription = require("./models/Subscription");
 const { getPaymentMode } = require("./utils/paymentMode");
@@ -246,6 +247,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/communities", communityRoutes);
 app.use("/api/subscriptions", subscriptionRoutes);
+app.use("/api/admin/coaching", coachingRoutes);
 
 // Test route
 app.get("/", (req, res) => {

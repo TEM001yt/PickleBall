@@ -25,6 +25,7 @@ import Information from "./pages/Information.jsx";
 import Subscription from "./pages/Subscription.jsx";
 import SubscriptionCheckout from "./pages/SubscriptionCheckout.jsx";
 import Coaching from "./pages/Coaching.jsx";
+import AdminCoaching from "./pages/AdminCoaching.jsx";
 import MyMembership from "./pages/MyMembership.jsx";
 import AdminSubscriptions from "./pages/AdminSubscriptions.jsx";
 
@@ -107,6 +108,7 @@ export default function App() {
         <Route path="/admin/manage-events" element={<RequireAdmin><AdminManageEvents /></RequireAdmin>} />
         <Route path="/admin/community" element={<RequireAdmin><AdminCommunity /></RequireAdmin>} />
         <Route path="/admin/subscriptions" element={<RequireAdmin><AdminSubscriptions /></RequireAdmin>} />
+        <Route path="/admin/coaching" element={<RequireAdmin><AdminCoaching /></RequireAdmin>} />
       </Routes>
     </BrowserRouter>
   );
