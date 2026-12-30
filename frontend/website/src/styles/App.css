@@ -3155,6 +3155,7 @@ a:hover .brand-wordmark::after {
   flex-wrap: wrap;
   gap: 8px;
   margin-left: auto;
+  position: relative;
 }
 .date-pill {
   padding: 8px 14px;
@@ -3167,6 +3168,8 @@ a:hover .brand-wordmark::after {
   cursor: pointer;
   white-space: nowrap;
   color: var(--text-primary);
+  position: relative;
+  z-index: 1;
 }
 .date-pill:hover {
   border-color: var(--accent-lime);
@@ -3177,6 +3180,57 @@ a:hover .brand-wordmark::after {
   border-color: var(--accent-lime);
   color: var(--accent-dark);
 }
+[data-theme="light"] .date-pill.active {
+  color: #FFFFFF;
+}
+
+/* Sliding indicator pill inside .date-pills */
+.date-pill-sliding-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 9999px;
+  pointer-events: none;
+  transition: left 0.3s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 0;
+  border: 2px solid #D4FF59;
+  background: rgba(212, 255, 89, 0.08);
+}
+[data-theme="light"] .date-pill-sliding-indicator {
+  border: 2px solid #15803D;
+  background: rgba(21, 128, 61, 0.18);
+}
+
+/* Availability-coded border outlines on unselected date pills */
+.date-pill.has-availability {
+  border: 1.5px solid rgba(212, 255, 89, 0.42);
+}
+.date-pill.has-availability:hover {
+  border-color: rgba(212, 255, 89, 0.7);
+}
+[data-theme="light"] .date-pill.has-availability {
+  border-color: rgba(21, 128, 61, 0.45);
+}
+[data-theme="light"] .date-pill.has-availability:hover {
+  border-color: rgba(21, 128, 61, 0.7);
+}
+
+.date-pill.no-availability {
+  border: 1.5px solid rgba(248, 113, 113, 0.4);
+  opacity: 0.68;
+}
+.date-pill.no-availability:hover {
+  border-color: rgba(248, 113, 113, 0.6);
+  opacity: 0.8;
+}
+[data-theme="light"] .date-pill.no-availability {
+  border-color: rgba(220, 38, 38, 0.4);
+}
+[data-theme="light"] .date-pill.no-availability:hover {
+  border-color: rgba(220, 38, 38, 0.6);
+}
+
 .availability-card-actions {
   display: flex;
   align-items: center;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
 import { formatTime12h } from "../utils/timeFormat";
@@ -48,7 +48,10 @@ export default function Courts() {
   const [courts, setCourts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [allDatesAvailability, setAllDatesAvailability] = useState({});
   const navigate = useNavigate();
+  const datePillsRef = useRef(null);
+  const slidingIndicatorRef = useRef(null);
 
   const quickDays = useMemo(() => [0, 1, 2, 3, 4, 5].map(n => addDaysISO(today(), n)), []);
 
@@ -88,6 +91,94 @@ export default function Courts() {
     };
   }, [date]);
 
+  // Load availability for all quickDays to show availability on date pills
+  useEffect(() => {
+    let alive = true;
+    const loadAllDatesAvailability = async () => {
+      try {
+        const results = {};
+        for (const day of quickDays) {
+          if (!alive) break;
+          const data = await apiRequest(`/api/bookings/availability?bookingDate=${day}&_=${Date.now()}`);
+          // Check if any court has available slots for this date
+          const courtsData = data.courts || [];
+          let hasAvailable = false;
+          let isFullDayTournament = false;
+
+          for (const courtItem of courtsData) {
+            for (const slot of courtItem.slots || []) {
+              // Check for tournament
+              if (slot.blockedReason && /tournament/i.test(slot.blockedReason)) {
+                // Check if it's a full-day tournament (blocks all slots)
+                isFullDayTournament = true;
+              }
+              // Check for available slots (not past, not full, not blocked)
+              if (slot.status === "available") {
+                // For today, check if slot is past
+                if (day === today()) {
+                  const [h, m] = slot.startTime.split(":").map(Number);
+                  const now = new Date();
+                  if (now.getHours() * 60 + now.getMinutes() < h * 60 + m) {
+                    hasAvailable = true;
+                    break;
+                  }
+                } else {
+                  hasAvailable = true;
+                  break;
+                }
+              }
+            }
+            if (hasAvailable) break;
+          }
+
+          results[day] = {
+            hasAvailable,
+            isFullDayTournament,
+            courts: courtsData
+          };
+        }
+        if (alive) setAllDatesAvailability(results);
+      } catch (err) {
+        console.error("Failed to load all dates availability:", err);
+      }
+    };
+
+    loadAllDatesAvailability();
+
+    // Refresh on interval
+    const refreshInterval = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadAllDatesAvailability();
+    }, 30000); // Less frequent for all dates
+
+    return () => {
+      alive = false;
+      window.clearInterval(refreshInterval);
+    };
+  }, [quickDays]);
+
+  // Sliding indicator logic
+  const updateSlidingIndicator = useCallback(() => {
+    const container = datePillsRef.current;
+    const indicator = slidingIndicatorRef.current;
+    if (!container || !indicator) return;
+
+    const activePill = container.querySelector('.date-pill.active');
+    if (!activePill) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const pillRect = activePill.getBoundingClientRect();
+
+    indicator.style.left = `${pillRect.left - containerRect.left}px`;
+    indicator.style.width = `${pillRect.width}px`;
+  }, []);
+
+  // Update sliding indicator on date change and resize
+  useEffect(() => {
+    updateSlidingIndicator();
+    window.addEventListener('resize', updateSlidingIndicator);
+    return () => window.removeEventListener('resize', updateSlidingIndicator);
+  }, [date, updateSlidingIndicator]);
+
   const handleDateChange = value => {
     if (!value) return; // date cleared in the picker — keep current selection
     setDate(value < today() ? today() : value); // past dates are not bookable
@@ -122,16 +213,38 @@ export default function Courts() {
       <div className="availability-toolbar">
         <label htmlFor="booking-date">Select playing date</label>
         <input id="booking-date" type="date" min={today()} value={date} onChange={e => handleDateChange(e.target.value)} />
-        <div className="date-pills" role="group" aria-label="Quick date">
-          {quickDays.map((day, i) => (
-            <button
-              type="button"
-              key={day}
-              className={`date-pill${day === date ? " active" : ""}`}
-              aria-pressed={day === date}
-              onClick={() => setDate(day)}
-            >{i === 0 ? "Today" : i === 1 ? "Tomorrow" : prettyDay(day)}</button>
-          ))}
+        <div className="date-pills" role="group" aria-label="Quick date" ref={datePillsRef}>
+          {/* Sliding indicator pill */}
+          <div className="date-pill-sliding-indicator" ref={slidingIndicatorRef} aria-hidden="true" />
+          {quickDays.map((day, i) => {
+            const availability = allDatesAvailability[day] || { hasAvailable: false, isFullDayTournament: false };
+            const isActive = day === date;
+            let pillClass = "date-pill";
+            let tooltip = "";
+
+            if (isActive) {
+              pillClass += " active";
+            } else if (availability.isFullDayTournament) {
+              pillClass += " no-availability";
+              tooltip = "Full-day tournament";
+            } else if (availability.hasAvailable) {
+              pillClass += " has-availability";
+            } else {
+              pillClass += " no-availability";
+              tooltip = "No slots available";
+            }
+
+            return (
+              <button
+                type="button"
+                key={day}
+                className={pillClass}
+                aria-pressed={isActive}
+                onClick={() => setDate(day)}
+                title={tooltip}
+              >{i === 0 ? "Today" : i === 1 ? "Tomorrow" : prettyDay(day)}</button>
+            );
+          })}
         </div>
       </div>
       <section className="availability-results">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import {
   Link,
   useNavigate,
@@ -13,6 +13,19 @@ const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+
+const pad = n => String(n).padStart(2, "0");
+const toISODate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDaysISO = (iso, days) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return toISODate(new Date(y, m - 1, d + days));
+};
+// "2026-12-16" -> "Wed, 16 Dec" (parsed in local time to avoid TZ shift)
+const prettyDay = iso => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+};
+
 const HOURLY_RATE = 600; // fallback only; each court now carries its own rate
 const MAX_PLAYERS = 4;
 const MAX_DURATION = 4;
@@ -97,6 +110,11 @@ export default function BookCourt() {
   const [submitting, setSubmitting] = useState(false);
   const [phone, setPhone] = useState(() => getStoredUser()?.phone || "");
   const [membership, setMembership] = useState(null);
+  const [allDatesAvailability, setAllDatesAvailability] = useState({});
+  const datePillsRef = useRef(null);
+  const slidingIndicatorRef = useRef(null);
+
+  const quickDays = useMemo(() => [0, 1, 2, 3, 4, 5].map(n => addDaysISO(today(), n)), []);
 
   useEffect(() => {
     if (!getToken()) return;
@@ -156,6 +174,88 @@ export default function BookCourt() {
       window.removeEventListener("storage", refreshOnAvailabilityUpdate);
     };
   }, [date, routeCourtId]);
+
+  // Load availability for all quickDays to show availability on date pills
+  useEffect(() => {
+    let alive = true;
+    const loadAllDatesAvailability = async () => {
+      try {
+        const results = {};
+        for (const day of quickDays) {
+          if (!alive) break;
+          const data = await apiRequest(`/api/bookings/availability?bookingDate=${day}&_=${Date.now()}`);
+          const courtsData = data.courts || [];
+          let hasAvailable = false;
+          let isFullDayTournament = false;
+
+          for (const courtItem of courtsData) {
+            for (const slot of courtItem.slots || []) {
+              if (slot.blockedReason && /tournament/i.test(slot.blockedReason)) {
+                isFullDayTournament = true;
+              }
+              if (slot.status === "available") {
+                if (day === today()) {
+                  const [h, m] = slot.startTime.split(":").map(Number);
+                  const now = new Date();
+                  if (now.getHours() * 60 + now.getMinutes() < h * 60 + m) {
+                    hasAvailable = true;
+                    break;
+                  }
+                } else {
+                  hasAvailable = true;
+                  break;
+                }
+              }
+            }
+            if (hasAvailable) break;
+          }
+
+          results[day] = {
+            hasAvailable,
+            isFullDayTournament,
+            courts: courtsData
+          };
+        }
+        if (alive) setAllDatesAvailability(results);
+      } catch (err) {
+        console.error("Failed to load all dates availability:", err);
+      }
+    };
+
+    loadAllDatesAvailability();
+
+    const refreshInterval = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadAllDatesAvailability();
+    }, 30000);
+
+    return () => {
+      alive = false;
+      window.clearInterval(refreshInterval);
+    };
+  }, [quickDays]);
+
+  // Sliding indicator logic
+  const updateSlidingIndicator = useCallback(() => {
+    const container = datePillsRef.current;
+    const indicator = slidingIndicatorRef.current;
+    if (!container || !indicator) return;
+
+    const activePill = container.querySelector('.date-pill.active');
+    if (!activePill) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const pillRect = activePill.getBoundingClientRect();
+
+    indicator.style.left = `${pillRect.left - containerRect.left}px`;
+    indicator.style.width = `${pillRect.width}px`;
+  }, []);
+
+  // Update sliding indicator on date change and resize
+  useEffect(() => {
+    updateSlidingIndicator();
+    window.addEventListener('resize', updateSlidingIndicator);
+    return () => window.removeEventListener('resize', updateSlidingIndicator);
+  }, [date, updateSlidingIndicator]);
 
   // Keep the URL-param preselection honest: once availability loads,
   // clear an invalid start (e.g. ?start=05:00 when that slot just filled
@@ -396,9 +496,6 @@ export default function BookCourt() {
           amount + (hourlyRate * playerCount) / (alreadyBooked + playerCount)
         );
       }, 0);
-  const playerOptions = [1, 2, 3, 4].filter(
-    (count) => count <= availablePlayers,
-  );
   useEffect(() => {
     if (availablePlayers > 0 && playerCount > availablePlayers)
       setPlayerCount(availablePlayers);
@@ -441,15 +538,6 @@ export default function BookCourt() {
     return classes.join(" ");
   };
 
-  const capacityLabel = (slot) => {
-    if (slot.status === "full") return "Full";
-    if (slot.status === "blocked") return "Unavailable";
-    if (isPastSlot(date, slot.startTime)) return "Past";
-    return slot.remainingCapacity === MAX_PLAYERS
-      ? "Available"
-      : `${slot.remainingCapacity} ${slot.remainingCapacity === 1 ? "spot" : "spots"}`;
-  };
-
   return (
     <main className="page-container">
       <span className="eyebrow">YOUR GAME STARTS HERE</span>
@@ -482,6 +570,43 @@ export default function BookCourt() {
                 >
                   {label}
                 </button>
+              );
+            })}
+          </div>
+          <div className="date-pills" role="group" aria-label="Quick date" ref={datePillsRef}>
+            {/* Sliding indicator pill */}
+            <div className="date-pill-sliding-indicator" ref={slidingIndicatorRef} aria-hidden="true" />
+            {quickDays.map((day, i) => {
+              const availability = allDatesAvailability[day] || { hasAvailable: false, isFullDayTournament: false };
+              const isActive = day === date;
+              let pillClass = "date-pill";
+              let tooltip = "";
+
+              if (isActive) {
+                pillClass += " active";
+              } else if (availability.isFullDayTournament) {
+                pillClass += " no-availability";
+                tooltip = "Full-day tournament";
+              } else if (availability.hasAvailable) {
+                pillClass += " has-availability";
+              } else {
+                pillClass += " no-availability";
+                tooltip = "No slots available";
+              }
+
+              return (
+                <button
+                  type="button"
+                  key={day}
+                  className={pillClass}
+                  aria-pressed={isActive}
+                  onClick={() => {
+                    setDate(day);
+                    setStartTime("");
+                    setBookWholeCourt(false);
+                  }}
+                  title={tooltip}
+                >{i === 0 ? "Today" : i === 1 ? "Tomorrow" : prettyDay(day)}</button>
               );
             })}
           </div>
