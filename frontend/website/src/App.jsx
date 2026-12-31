@@ -28,6 +28,7 @@ import Coaching from "./pages/Coaching.jsx";
 import AdminCoaching from "./pages/AdminCoaching.jsx";
 import MyMembership from "./pages/MyMembership.jsx";
 import AdminSubscriptions from "./pages/AdminSubscriptions.jsx";
+import CoachingBooking from "./pages/CoachingBooking";
 
 import "./styles/App.css";
 
@@ -98,6 +99,10 @@ export default function App() {
         <Route
           path="/payment"
           element={<PlayerOnlyRoute><Payment /></PlayerOnlyRoute>}
+        />
+        <Route
+          path="/coaching/book"
+          element={<CoachingBooking />}
         />
 
         {/* Admin routes */}
