@@ -7,7 +7,6 @@ const formatDate = value => value ? new Date(value).toLocaleDateString("en-IN", 
 export default function AdminSubscriptions() {
   const [subscriptions, setSubscriptions] = useState([]);
   const [plans, setPlans] = useState([]);
-  const [planType, setPlanType] = useState("");
   const [status, setStatus] = useState("");
   const [verificationStatus, setVerificationStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -21,7 +20,6 @@ export default function AdminSubscriptions() {
     try {
       setError("");
       const params = new URLSearchParams({ page: String(page), limit: "20" });
-      if (planType) params.set("planType", planType);
       if (status) params.set("status", status);
       if (verificationStatus) params.set("verificationStatus", verificationStatus);
       const [subscriptionData, planData] = await Promise.all([
@@ -37,7 +35,7 @@ export default function AdminSubscriptions() {
     }
   };
 
-  useEffect(() => { load(); }, [planType, status, verificationStatus, page]);
+  useEffect(() => { load(); }, [status, verificationStatus, page]);
 
   const verify = async (subscription, verification) => {
     if (!window.confirm(`${verification === "approved" ? "Approve" : "Reject"} this student verification?`)) return;
@@ -101,7 +99,7 @@ export default function AdminSubscriptions() {
           totalHours: Number(totalHours)
         })
       });
-      setFeedback(`${plan.name} configuration updated.`);
+      setFeedback(`Club Membership configuration updated.`);
       await load();
     } catch (requestError) {
       setFeedback(requestError.message);
@@ -127,7 +125,7 @@ export default function AdminSubscriptions() {
         <div className="admin-court-grid">
           {plans.map(plan => (
             <article className="admin-court" key={plan._id}>
-              <h3>{plan.name}</h3>
+              <h3>Club Membership</h3>
               <p>Price: ₹{Number(plan.price).toLocaleString("en-IN")}</p>
               <p>Duration: {plan.durationDays ? `${plan.durationDays} days` : "Not configured"}</p>
               <p>Included hours: {plan.totalHours || "Not configured"}</p>
@@ -140,9 +138,6 @@ export default function AdminSubscriptions() {
       <section className="admin-section">
         <h2>Subscriptions</h2>
         <div className="subscription-admin-filters">
-          <select value={planType} onChange={event => { setPlanType(event.target.value); setPage(1); }}>
-            <option value="">All plans</option><option value="student">Student</option><option value="adult">Adult</option>
-          </select>
           <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}>
             <option value="">All statuses</option><option>pending</option><option>active</option><option>expired</option><option>suspended</option><option>cancelled</option>
           </select>
@@ -157,7 +152,7 @@ export default function AdminSubscriptions() {
               {subscriptions.map(subscription => (
                 <tr key={subscription._id}>
                   <td>{subscription.userId?.name || "Unknown"}<small>{subscription.userId?.email}</small></td>
-                  <td>{subscription.planType}</td>
+                  <td>Club Membership</td>
                   <td>₹{Number(subscription.amount).toLocaleString("en-IN")}</td>
                   <td>{subscription.verificationStatus}{subscription.studentIdDocument && <><br /><a className="phone-link" href={getAssetUrl(subscription.studentIdDocument)} target="_blank" rel="noreferrer">View student ID</a></>}</td>
                   <td>{subscription.paymentStatus}</td>
@@ -166,7 +161,7 @@ export default function AdminSubscriptions() {
                   <td>{formatDate(subscription.expiryDate)}</td>
                   <td>
                     <div className="admin-actions">
-                      {subscription.planType === "student" && subscription.verificationStatus === "pending" && (
+                      {subscription.verificationStatus === "pending" && subscription.studentIdDocument && (
                         <>
                           <button type="button" disabled={busy} onClick={() => verify(subscription, "approved")}>Approve</button>
                           <button type="button" disabled={busy} onClick={() => verify(subscription, "rejected")}>Reject</button>
