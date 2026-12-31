@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { apiRequest, getAssetUrl } from "../services/api";
-import FeedbackMessage from "../components/FeedbackMessage";
 
 const formatDate = value => value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
 
@@ -17,8 +16,10 @@ export default function AdminSubscriptions() {
   const [pagination, setPagination] = useState({ total: 0, pages: 1 });
   const [revenue, setRevenue] = useState(0);
   const [feedback, setFeedback] = useState("");
+  const [feedbackType, setFeedbackType] = useState("success");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const toastTimeoutRef = useRef(null);
 
   const load = async () => {
     try {
@@ -39,6 +40,20 @@ export default function AdminSubscriptions() {
   };
 
   useEffect(() => { load(); }, [status, page]);
+
+  // Auto-dismiss feedback toast
+  useEffect(() => {
+    if (feedback) {
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = setTimeout(() => {
+        setFeedback("");
+        setFeedbackType("success");
+      }, 3500);
+    }
+    return () => {
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    };
+  }, [feedback]);
 
   const setMembershipStatus = async (subscription, membershipStatus) => {
     if (!window.confirm(`Set membership status to ${membershipStatus}?`)) return;
@@ -104,7 +119,13 @@ export default function AdminSubscriptions() {
         <article><span>Membership records</span><strong>{pagination.total}</strong></article>
       </div>
       {error && <FeedbackMessage type="error">{error}</FeedbackMessage>}
-      {feedback && <FeedbackMessage>{feedback}</FeedbackMessage>}
+
+      {/* Floating feedback toast */}
+      {feedback && (
+        <div className="feedback-toast">
+          {feedback}
+        </div>
+      )}
 
       <section className="admin-section">
         <h2>Plan configuration</h2>
@@ -148,14 +169,20 @@ export default function AdminSubscriptions() {
                   <td>{formatDate(subscription.expiryDate)}</td>
                   <td>
                     <div className="admin-actions">
-                      {subscription.membershipStatus !== "active" && subscription.paymentStatus === "SUCCESS" && (
-                        <button className="pill-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "active")}>Activate</button>
-                      )}
-                      {subscription.membershipStatus !== "cancelled" && (
-                        <button className="pill-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "suspended")}>Suspend</button>
-                      )}
-                      {subscription.membershipStatus !== "suspended" && (
-                        <button className="pill-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "cancelled")}>Cancel</button>
+                      {subscription.membershipStatus === "cancelled" ? (
+                        <span className="muted-actions">—</span>
+                      ) : (
+                        <>
+                          {subscription.membershipStatus !== "active" && subscription.paymentStatus === "SUCCESS" && (
+                            <button className="pill-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "active")}>Activate</button>
+                          )}
+                          {subscription.membershipStatus !== "cancelled" && (
+                            <button className="pill-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "suspended")}>Suspend</button>
+                          )}
+                          {subscription.membershipStatus !== "suspended" && (
+                            <button className="pill-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "cancelled")}>Cancel</button>
+                          )}
+                        </>
                       )}
                     </div>
                   </td>
