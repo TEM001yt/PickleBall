@@ -173,10 +173,13 @@ export default function AdminSubscriptions() {
                         <span className="muted-actions">—</span>
                       ) : (
                         <>
-                          {subscription.membershipStatus !== "active" && subscription.paymentStatus === "SUCCESS" && (
+                          {subscription.membershipStatus !== "active" && subscription.membershipStatus !== "suspended" && subscription.paymentStatus === "SUCCESS" && (
                             <button className="pill-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "active")}>Activate</button>
                           )}
-                          {subscription.membershipStatus !== "cancelled" && (
+                          {subscription.membershipStatus === "suspended" && (
+                            <button className="pill-button reactivate-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "active")}>Reactivate</button>
+                          )}
+                          {subscription.membershipStatus !== "cancelled" && subscription.membershipStatus !== "suspended" && (
                             <button className="pill-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "suspended")}>Suspend</button>
                           )}
                           {subscription.membershipStatus !== "suspended" && (

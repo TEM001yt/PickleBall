@@ -2674,6 +2674,36 @@ a:hover .brand-wordmark::after {
   cursor: not-allowed;
 }
 
+/* Reactivate button for suspended rows */
+.reactivate-button {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.45rem 1rem;
+  border-radius: 9999px;
+  border: 1.5px solid #D4FF59;
+  background: transparent;
+  color: #D4FF59;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 90px;
+  text-align: center;
+}
+.reactivate-button:hover:not(:disabled) {
+  background: rgba(212, 255, 89, 0.15);
+}
+.reactivate-button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+[data-theme="light"] .reactivate-button {
+  border: 1.5px solid #17752F;
+  background: #FFFFFF;
+  color: #17752F;
+}
+[data-theme="light"] .reactivate-button:hover:not(:disabled) {
+  background: rgba(23, 117, 47, 0.1);
+}
+
 .status-badge {
   display: inline-block;
   padding: 0.25rem 0.75rem;
