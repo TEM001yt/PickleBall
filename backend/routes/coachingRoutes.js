@@ -26,7 +26,13 @@ router.get("/", protect, adminOnly, async (req, res) => {
     const players = await User.find({ role: "player" }).select("name phone email skillLevel createdAt").sort({ createdAt: -1 });
     res.json({
       success: true,
-      schedule: { courts: schedule.courts, startTime: schedule.startTime, endTime: schedule.endTime },
+      schedule: {
+        courts: schedule.courts,
+        startTime: schedule.startTime,
+        endTime: schedule.endTime,
+        kidsPrice: schedule.kidsPrice,
+        adultPrice: schedule.adultPrice
+      },
       exceptions: schedule.exceptions,
       players
     });
@@ -56,6 +62,42 @@ router.put("/schedule", protect, adminOnly, async (req, res) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ success: false, message: "Could not save schedule" });
+  }
+});
+
+// GET /api/coaching/config - public endpoint for pricing
+router.get("/config", async (req, res) => {
+  try {
+    const schedule = await getSchedule();
+    res.json({
+      success: true,
+      kidsPrice: schedule.kidsPrice,
+      adultPrice: schedule.adultPrice
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ success: false, message: "Could not load pricing config" });
+  }
+});
+
+// PUT /api/admin/coaching/pricing - admin endpoint to update pricing
+router.put("/pricing", protect, adminOnly, async (req, res) => {
+  try {
+    const { kidsPrice, adultPrice } = req.body || {};
+    if (typeof kidsPrice !== "number" || typeof adultPrice !== "number") {
+      return res.status(400).json({ success: false, message: "kidsPrice and adultPrice must be numbers" });
+    }
+    if (kidsPrice < 0 || adultPrice < 0) {
+      return res.status(400).json({ success: false, message: "Prices must be non-negative" });
+    }
+    const schedule = await getSchedule();
+    schedule.kidsPrice = kidsPrice;
+    schedule.adultPrice = adultPrice;
+    await schedule.save();
+    res.json({ success: true, kidsPrice: schedule.kidsPrice, adultPrice: schedule.adultPrice });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ success: false, message: "Could not save pricing" });
   }
 });
 

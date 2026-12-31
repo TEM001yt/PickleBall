@@ -172,16 +172,16 @@
   --admin-card-bg: #FFFFFF;
   --admin-card-border: #e4e4e7;
   --admin-pill-bg: #F1F5F9;
-  --admin-pill-bg-selected: #15803D;
+  --admin-pill-bg-selected: #17752F;
   --admin-pill-text: #0F172A;
   --admin-pill-text-selected: #FFFFFF;
   --admin-input-bg: #F8FAFC;
   --admin-input-text: #0F172A;
   --admin-input-border: #e4e4e7;
-  --admin-button-bg: #15803D;
+  --admin-button-bg: #17752F;
   --admin-button-text: #FFFFFF;
-  --admin-eyebrow: #14532D;
-  --admin-counter: #15803D;
+  --admin-eyebrow: #17752F;
+  --admin-counter: #17752F;
 }
 
 body {
@@ -265,7 +265,7 @@ a {
 }
 
 [data-theme="light"] .brand-wordmark::after {
-  background: #15803D;
+  background: #17752F;
 }
 
 .brand:hover .brand-wordmark::after,
@@ -317,8 +317,8 @@ a:hover .brand-wordmark::after {
   background: rgba(212, 255, 89, 0.08);
 }
 [data-theme="light"] .nav-sliding-pill {
-  border: 2px solid #15803D;
-  background: rgba(163, 230, 53, 0.18);
+  border: 2px solid #17752F;
+  background: rgba(23, 117, 47, 0.18);
 }
 .nav-links a.active,
 .nav-links a[aria-current="page"] {
@@ -328,7 +328,7 @@ a:hover .brand-wordmark::after {
 }
 [data-theme="light"] .nav-links a.active,
 [data-theme="light"] .nav-links a[aria-current="page"] {
-  color: #14532D;
+  color: #17752F;
 }
 .nav-links a:hover {
   background: rgba(255, 255, 255, 0.05);
@@ -3244,8 +3244,8 @@ a:hover .brand-wordmark::after {
   background: rgba(212, 255, 89, 0.08);
 }
 [data-theme="light"] .date-pill-sliding-indicator {
-  border: 2px solid #15803D;
-  background: rgba(21, 128, 61, 0.18);
+  border: 2px solid #17752F;
+  background: rgba(23, 117, 47, 0.18);
 }
 
 /* Availability-coded border outlines on unselected date pills */
@@ -3256,10 +3256,10 @@ a:hover .brand-wordmark::after {
   border-color: rgba(212, 255, 89, 0.7);
 }
 [data-theme="light"] .date-pill.has-availability {
-  border-color: rgba(21, 128, 61, 0.45);
+  border-color: rgba(23, 117, 47, 0.45);
 }
 [data-theme="light"] .date-pill.has-availability:hover {
-  border-color: rgba(21, 128, 61, 0.7);
+  border-color: rgba(23, 117, 47, 0.7);
 }
 
 .date-pill.no-availability {
@@ -4383,8 +4383,8 @@ a:hover .brand-wordmark::after {
 }
 
 [data-theme="light"] .back-button:hover {
-  border-color: #15803D;
-  color: #14532D;
+  border-color: #17752F;
+  color: #17752F;
 }
 
 /* ---- Animated interactive pills (Duration / Players) ---- */
@@ -4437,10 +4437,10 @@ a:hover .brand-wordmark::after {
 }
 
 [data-theme="light"] .pill-button.active {
-  background: #15803D;
+  background: #17752F;
   color: #FFFFFF;
-  box-shadow: 0 4px 16px rgba(21, 128, 61, 0.22);
-  border-color: #15803D;
+  box-shadow: 0 4px 16px rgba(23, 117, 47, 0.22);
+  border-color: #17752F;
 }
 
 .pill-reason {
@@ -4578,7 +4578,7 @@ a:hover .brand-wordmark::after {
 /* ---- Booking page: court-switcher pills ---- */
 .court-switcher-pills { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.5rem 0 0.75rem; }
 .court-pill { border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); color: #F4F3EE; border-radius: 9999px; font-family: var(--font-mono); padding: 0.55rem 1.25rem; font-size: 0.85rem; cursor: pointer; transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
-.court-pill:hover:not(.active):not(:disabled) { border-color: #15803D; background: rgba(21,128,61,0.12); color: #FFFFFF; }
+.court-pill:hover:not(.active):not(:disabled) { border-color: #17752F; background: rgba(23,117,47,0.12); color: #FFFFFF; }
 .court-pill:active { transform: scale(0.96); }
 .court-pill.active { background: #D4FF59; color: #090D0E; font-weight: 700; box-shadow: 0 4px 16px rgba(212,255,89,0.22); border-color: #D4FF59; }
 .court-pill:disabled { opacity: 0.38; cursor: not-allowed; border-style: dashed; }
@@ -4586,7 +4586,7 @@ a:hover .brand-wordmark::after {
 /* ---- Legal links under PAY ---- */
 .legal-link { text-decoration: underline; text-underline-offset: 3px; transition: color 0.2s ease; }
 .legal-link:hover { color: #D4FF59; }
-[data-theme="light"] .legal-link:hover { color: #15803D; }
+[data-theme="light"] .legal-link:hover { color: #17752F; }
 
 /* ---- Booking page: slot spot count ---- */
 .slot-spot-count { font-size: 0.68rem; font-family: var(--font-mono); letter-spacing: 0.02em; color: #66f1c9; margin-top: 0.2rem; }

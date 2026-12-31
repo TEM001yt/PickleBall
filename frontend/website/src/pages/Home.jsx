@@ -175,7 +175,7 @@ export default function Home() {
 
       <section className="courtyard-showcase">
         <style>{`
-          [data-theme="light"] .courtyard-eyebrow { color: #14532D !important; }
+          [data-theme="light"] .courtyard-eyebrow { color: #17752F !important; }
         `}</style>
         <div
           style={{
@@ -286,7 +286,7 @@ export default function Home() {
             color: #D4FF59;
           }
           [data-theme="light"] .site-footer .footer-heading {
-            color: #14532D !important;
+            color: #17752F !important;
           }
           .site-footer .footer-link {
             color: var(--text-primary, rgba(255, 255, 255, 0.85));
@@ -303,7 +303,7 @@ export default function Home() {
           }
           [data-theme="light"] .site-footer .footer-link:hover,
           [data-theme="light"] .site-footer .footer-link:hover svg {
-            color: #15803D !important;
+            color: #17752F !important;
           }
         `}</style>
 

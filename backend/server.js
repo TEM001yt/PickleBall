@@ -247,6 +247,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/communities", communityRoutes);
 app.use("/api/subscriptions", subscriptionRoutes);
+app.use("/api/coaching", coachingRoutes);
 app.use("/api/admin/coaching", coachingRoutes);
 
 // Test route

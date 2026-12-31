@@ -15,7 +15,9 @@ const coachingScheduleSchema = new mongoose.Schema({
   courts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Court" }],
   startTime: { type: String, default: "17:00" },
   endTime: { type: String, default: "18:00" },
-  exceptions: { type: [coachingExceptionSchema], default: [] }
+  exceptions: { type: [coachingExceptionSchema], default: [] },
+  kidsPrice: { type: Number, default: 2000 },
+  adultPrice: { type: Number, default: 3000 }
 }, { timestamps: true });
 
 module.exports = mongoose.model("CoachingSchedule", coachingScheduleSchema);

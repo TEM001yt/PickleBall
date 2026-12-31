@@ -114,7 +114,7 @@ export default function Profile() {
         .profile-card-pro .quick-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
         .profile-card-pro .quick-pill { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.45rem 0.9rem; border-radius: 9999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text-primary); text-decoration: none; transition: all 0.2s ease; }
         .profile-card-pro .quick-pill:hover { border-color: #D4FF59; color: #D4FF59; background: rgba(212,255,89,0.08); transform: translateY(-1px); }
-        [data-theme="light"] .profile-card-pro .quick-pill:hover { border-color: #15803D; color: #15803D; }
+        [data-theme="light"] .profile-card-pro .quick-pill:hover { border-color: #17752F; color: #17752F; }
         .profile-card-pro .player-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
         @media (max-width: 600px) { .profile-card-pro .player-grid { grid-template-columns: 1fr; } }
         .profile-card-pro .tile { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 1rem 1.25rem; }

@@ -1,14 +1,15 @@
 import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { ArrowRight, BadgeCheck, ShieldCheck,Trophy,Users,
   Globe,
   GraduationCap,
   CheckCircle2 } from "lucide-react";
+import { apiRequest } from "../services/api";
 import coachImage from "../images/nishan.png";
 
 export default function Coaching() {
   const navigate = useNavigate();
-
-  const programs = [
+  const [programs, setPrograms] = useState([
     {
       key: "kids",
       title: "KIDS COACHING",
@@ -25,10 +26,31 @@ export default function Coaching() {
       cta: "Book Adult Coaching",
       link: "/coaching/book?program=adult",
     },
-  ];
+  ]);
+  const [loading, setLoading] = useState(true);
 
   const formatCurrency = (amount) =>
     `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+
+  useEffect(() => {
+    const fetchPricing = async () => {
+      try {
+        const data = await apiRequest("/api/coaching/config");
+        if (data.success) {
+          setPrograms(prev => prev.map(p =>
+            p.key === "kids" ? { ...p, price: data.kidsPrice } :
+            p.key === "adult" ? { ...p, price: data.adultPrice } :
+            p
+          ));
+        }
+      } catch (e) {
+        // fallback to defaults
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPricing();
+  }, []);
 
   return (
     <main className="subscription-page">
@@ -82,7 +104,7 @@ export default function Coaching() {
           color: #D4FF59;
         }
         [data-theme="light"] .subscription-plan-card.is-clickable:hover .subscription-plan-cta {
-          color: #15803D;
+          color: #17752F;
         }
         .subscription-plan-card.is-clickable:hover .subscription-plan-cta svg {
           transform: translateX(4px);
@@ -273,7 +295,7 @@ export default function Coaching() {
         }
 
         [data-theme="light"] .coach-profile-heading .eyebrow {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .coach-profile-card {
@@ -282,7 +304,7 @@ export default function Coaching() {
         }
 
         [data-theme="light"] .coach-profile-card:hover {
-          border-color: #14532D;
+          border-color: #17752F;
         }
 
         [data-theme="light"] .coach-main-info h3 {
@@ -290,8 +312,8 @@ export default function Coaching() {
         }
 
         [data-theme="light"] .coach-designation {
-          color: #14532D;
-          border-color: #14532D;
+          color: #17752F;
+          border-color: #17752F;
         }
 
         [data-theme="light"] .coach-main-info > p {
@@ -299,7 +321,7 @@ export default function Coaching() {
         }
 
         [data-theme="light"] .coach-stats div {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .coach-stats span {
@@ -315,7 +337,7 @@ export default function Coaching() {
         }
 
         [data-theme="light"] .coach-extra-info h4 {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .coach-extra-info p {
@@ -323,7 +345,7 @@ export default function Coaching() {
         }
 
         [data-theme="light"] .subscription-section-heading .eyebrow {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .subscription-section-heading h2 {

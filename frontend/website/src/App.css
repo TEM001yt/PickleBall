@@ -80,13 +80,13 @@
 
 /* Light mode overrides */
 [data-theme="light"] .membership-renew-btn {
-  border-color: #15803D !important;
-  background: rgba(21, 128, 61, 0.08) !important;
-  color: #14532D !important;
+  border-color: #17752F !important;
+  background: rgba(23, 117, 47, 0.08) !important;
+  color: #17752F !important;
 }
 
 [data-theme="light"] .membership-renew-btn:hover {
-  background: #15803D !important;
+  background: #17752F !important;
   color: #FFFFFF !important;
 }
 
@@ -109,7 +109,7 @@
 }
 
 .court-hours-fill[data-theme="light"] {
-  background: #15803D;
+  background: #17752F;
 }
 
 .hero {

@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -13,6 +13,7 @@ import {
   Phone,
   Mail,
 } from "lucide-react";
+import { apiRequest } from "../services/api";
 
 import coachImage from "../images/nishan.png";
 
@@ -24,6 +25,9 @@ export default function CoachingBooking() {
   );
 
   const [submitted, setSubmitted] = useState(false);
+  const [kidsPrice, setKidsPrice] = useState(2000);
+  const [adultPrice, setAdultPrice] = useState(3000);
+  const [loadingPricing, setLoadingPricing] = useState(true);
 
   const [form, setForm] = useState({
     parentName: "",
@@ -37,7 +41,24 @@ export default function CoachingBooking() {
   });
 
   const isKids = program === "kids";
-  const price = isKids ? 2000 : 3000;
+  const price = isKids ? kidsPrice : adultPrice;
+
+  useEffect(() => {
+    const fetchPricing = async () => {
+      try {
+        const data = await apiRequest("/api/coaching/config");
+        if (data.success) {
+          setKidsPrice(data.kidsPrice);
+          setAdultPrice(data.adultPrice);
+        }
+      } catch (e) {
+        // fallback to defaults
+      } finally {
+        setLoadingPricing(false);
+      }
+    };
+    fetchPricing();
+  }, []);
 
   const updateForm = (e) => {
     setForm({
@@ -610,7 +631,7 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-back:hover {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-brand {
@@ -618,14 +639,14 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-brand span {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-hero {
           background:
             radial-gradient(
               ellipse at top,
-              rgba(20, 83, 45, 0.08),
+              rgba(23, 117, 47, 0.08),
               transparent 65%
             );
         }
@@ -639,7 +660,7 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-hero .eyebrow {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-card {
@@ -654,12 +675,12 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-option:hover {
-          border-color: #14532D;
+          border-color: #17752F;
         }
 
         [data-theme="light"] .cb-option.active {
-          border-color: #14532D;
-          background: rgba(20, 83, 45, 0.08);
+          border-color: #17752F;
+          background: rgba(23, 117, 47, 0.08);
         }
 
         [data-theme="light"] .cb-option small {
@@ -667,7 +688,7 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-option > span {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-price {
@@ -679,7 +700,7 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-price strong {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-price small {
@@ -695,11 +716,11 @@ export default function CoachingBooking() {
         [data-theme="light"] .cb-program-card .eyebrow,
         [data-theme="light"] .cb-coach-card .eyebrow,
         [data-theme="light"] .cb-form-heading .eyebrow {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-coach-badge {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-coach-card p {
@@ -715,11 +736,11 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-coach-stats svg {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-trust > svg {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-trust strong {
@@ -739,8 +760,8 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-section-heading > span {
-          background: rgba(20, 83, 45, 0.12);
-          color: #14532D;
+          background: rgba(23, 117, 47, 0.12);
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-section-heading h3 {
@@ -766,8 +787,8 @@ export default function CoachingBooking() {
         [data-theme="light"] .cb-field input:focus,
         [data-theme="light"] .cb-field select:focus,
         [data-theme="light"] .cb-field textarea:focus {
-          border-color: #15803D;
-          box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.12);
+          border-color: #17752F;
+          box-shadow: 0 0 0 2px rgba(23, 117, 47, 0.12);
         }
 
         [data-theme="light"] .cb-field input::placeholder,
@@ -802,7 +823,7 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-summary > div:last-child strong {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-consent {
@@ -810,16 +831,16 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-consent input {
-          accent-color: #14532D;
+          accent-color: #17752F;
         }
 
         [data-theme="light"] .cb-submit {
-          background: #14532D;
+          background: #17752F;
           color: #FFFFFF;
         }
 
         [data-theme="light"] .cb-submit:hover {
-          background: #15803D;
+          background: #14532D;
         }
 
         [data-theme="light"] .cb-note {
@@ -835,11 +856,11 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-success svg {
-          color: #14532D;
+          color: #17752F;
         }
 
         [data-theme="light"] .cb-success button {
-          background: #14532D;
+          background: #17752F;
           color: #FFFFFF;
         }
 
@@ -900,7 +921,7 @@ export default function CoachingBooking() {
                   <strong>Kids Coaching</strong>
                   <small>For young players</small>
                 </div>
-                <span>₹2,000</span>
+                <span>₹{Number(kidsPrice).toLocaleString("en-IN")}</span>
               </button>
 
               <button
@@ -912,7 +933,7 @@ export default function CoachingBooking() {
                   <strong>Adults Coaching</strong>
                   <small>Improve your game</small>
                 </div>
-                <span>₹3,000</span>
+                <span>₹{Number(adultPrice).toLocaleString("en-IN")}</span>
               </button>
 
             </div>

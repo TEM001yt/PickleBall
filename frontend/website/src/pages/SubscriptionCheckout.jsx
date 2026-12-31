@@ -166,8 +166,8 @@ export default function SubscriptionCheckout() {
           box-shadow: 0 0 0 3px rgba(212, 255, 89, 0.15) !important;
         }
         [data-theme="light"] .subscription-checkout-card input:not([type="file"]):not([type="checkbox"]):focus {
-          border-color: #15803D !important;
-          box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.15) !important;
+          border-color: #17752F !important;
+          box-shadow: 0 0 0 3px rgba(23, 117, 47, 0.15) !important;
         }
         .subscription-upload {
           margin-top: 0.4rem;
@@ -196,12 +196,12 @@ export default function SubscriptionCheckout() {
           color: #090D0E;
         }
         [data-theme="light"] .subscription-upload input[type="file"]::file-selector-button {
-          background: rgba(21, 128, 61, 0.1);
-          color: #14532D;
-          border-color: #15803D;
+          background: rgba(23, 117, 47, 0.1);
+          color: #17752F;
+          border-color: #17752F;
         }
         [data-theme="light"] .subscription-upload input[type="file"]::file-selector-button:hover {
-          background: #15803D;
+          background: #17752F;
           color: #FFFFFF;
         }
         .subscription-terms {

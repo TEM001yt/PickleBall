@@ -15,7 +15,7 @@ const MIN_TIME = "05:00";
 const MAX_TIME = "23:00";
 
 export default function AdminCoaching() {
-  const [schedule, setSchedule] = useState({ courts: [], startTime: "17:00", endTime: "18:00" });
+  const [schedule, setSchedule] = useState({ courts: [], startTime: "17:00", endTime: "18:00", kidsPrice: 2000, adultPrice: 3000 });
   const [players, setPlayers] = useState([]);
   const [exceptions, setExceptions] = useState([]);
   const [filters, setFilters] = useState({ type: "all" });
@@ -48,7 +48,7 @@ export default function AdminCoaching() {
       setFeedback("");
       setBusy(true);
       const scheduleData = await apiRequest("/api/admin/coaching");
-      const sched = scheduleData.schedule || { courts: [], startTime: "17:00", endTime: "18:00" };
+      const sched = scheduleData.schedule || { courts: [], startTime: "17:00", endTime: "18:00", kidsPrice: 2000, adultPrice: 3000 };
       setSchedule(sched);
       setExceptions(scheduleData.exceptions || []);
       setPlayers(scheduleData.players || []);
@@ -90,6 +90,29 @@ export default function AdminCoaching() {
         })
       });
       setFeedback("Schedule saved successfully.");
+      await loadSchedule();
+    } catch (requestError) {
+      setError(requestError.message);
+      setFeedback("");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSavePricing = async e => {
+    e.preventDefault();
+    try {
+      setError("");
+      setFeedback("");
+      setBusy(true);
+      await apiRequest("/api/admin/coaching/pricing", {
+        method: "PUT",
+        body: JSON.stringify({
+          kidsPrice: schedule.kidsPrice,
+          adultPrice: schedule.adultPrice
+        })
+      });
+      setFeedback("Pricing saved successfully.");
       await loadSchedule();
     } catch (requestError) {
       setError(requestError.message);
@@ -220,6 +243,66 @@ export default function AdminCoaching() {
         </form>
       </section>
 
+      {/* Section: Coaching Program Pricing */}
+      <section className="admin-section" style={{ background: "var(--admin-card-bg)", border: "1px solid var(--admin-card-border)", borderRadius: "14px", padding: "1.75rem", marginBottom: "1.5rem" }}>
+        <h2>Coaching Program Pricing</h2>
+        <form onSubmit={handleSavePricing} className="admin-coaching-form">
+          <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+            <label style={{ flex: 1, minWidth: "200px" }}>
+              Kids Coaching Price (₹)
+              <input
+                type="number"
+                name="kidsPrice"
+                value={schedule.kidsPrice}
+                onChange={e => setSchedule({ ...schedule, kidsPrice: Number(e.target.value) || 0 })}
+                required
+                min="0"
+                style={{
+                  display: "block",
+                  width: "100%",
+                  marginTop: "0.5rem",
+                  background: "var(--admin-input-bg)",
+                  color: "var(--admin-input-text)",
+                  border: "1px solid var(--admin-input-border)",
+                  borderRadius: "10px",
+                  padding: "0.65rem 1rem",
+                  fontFamily: "var(--font-mono)"
+                }}
+              />
+            </label>
+            <label style={{ flex: 1, minWidth: "200px" }}>
+              Adults Coaching Price (₹)
+              <input
+                type="number"
+                name="adultPrice"
+                value={schedule.adultPrice}
+                onChange={e => setSchedule({ ...schedule, adultPrice: Number(e.target.value) || 0 })}
+                required
+                min="0"
+                style={{
+                  display: "block",
+                  width: "100%",
+                  marginTop: "0.5rem",
+                  background: "var(--admin-input-bg)",
+                  color: "var(--admin-input-text)",
+                  border: "1px solid var(--admin-input-border)",
+                  borderRadius: "10px",
+                  padding: "0.65rem 1rem",
+                  fontFamily: "var(--font-mono)"
+                }}
+              />
+            </label>
+          </div>
+          <button
+            type="submit"
+            disabled={busy}
+            style={{ width: "100%", maxWidth: "300px", marginTop: "16px", borderRadius: "9999px", background: "var(--admin-button-bg)", color: "var(--admin-button-text)", fontFamily: "var(--font-mono)", fontWeight: 700, padding: "0.75rem", border: "none", cursor: "pointer" }}
+          >
+            {busy ? "Saving..." : "SAVE PRICING"}
+          </button>
+        </form>
+      </section>
+
       {/* Section 2: Coach Unavailable / Date Override */}
       <section className="admin-section" style={{ background: "var(--admin-card-bg)", border: "1px solid var(--admin-card-border)", borderRadius: "14px", padding: "1.75rem", marginBottom: "1.5rem" }}>
         <h2>Coach Unavailable / Date Override</h2>
@@ -318,8 +401,8 @@ export default function AdminCoaching() {
         <div className="admin-coaching-filters" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
           {[
             { key: "all", label: "All Players" },
-            { key: "kids", label: "Kids ₹2,000" },
-            { key: "adults", label: "Adults ₹3,000" }
+            { key: "kids", label: `Kids ₹${Number(schedule.kidsPrice || 2000).toLocaleString("en-IN")}` },
+            { key: "adults", label: `Adults ₹${Number(schedule.adultPrice || 3000).toLocaleString("en-IN")}` }
           ].map(f => (
             <button
               key={f.key}

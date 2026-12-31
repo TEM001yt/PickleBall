@@ -169,7 +169,7 @@ export default function Subscription() {
           font-weight: 600;
         }
         [data-theme="light"] .mini-step-number {
-          color: #15803D;
+          color: #17752F;
         }
         .mini-step-text {
           font-size: 0.8rem;
@@ -208,7 +208,7 @@ export default function Subscription() {
           color: #D4FF59;
         }
         [data-theme="light"] .subscription-plan-card.is-clickable:hover .subscription-plan-cta {
-          color: #15803D;
+          color: #17752F;
         }
         .subscription-plan-card.is-clickable:hover .subscription-plan-cta svg {
           transform: translateX(4px);
@@ -263,7 +263,7 @@ export default function Subscription() {
           margin-top: 0.15rem;
         }
         [data-theme="light"] .highlight-icon {
-          color: #15803D;
+          color: #17752F;
         }
         .highlight-title {
           font-family: var(--font-display) !important;
