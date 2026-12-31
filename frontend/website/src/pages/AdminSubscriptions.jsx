@@ -122,8 +122,8 @@ export default function AdminSubscriptions() {
 
       <section className="admin-section">
         <h2>Plan configuration</h2>
-        <div className="admin-court-grid">
-          {plans.map(plan => (
+        <div className="admin-court-grid admin-plan-grid">
+          {plans.filter(p => p.planType === "adult").map(plan => (
             <article className="admin-court" key={plan._id}>
               <h3>Club Membership</h3>
               <p>Price: ₹{Number(plan.price).toLocaleString("en-IN")}</p>

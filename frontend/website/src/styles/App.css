@@ -2559,6 +2559,10 @@ a:hover .brand-wordmark::after {
 .admin-court-grid {
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
 }
+.admin-plan-grid {
+  grid-template-columns: 1fr;
+  max-width: 560px;
+}
 .admin-court {
   display: flex;
   flex-direction: column;
