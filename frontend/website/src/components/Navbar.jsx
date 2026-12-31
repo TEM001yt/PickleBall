@@ -145,8 +145,8 @@ export default function Navbar() {
               <Link to="/admin/login" className="login-link">Admin Login</Link>
             ) : null
           ) : user ? (
-            <Link to="/profile" className="login-link" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: "9999px", border: "1.5px solid #D4FF59", overflow: "hidden", background: "rgba(212,255,89,0.12)", color: "#D4FF59", fontWeight: 900, textDecoration: "none" }}>
-              {avatarSrc ? <img src={avatarSrc} alt={user?.name || "Account"} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : initial}
+            <Link to="/profile" className="login-link profile-avatar">
+              {avatarSrc ? <img src={avatarSrc} alt={user?.name || "Account"} /> : initial}
             </Link>
           ) : (
             <Link to="/register" className="nav-register">

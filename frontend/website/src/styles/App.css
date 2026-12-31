@@ -385,6 +385,29 @@ a:hover .brand-wordmark::after {
   color: var(--accent-lime);
 }
 
+.login-link.profile-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1.5px solid #D4FF59;
+  overflow: hidden;
+  background: rgba(212, 255, 89, 0.12);
+  color: #D4FF59;
+  font-weight: 900;
+  text-decoration: none;
+  font-size: 16px;
+  line-height: 1;
+}
+
+[data-theme="light"] .login-link.profile-avatar {
+  border: 1.5px solid #17752F;
+  background: rgba(23, 117, 47, 0.12);
+  color: #17752F;
+}
+
 .nav-register,
 .primary-button {
   display: inline-flex;
@@ -400,6 +423,11 @@ a:hover .brand-wordmark::after {
   font-size: 14px;
   font-family: var(--font-sans);
   font-style: normal;
+}
+
+[data-theme="light"] .primary-button,
+[data-theme="light"] .nav-register {
+  color: #FFFFFF;
 }
 
 .nav-register svg,
@@ -739,6 +767,10 @@ a:hover .brand-wordmark::after {
   border-radius: 10px;
   margin-bottom: 16px;
   color: var(--accent);
+}
+
+[data-theme="light"] .highlight-icon {
+  color: #FFFFFF !important;
 }
 
 .highlight-rupee {
@@ -1453,6 +1485,10 @@ a:hover .brand-wordmark::after {
   cursor: not-allowed;
 }
 
+[data-theme="light"] .auth-card .auth-button {
+  color: #FFFFFF;
+}
+
 .auth-error {
   background: rgba(180, 35, 24, 0.1);
   color: #b42318;
@@ -1725,6 +1761,10 @@ a:hover .brand-wordmark::after {
   transform: none;
 }
 
+[data-theme="light"] .booking-summary .auth-button {
+  color: #FFFFFF;
+}
+
 .booking-note {
   color: var(--text-secondary);
   font-size: 12px;
@@ -1972,6 +2012,10 @@ a:hover .brand-wordmark::after {
 .payment-submit:disabled {
   opacity: 0.6;
   cursor: wait;
+}
+
+[data-theme="light"] .payment-submit {
+  color: #FFFFFF;
 }
 
 .payment-security-note {
@@ -3251,7 +3295,7 @@ a:hover .brand-wordmark::after {
   color: var(--accent-dark);
 }
 [data-theme="light"] .date-pill.active {
-  color: #FFFFFF;
+  color: #FFFFFF !important;
 }
 
 /* Sliding indicator pill inside .date-pills */
@@ -4605,6 +4649,7 @@ a:hover .brand-wordmark::after {
 .court-pill:hover:not(.active):not(:disabled) { border-color: #17752F; background: rgba(23,117,47,0.12); color: #FFFFFF; }
 .court-pill:active { transform: scale(0.96); }
 .court-pill.active { background: #D4FF59; color: #090D0E; font-weight: 700; box-shadow: 0 4px 16px rgba(212,255,89,0.22); border-color: #D4FF59; }
+[data-theme="light"] .court-pill.active { background: #17752F; color: #FFFFFF; border-color: #17752F; box-shadow: 0 4px 16px rgba(23,117,47,0.22); }
 .court-pill:disabled { opacity: 0.38; cursor: not-allowed; border-style: dashed; }
 
 /* ---- Legal links under PAY ---- */
