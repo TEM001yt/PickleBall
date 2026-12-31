@@ -26,7 +26,14 @@ export default function Home() {
   const courtsLink = getToken() ? "/courts" : "/login";
   const courtHighlightsRef = useRef(null);
 
-  const courtyardPhotos = [courtyard1, courtyard2, courtyard3, courtyard4, courtyard5, courtyard6];
+  const courtyardPhotos = [
+    courtyard1,
+    courtyard2,
+    courtyard3,
+    courtyard4,
+    courtyard5,
+    courtyard6,
+  ];
 
   const scrollHighlights = (ref, direction) => {
     const grid = ref.current;
@@ -170,40 +177,53 @@ export default function Home() {
         <style>{`
           [data-theme="light"] .courtyard-eyebrow { color: #14532D !important; }
         `}</style>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '3.5rem 1.5rem' }}>
+        <div
+          style={{
+            maxWidth: "1200px",
+            margin: "0 auto",
+            padding: "3.5rem 1.5rem",
+          }}
+        >
           <span
             className="courtyard-eyebrow"
             style={{
-              display: 'block',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '0.78rem',
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              color: '#D4FF59',
-              marginBottom: '0.75rem',
+              display: "block",
+              fontFamily: "var(--font-mono)",
+              fontSize: "0.78rem",
+              letterSpacing: "0.12em",
+              textTransform: "uppercase",
+              color: "#D4FF59",
+              marginBottom: "0.75rem",
             }}
           >
             THE FACILITY
           </span>
           <h2
             style={{
-              fontFamily: 'var(--font-display)',
+              fontFamily: "var(--font-display)",
               fontWeight: 900,
-              fontStyle: 'italic',
-              textTransform: 'uppercase',
-              marginBottom: '2rem',
-              color: 'var(--text-primary, rgba(255, 255, 255, 0.95))',
+              fontStyle: "italic",
+              textTransform: "uppercase",
+              marginBottom: "2rem",
+              color: "var(--text-primary, rgba(255, 255, 255, 0.95))",
             }}
           >
             INSIDE THE COURTYARD.
           </h2>
-          <div style={{ height: '460px', position: 'relative', maxWidth: '1100px', margin: '0 auto' }}>
+          <div
+            style={{
+              height: "460px",
+              position: "relative",
+              maxWidth: "1100px",
+              margin: "0 auto",
+            }}
+          >
             <DepthCarousel
               items={courtyardPhotos}
               cardWidth={340}
               cardHeight={420}
-              depth={220}
-              spread={105}
+              depth={170}
+              spread={90}
               tilt={28}
               tiltDirection="right"
               perspective={1100}
@@ -477,7 +497,7 @@ export default function Home() {
                   Ground of Padavu Megina Mane, Bikarnakatte, Mangalore
                 </span>
               </a>
-              
+
               <a
                 href="https://www.instagram.com/thecourtyard.official"
                 target="_blank"
