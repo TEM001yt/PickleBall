@@ -87,166 +87,248 @@ export default function Coaching() {
         .subscription-plan-card.is-clickable:hover .subscription-plan-cta svg {
           transform: translateX(4px);
         }
-        
-.coach-profile-section {
-  padding: 55px 8%;
-  background: var(--bg-primary, #090909);
-}
 
-.coach-profile-heading {
-  text-align: center;
-  margin-bottom: 28px;
-}
+        /* ===== COACH PROFILE SECTION ===== */
+        .coach-profile-section {
+          padding: 55px 8%;
+          background: var(--bg-primary, #090909);
+        }
 
-.coach-profile-heading h2 {
-  margin: 10px 0;
-}
+        .coach-profile-heading {
+          text-align: center;
+          margin-bottom: 28px;
+        }
 
-.coach-profile-heading p {
-  color: var(--text-secondary, #aaa);
-}
+        .coach-profile-heading h2 {
+          margin: 10px 0;
+        }
 
-.coach-profile-card {
-  max-width: 1150px;
-  margin: auto;
-  display: grid;
-  grid-template-columns: 210px 1fr;
-  gap: 25px;
-  padding: 20px;
-  background: #141414;
-  border: 1px solid #292929;
-  border-radius: 18px;
-  transition: 0.3s ease;
-}
+        .coach-profile-heading p {
+          color: var(--text-secondary, #aaa);
+        }
 
-.coach-profile-card:hover {
-  border-color: #D4FF59;
-}
+        .coach-profile-card {
+          max-width: 1150px;
+          margin: auto;
+          display: grid;
+          grid-template-columns: 210px 1fr;
+          gap: 25px;
+          padding: 20px;
+          background: #141414;
+          border: 1px solid #292929;
+          border-radius: 18px;
+          transition: 0.3s ease;
+        }
 
-.coach-photo-wrapper {
-  height: 260px;
-  overflow: hidden;
-  border-radius: 12px;
-}
+        .coach-profile-card:hover {
+          border-color: #D4FF59;
+        }
 
-.coach-profile-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 25%;
-}
+        .coach-photo-wrapper {
+          height: 260px;
+          overflow: hidden;
+          border-radius: 12px;
+        }
 
-.coach-main-info h3 {
-  font-size: 1.6rem;
-  margin: 4px 0 12px;
-  color: white;
-}
+        .coach-profile-image {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center 25%;
+        }
 
-.coach-designation {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #D4FF59;
-  border: 1px solid #D4FF59;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 0.8rem;
-}
+        .coach-main-info h3 {
+          font-size: 1.6rem;
+          margin: 4px 0 12px;
+          color: white;
+        }
 
-.coach-main-info > p {
-  color: #aaa;
-  line-height: 1.7;
-  margin: 16px 0;
-}
+        .coach-designation {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          color: #D4FF59;
+          border: 1px solid #D4FF59;
+          padding: 6px 12px;
+          border-radius: 20px;
+          font-size: 0.8rem;
+        }
 
-.coach-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-}
+        .coach-main-info > p {
+          color: #aaa;
+          line-height: 1.7;
+          margin: 16px 0;
+        }
 
-.coach-stats div {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #D4FF59;
-}
+        .coach-stats {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 20px;
+        }
 
-.coach-stats svg {
-  width: 22px;
-}
+        .coach-stats div {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          color: #D4FF59;
+        }
 
-.coach-stats span {
-  color: white;
-  font-size: 0.8rem;
-}
+        .coach-stats svg {
+          width: 22px;
+        }
 
-.coach-stats strong {
-  display: block;
-  font-size: 1rem;
-}
+        .coach-stats span {
+          color: white;
+          font-size: 0.8rem;
+        }
 
-.coach-extra-info {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  border-top: 1px solid #333;
-  padding-top: 20px;
-}
+        .coach-stats strong {
+          display: block;
+          font-size: 1rem;
+        }
 
-.coach-extra-info > div:not(:last-child) {
-  border-right: 1px solid #333;
-  padding-right: 15px;
-}
+        .coach-extra-info {
+          grid-column: 1 / -1;
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 20px;
+          border-top: 1px solid #333;
+          padding-top: 20px;
+        }
 
-.coach-extra-info h4 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #D4FF59;
-  font-size: 0.8rem;
-  margin-bottom: 12px;
-}
+        .coach-extra-info > div:not(:last-child) {
+          border-right: 1px solid #333;
+          padding-right: 15px;
+        }
 
-.coach-extra-info p {
-  color: #bbb;
-  font-size: 0.78rem;
-  line-height: 1.5;
-  margin: 7px 0;
-}
+        .coach-extra-info h4 {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: #D4FF59;
+          font-size: 0.8rem;
+          margin-bottom: 12px;
+        }
 
-@media (max-width: 850px) {
-  .coach-extra-info {
-    grid-template-columns: repeat(2, 1fr);
-  }
+        .coach-extra-info p {
+          color: #bbb;
+          font-size: 0.78rem;
+          line-height: 1.5;
+          margin: 7px 0;
+        }
 
-  .coach-extra-info > div {
-    border-right: none !important;
-  }
-}
+        @media (max-width: 850px) {
+          .coach-extra-info {
+            grid-template-columns: repeat(2, 1fr);
+          }
 
-@media (max-width: 550px) {
-  .coach-profile-section {
-    padding: 40px 5%;
-  }
+          .coach-extra-info > div {
+            border-right: none !important;
+          }
+        }
 
-  .coach-profile-card {
-    grid-template-columns: 1fr;
-  }
+        @media (max-width: 550px) {
+          .coach-profile-section {
+            padding: 40px 5%;
+          }
 
-  .coach-photo-wrapper {
-    height: 300px;
-  }
+          .coach-profile-card {
+            grid-template-columns: 1fr;
+          }
 
-  .coach-extra-info {
-    grid-template-columns: 1fr;
-  }
+          .coach-photo-wrapper {
+            height: 300px;
+          }
 
-  .coach-stats {
-    gap: 15px;
-  }
-}
+          .coach-extra-info {
+            grid-template-columns: 1fr;
+          }
+
+          .coach-stats {
+            gap: 15px;
+          }
+        }
+
+        /* ===== LIGHT MODE OVERRIDES ===== */
+        [data-theme="light"] .subscription-hero {
+          background: #F6F5F0;
+        }
+
+        [data-theme="light"] .subscription-hero h1,
+        [data-theme="light"] .subscription-hero .eyebrow,
+        [data-theme="light"] .subscription-hero p {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .coach-profile-section {
+          background: #FFFFFF;
+        }
+
+        [data-theme="light"] .coach-profile-heading h2 {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .coach-profile-heading p {
+          color: #64748B;
+        }
+
+        [data-theme="light"] .coach-profile-heading .eyebrow {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .coach-profile-card {
+          background: #FFFFFF;
+          border-color: rgba(15, 23, 42, 0.12);
+        }
+
+        [data-theme="light"] .coach-profile-card:hover {
+          border-color: #14532D;
+        }
+
+        [data-theme="light"] .coach-main-info h3 {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .coach-designation {
+          color: #14532D;
+          border-color: #14532D;
+        }
+
+        [data-theme="light"] .coach-main-info > p {
+          color: #64748B;
+        }
+
+        [data-theme="light"] .coach-stats div {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .coach-stats span {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .coach-extra-info {
+          border-top-color: rgba(15, 23, 42, 0.12);
+        }
+
+        [data-theme="light"] .coach-extra-info > div:not(:last-child) {
+          border-right-color: rgba(15, 23, 42, 0.12);
+        }
+
+        [data-theme="light"] .coach-extra-info h4 {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .coach-extra-info p {
+          color: #64748B;
+        }
+
+        [data-theme="light"] .subscription-section-heading .eyebrow {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .subscription-section-heading h2 {
+          color: #0F172A;
+        }
 
       `}</style>
 

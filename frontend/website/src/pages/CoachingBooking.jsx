@@ -595,6 +595,254 @@ export default function CoachingBooking() {
           }
         }
 
+        /* ===== LIGHT MODE OVERRIDES ===== */
+        [data-theme="light"] .cb-page {
+          background: #F6F5F0;
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-top {
+          border-bottom-color: rgba(15, 23, 42, 0.12);
+        }
+
+        [data-theme="light"] .cb-back {
+          color: #64748B;
+        }
+
+        [data-theme="light"] .cb-back:hover {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-brand {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-brand span {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-hero {
+          background:
+            radial-gradient(
+              ellipse at top,
+              rgba(20, 83, 45, 0.08),
+              transparent 65%
+            );
+        }
+
+        [data-theme="light"] .cb-hero h1 {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-hero p {
+          color: #64748B;
+        }
+
+        [data-theme="light"] .cb-hero .eyebrow {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-card {
+          background: #FFFFFF;
+          border-color: rgba(15, 23, 42, 0.12);
+        }
+
+        [data-theme="light"] .cb-option {
+          background: #F8FAFC;
+          border-color: rgba(15, 23, 42, 0.12);
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-option:hover {
+          border-color: #14532D;
+        }
+
+        [data-theme="light"] .cb-option.active {
+          border-color: #14532D;
+          background: rgba(20, 83, 45, 0.08);
+        }
+
+        [data-theme="light"] .cb-option small {
+          color: #94A3B8;
+        }
+
+        [data-theme="light"] .cb-option > span {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-price {
+          border-top-color: rgba(15, 23, 42, 0.12);
+        }
+
+        [data-theme="light"] .cb-price > span {
+          color: #64748B;
+        }
+
+        [data-theme="light"] .cb-price strong {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-price small {
+          color: #94A3B8;
+        }
+
+        [data-theme="light"] .cb-program-card h2,
+        [data-theme="light"] .cb-coach-card h3,
+        [data-theme="light"] .cb-form-heading h2 {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-program-card .eyebrow,
+        [data-theme="light"] .cb-coach-card .eyebrow,
+        [data-theme="light"] .cb-form-heading .eyebrow {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-coach-badge {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-coach-card p {
+          color: #64748B;
+        }
+
+        [data-theme="light"] .cb-coach-stats {
+          border-top-color: rgba(15, 23, 42, 0.12);
+        }
+
+        [data-theme="light"] .cb-coach-stats span {
+          color: #64748B;
+        }
+
+        [data-theme="light"] .cb-coach-stats svg {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-trust > svg {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-trust strong {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-trust p {
+          color: #94A3B8;
+        }
+
+        [data-theme="light"] .cb-form-heading p {
+          color: #64748B;
+        }
+
+        [data-theme="light"] .cb-section-heading {
+          border-bottom-color: rgba(15, 23, 42, 0.12);
+        }
+
+        [data-theme="light"] .cb-section-heading > span {
+          background: rgba(20, 83, 45, 0.12);
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-section-heading h3 {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-section-heading p {
+          color: #94A3B8;
+        }
+
+        [data-theme="light"] .cb-field label {
+          color: #334155;
+        }
+
+        [data-theme="light"] .cb-field input,
+        [data-theme="light"] .cb-field select,
+        [data-theme="light"] .cb-field textarea {
+          background: #F8FAFC;
+          border-color: rgba(15, 23, 42, 0.2);
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-field input:focus,
+        [data-theme="light"] .cb-field select:focus,
+        [data-theme="light"] .cb-field textarea:focus {
+          border-color: #15803D;
+          box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.12);
+        }
+
+        [data-theme="light"] .cb-field input::placeholder,
+        [data-theme="light"] .cb-field textarea::placeholder {
+          color: #94A3B8;
+        }
+
+        [data-theme="light"] .cb-field select {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-field select option {
+          background: #FFFFFF;
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-input-wrap svg {
+          color: #94A3B8;
+        }
+
+        [data-theme="light"] .cb-summary {
+          background: #F8FAFC;
+          border-color: rgba(15, 23, 42, 0.12);
+        }
+
+        [data-theme="light"] .cb-summary span {
+          color: #94A3B8;
+        }
+
+        [data-theme="light"] .cb-summary strong {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-summary > div:last-child strong {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-consent {
+          color: #64748B;
+        }
+
+        [data-theme="light"] .cb-consent input {
+          accent-color: #14532D;
+        }
+
+        [data-theme="light"] .cb-submit {
+          background: #14532D;
+          color: #FFFFFF;
+        }
+
+        [data-theme="light"] .cb-submit:hover {
+          background: #15803D;
+        }
+
+        [data-theme="light"] .cb-note {
+          color: #94A3B8;
+        }
+
+        [data-theme="light"] .cb-success h2 {
+          color: #0F172A;
+        }
+
+        [data-theme="light"] .cb-success p {
+          color: #64748B;
+        }
+
+        [data-theme="light"] .cb-success svg {
+          color: #14532D;
+        }
+
+        [data-theme="light"] .cb-success button {
+          background: #14532D;
+          color: #FFFFFF;
+        }
+
       `}</style>
 
       {/* HEADER */}

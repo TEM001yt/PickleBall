@@ -119,14 +119,13 @@ export default function Navbar() {
             </>
           ) : isAdminArea ? null : (
             <>
-              <NavLink to="/" end onClick={closeMenu}>Home</NavLink>
               <NavLink to={isSignedIn ? "/courts" : "/login"} onClick={closeMenu}>Book a Court</NavLink>
               <NavLink to="/coaching" onClick={closeMenu}>Coaching</NavLink>
               <NavLink to="/subscription" onClick={closeMenu}>Subscription</NavLink>
               <NavLink to="/events" onClick={closeMenu}>Events</NavLink>
               <NavLink to="/community" onClick={closeMenu}>Community</NavLink>
-              {user && <NavLink to="/my-bookings" onClick={closeMenu}>My Bookings</NavLink>}
-              {user && <NavLink to="/my-membership" onClick={closeMenu}>My Membership</NavLink>}
+              <NavLink to="/my-bookings" onClick={closeMenu}>My Bookings</NavLink>
+              <NavLink to="/my-membership" onClick={closeMenu}>My Membership</NavLink>
             </>
           )}
         </nav>
