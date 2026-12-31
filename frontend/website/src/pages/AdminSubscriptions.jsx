@@ -4,11 +4,15 @@ import FeedbackMessage from "../components/FeedbackMessage";
 
 const formatDate = value => value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
 
+const formatStatusPill = status => {
+  const map = { pending: "Pending", active: "Active", paid: "Paid", cancelled: "Cancelled", expired: "Expired", suspended: "Suspended" };
+  return map[status] || status;
+};
+
 export default function AdminSubscriptions() {
   const [subscriptions, setSubscriptions] = useState([]);
   const [plans, setPlans] = useState([]);
   const [status, setStatus] = useState("");
-  const [verificationStatus, setVerificationStatus] = useState("");
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ total: 0, pages: 1 });
   const [revenue, setRevenue] = useState(0);
@@ -21,7 +25,6 @@ export default function AdminSubscriptions() {
       setError("");
       const params = new URLSearchParams({ page: String(page), limit: "20" });
       if (status) params.set("status", status);
-      if (verificationStatus) params.set("verificationStatus", verificationStatus);
       const [subscriptionData, planData] = await Promise.all([
         apiRequest(`/api/subscriptions/admin/all?${params}`),
         apiRequest("/api/subscriptions/admin/plans")
@@ -35,24 +38,7 @@ export default function AdminSubscriptions() {
     }
   };
 
-  useEffect(() => { load(); }, [status, verificationStatus, page]);
-
-  const verify = async (subscription, verification) => {
-    if (!window.confirm(`${verification === "approved" ? "Approve" : "Reject"} this student verification?`)) return;
-    setBusy(true);
-    try {
-      await apiRequest(`/api/subscriptions/admin/verify/${subscription._id}`, {
-        method: "PUT",
-        body: JSON.stringify({ verificationStatus: verification })
-      });
-      setFeedback(`Student verification ${verification}.`);
-      await load();
-    } catch (requestError) {
-      setFeedback(requestError.message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  useEffect(() => { load(); }, [status, page]);
 
   const setMembershipStatus = async (subscription, membershipStatus) => {
     if (!window.confirm(`Set membership status to ${membershipStatus}?`)) return;
@@ -112,7 +98,7 @@ export default function AdminSubscriptions() {
     <main className="page-container admin-page">
       <span className="eyebrow">VENUE CONTROL CENTRE</span>
       <h1 className="page-title">SUBSCRIPTION MANAGEMENT</h1>
-      <p className="page-description">Review memberships, student IDs, payment states and plan configuration.</p>
+      <p className="page-description">Review memberships, payment states and plan configuration.</p>
       <div className="admin-stats">
         <article><span>Subscription revenue</span><strong>₹{Number(revenue).toLocaleString("en-IN")}</strong></article>
         <article><span>Membership records</span><strong>{pagination.total}</strong></article>
@@ -138,40 +124,39 @@ export default function AdminSubscriptions() {
       <section className="admin-section">
         <h2>Subscriptions</h2>
         <div className="subscription-admin-filters">
-          <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}>
-            <option value="">All statuses</option><option>pending</option><option>active</option><option>expired</option><option>suspended</option><option>cancelled</option>
-          </select>
-          <select value={verificationStatus} onChange={event => { setVerificationStatus(event.target.value); setPage(1); }}>
-            <option value="">All verification states</option><option>pending</option><option>approved</option><option>rejected</option><option>not_required</option>
-          </select>
+          <div className="status-pills">
+            <button className={`status-pill ${status === "" ? "active" : ""}`} onClick={() => { setStatus(""); setPage(1); }}>All</button>
+            <button className={`status-pill ${status === "pending" ? "active" : ""}`} onClick={() => { setStatus("pending"); setPage(1); }}>Pending</button>
+            <button className={`status-pill ${status === "active" ? "active" : ""}`} onClick={() => { setStatus("active"); setPage(1); }}>Active</button>
+            <button className={`status-pill ${status === "expired" ? "active" : ""}`} onClick={() => { setStatus("expired"); setPage(1); }}>Expired</button>
+            <button className={`status-pill ${status === "suspended" ? "active" : ""}`} onClick={() => { setStatus("suspended"); setPage(1); }}>Suspended</button>
+            <button className={`status-pill ${status === "cancelled" ? "active" : ""}`} onClick={() => { setStatus("cancelled"); setPage(1); }}>Cancelled</button>
+          </div>
         </div>
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Customer</th><th>Plan</th><th>Amount</th><th>Verification</th><th>Payment</th><th>Membership</th><th>Hours</th><th>Expiry</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Customer</th><th>Plan</th><th>Amount</th><th>Payment</th><th>Membership</th><th>Hours</th><th>Expiry</th><th>Actions</th></tr></thead>
             <tbody>
               {subscriptions.map(subscription => (
                 <tr key={subscription._id}>
                   <td>{subscription.userId?.name || "Unknown"}<small>{subscription.userId?.email}</small></td>
                   <td>Club Membership</td>
                   <td>₹{Number(subscription.amount).toLocaleString("en-IN")}</td>
-                  <td>{subscription.verificationStatus}{subscription.studentIdDocument && <><br /><a className="phone-link" href={getAssetUrl(subscription.studentIdDocument)} target="_blank" rel="noreferrer">View student ID</a></>}</td>
-                  <td>{subscription.paymentStatus}</td>
-                  <td>{subscription.membershipStatus}</td>
+                  <td><span className={`status-badge payment-status ${subscription.paymentStatus?.toLowerCase()}`}>{formatStatusPill(subscription.paymentStatus)}</span></td>
+                  <td><span className={`status-badge membership-status ${subscription.membershipStatus?.toLowerCase()}`}>{formatStatusPill(subscription.membershipStatus)}</span></td>
                   <td>{subscription.remainingHours}/{subscription.totalHours}</td>
                   <td>{formatDate(subscription.expiryDate)}</td>
                   <td>
                     <div className="admin-actions">
-                      {subscription.verificationStatus === "pending" && subscription.studentIdDocument && (
-                        <>
-                          <button type="button" disabled={busy} onClick={() => verify(subscription, "approved")}>Approve</button>
-                          <button type="button" disabled={busy} onClick={() => verify(subscription, "rejected")}>Reject</button>
-                        </>
+                      {subscription.membershipStatus !== "active" && subscription.paymentStatus === "SUCCESS" && (
+                        <button className="pill-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "active")}>Activate</button>
                       )}
-                      {subscription.membershipStatus !== "active" && subscription.paymentStatus === "SUCCESS" && subscription.verificationStatus !== "pending" && (
-                        <button type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "active")}>Activate</button>
+                      {subscription.membershipStatus !== "cancelled" && (
+                        <button className="pill-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "suspended")}>Suspend</button>
                       )}
-                      {subscription.membershipStatus !== "suspended" && <button type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "suspended")}>Suspend</button>}
-                      {subscription.membershipStatus !== "cancelled" && <button type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "cancelled")}>Cancel</button>}
+                      {subscription.membershipStatus !== "suspended" && (
+                        <button className="pill-button" type="button" disabled={busy} onClick={() => setMembershipStatus(subscription, "cancelled")}>Cancel</button>
+                      )}
                     </div>
                   </td>
                 </tr>

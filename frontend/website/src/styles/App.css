@@ -2607,6 +2607,135 @@ a:hover .brand-wordmark::after {
   font-size: 38px;
   margin-top: 8px;
 }
+
+/* AdminSubscriptions pills and badges */
+.subscription-admin-filters .status-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.status-pill {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 0.45rem 1rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+.status-pill:not(.active) {
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+}
+.status-pill.active {
+  background: #D4FF59;
+  color: #090D0E;
+  border-color: #D4FF59;
+}
+[data-theme="light"] .status-pill:not(.active) {
+  background: rgba(188, 188, 188, 0.15);
+  color: #52525b;
+}
+[data-theme="light"] .status-pill.active {
+  background: #17752F;
+  color: #FFFFFF;
+  border-color: #17752F;
+}
+.status-pill:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.12);
+}
+.status-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pill-button {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.45rem 1rem;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+  min-width: 80px;
+  text-align: center;
+}
+.pill-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+.pill-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+/* Payment status colors */
+.status-badge.pending {
+  background: rgba(255, 191, 0, 0.15);
+  color: #D4FF59;
+  border: 1px solid rgba(212, 255, 89, 0.3);
+}
+.status-badge.active {
+  background: rgba(23, 117, 47, 0.15);
+  color: #17752F;
+  border: 1px solid rgba(23, 117, 47, 0.3);
+}
+.status-badge.cancelled {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+.status-badge.expired {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+.status-badge.suspended {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+.status-badge.paid {
+  background: rgba(23, 117, 47, 0.15);
+  color: #17752F;
+  border: 1px solid rgba(23, 117, 47, 0.3);
+}
+.status-badge.success {
+  background: rgba(23, 117, 47, 0.15);
+  color: #17752F;
+  border: 1px solid rgba(23, 117, 47, 0.3);
+}
+[data-theme="light"] .status-badge.pending {
+  background: rgba(255, 191, 0, 0.25);
+  color: #92400e;
+}
+[data-theme="light"] .status-badge.active,
+[data-theme="light"] .status-badge.paid,
+[data-theme="light"] .status-badge.success {
+  background: rgba(23, 117, 47, 0.25);
+  color: #166534;
+}
+[data-theme="light"] .status-badge.cancelled,
+[data-theme="light"] .status-badge.expired,
+[data-theme="light"] .status-badge.suspended {
+  background: rgba(239, 68, 68, 0.25);
+  color: #dc2626;
+}
 .subscription-plan-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
