@@ -164,7 +164,7 @@ export default function AdminCoaching() {
 
   return (
     <main className="page-container admin-page">
-      <span className="eyebrow">VENUE CONTROL CENTRE</span>
+      <span className="eyebrow" style={{ color: "var(--admin-eyebrow)" }}>VENUE CONTROL CENTRE</span>
       <h1 className="page-title">COACHING MANAGEMENT</h1>
       <p className="page-description">Reserve courts and manage coaching schedule.</p>
 
@@ -172,12 +172,12 @@ export default function AdminCoaching() {
       {feedback && <FeedbackMessage type="success">{feedback}</FeedbackMessage>}
 
       {/* Section 1: Recurring Coaching Courts & Timings */}
-      <section className="admin-section" style={{ background: "#13171A", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "14px", padding: "1.75rem", marginBottom: "1.5rem" }}>
+      <section className="admin-section" style={{ background: "var(--admin-card-bg)", border: "1px solid var(--admin-card-border)", borderRadius: "14px", padding: "1.75rem", marginBottom: "1.5rem" }}>
         <h2>Recurring Coaching Courts &amp; Timings</h2>
         <form onSubmit={handleSaveSchedule} className="admin-coaching-form">
           <div className="admin-section-title">
             <span>Reserved Courts</span>
-            <span className="admin-section-count" style={{ fontFamily: "var(--font-mono)" }}>{selectedCourts.length} court{selectedCourts.length !== 1 ? "s" : ""} selected</span>
+            <span className="admin-section-count" style={{ fontFamily: "var(--font-mono)", color: "var(--admin-counter)" }}>{selectedCourts.length} court{selectedCourts.length !== 1 ? "s" : ""} selected</span>
           </div>
 
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
@@ -191,9 +191,9 @@ export default function AdminCoaching() {
                   style={{
                     borderRadius: "9999px",
                     padding: "0.5rem 1rem",
-                    border: sel ? "1px solid #D4FF59" : "1px solid rgba(255,255,255,0.14)",
-                    background: sel ? "#D4FF59" : "#0B1012",
-                    color: sel ? "#090D0E" : "#F4F3EE",
+                    border: sel ? "1px solid var(--admin-pill-bg-selected)" : "1px solid var(--admin-input-border)",
+                    background: sel ? "var(--admin-pill-bg-selected)" : "var(--admin-pill-bg)",
+                    color: sel ? "var(--admin-pill-text-selected)" : "var(--admin-pill-text)",
                     fontWeight: sel ? 700 : 500,
                     fontFamily: "var(--font-mono)",
                     cursor: "pointer"
@@ -206,14 +206,14 @@ export default function AdminCoaching() {
           </div>
 
           <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-            <label style={{ flex: 1 }}>Start Time <input type="time" name="startTime" value={schedule.startTime} onChange={e => setSchedule({ ...schedule, startTime: e.target.value })} required style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)", colorScheme: "dark" }} /></label>
-            <label style={{ flex: 1 }}>End Time <input type="time" name="endTime" value={schedule.endTime} onChange={e => setSchedule({ ...schedule, endTime: e.target.value })} required style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)", colorScheme: "dark" }} /></label>
+            <label style={{ flex: 1 }}>Start Time <input type="time" name="startTime" value={schedule.startTime} onChange={e => setSchedule({ ...schedule, startTime: e.target.value })} required style={{ background: "var(--admin-input-bg)", color: "var(--admin-input-text)", border: "1px solid var(--admin-input-border)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)" }} /></label>
+            <label style={{ flex: 1 }}>End Time <input type="time" name="endTime" value={schedule.endTime} onChange={e => setSchedule({ ...schedule, endTime: e.target.value })} required style={{ background: "var(--admin-input-bg)", color: "var(--admin-input-text)", border: "1px solid var(--admin-input-border)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)" }} /></label>
           </div>
 
           <button
             type="submit"
             disabled={busy}
-            style={{ width: "100%", marginTop: "16px", borderRadius: "9999px", background: "#D4FF59", color: "#090D0E", fontFamily: "var(--font-mono)", fontWeight: 700, padding: "0.75rem", border: "none", cursor: "pointer" }}
+            style={{ width: "100%", marginTop: "16px", borderRadius: "9999px", background: "var(--admin-button-bg)", color: "var(--admin-button-text)", fontFamily: "var(--font-mono)", fontWeight: 700, padding: "0.75rem", border: "none", cursor: "pointer" }}
           >
             {busy ? "Saving..." : "SAVE SCHEDULE"}
           </button>
@@ -221,35 +221,35 @@ export default function AdminCoaching() {
       </section>
 
       {/* Section 2: Coach Unavailable / Date Override */}
-      <section className="admin-section" style={{ background: "#13171A", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "14px", padding: "1.75rem", marginBottom: "1.5rem" }}>
+      <section className="admin-section" style={{ background: "var(--admin-card-bg)", border: "1px solid var(--admin-card-border)", borderRadius: "14px", padding: "1.75rem", marginBottom: "1.5rem" }}>
         <h2>Coach Unavailable / Date Override</h2>
 
         <div className="admin-coaching-form">
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-            <button type="button" onClick={() => setFilters({ ...filters, type: "cancel" })} style={{ borderRadius: "9999px", padding: "0.5rem 1rem", background: filters.type === "cancel" ? "#D4FF59" : "#0B1012", color: filters.type === "cancel" ? "#090D0E" : "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", fontWeight: filters.type === "cancel" ? 700 : 500, fontFamily: "var(--font-mono)", cursor: "pointer" }}>Cancel Coaching for Date</button>
-            <button type="button" onClick={() => setFilters({ ...filters, type: "change" })} style={{ borderRadius: "9999px", padding: "0.5rem 1rem", background: filters.type === "change" ? "#D4FF59" : "#0B1012", color: filters.type === "change" ? "#090D0E" : "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", fontWeight: filters.type === "change" ? 700 : 500, fontFamily: "var(--font-mono)", cursor: "pointer" }}>Change Timing for Date</button>
+            <button type="button" onClick={() => setFilters({ ...filters, type: "cancel" })} style={{ borderRadius: "9999px", padding: "0.5rem 1rem", background: filters.type === "cancel" ? "var(--admin-pill-bg-selected)" : "var(--admin-pill-bg)", color: filters.type === "cancel" ? "var(--admin-pill-text-selected)" : "var(--admin-pill-text)", border: "1px solid var(--admin-input-border)", fontWeight: filters.type === "cancel" ? 700 : 500, fontFamily: "var(--font-mono)", cursor: "pointer" }}>Cancel Coaching for Date</button>
+            <button type="button" onClick={() => setFilters({ ...filters, type: "change" })} style={{ borderRadius: "9999px", padding: "0.5rem 1rem", background: filters.type === "change" ? "var(--admin-pill-bg-selected)" : "var(--admin-pill-bg)", color: filters.type === "change" ? "var(--admin-pill-text-selected)" : "var(--admin-pill-text)", border: "1px solid var(--admin-input-border)", fontWeight: filters.type === "change" ? 700 : 500, fontFamily: "var(--font-mono)", cursor: "pointer" }}>Change Timing for Date</button>
           </div>
 
           <div>
-            <label>Date <input type="date" name="date" disabled={busy} style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)", colorScheme: "dark" }} /></label>
+            <label>Date <input type="date" name="date" disabled={busy} style={{ background: "var(--admin-input-bg)", color: "var(--admin-input-text)", border: "1px solid var(--admin-input-border)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)" }} /></label>
           </div>
 
           {filters.type === "change" && (
             <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-              <label style={{ flex: 1 }}>New Start Time <input type="time" name="startTime" disabled={busy} style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)", colorScheme: "dark" }} /></label>
-              <label style={{ flex: 1 }}>New End Time <input type="time" name="endTime" disabled={busy} style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)", colorScheme: "dark" }} /></label>
+              <label style={{ flex: 1 }}>New Start Time <input type="time" name="startTime" disabled={busy} style={{ background: "var(--admin-input-bg)", color: "var(--admin-input-text)", border: "1px solid var(--admin-input-border)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)" }} /></label>
+              <label style={{ flex: 1 }}>New End Time <input type="time" name="endTime" disabled={busy} style={{ background: "var(--admin-input-bg)", color: "var(--admin-input-text)", border: "1px solid var(--admin-input-border)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)" }} /></label>
             </div>
           )}
 
           {filters.type === "cancel" && (
-            <label>Reason <input type="text" name="reason" placeholder="e.g., Coach unavailable" disabled={busy} style={{ background: "#0B1012", color: "#F4F3EE", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)" }} /></label>
+            <label>Reason <input type="text" name="reason" placeholder="e.g., Coach unavailable" disabled={busy} style={{ background: "var(--admin-input-bg)", color: "var(--admin-input-text)", border: "1px solid var(--admin-input-border)", borderRadius: "10px", padding: "0.65rem 1rem", fontFamily: "var(--font-mono)" }} /></label>
           )}
 
           <button
             type="button"
             disabled={busy}
             onClick={handleCreateException}
-            style={{ width: "100%", marginTop: "12px", borderRadius: "9999px", background: "#D4FF59", color: "#090D0E", fontFamily: "var(--font-mono)", fontWeight: 700, padding: "0.75rem", border: "none", cursor: "pointer" }}
+            style={{ width: "100%", marginTop: "12px", borderRadius: "9999px", background: "var(--admin-button-bg)", color: "var(--admin-button-text)", fontFamily: "var(--font-mono)", fontWeight: 700, padding: "0.75rem", border: "none", cursor: "pointer" }}
           >
             {busy ? "Applying..." : "Apply Override"}
           </button>
@@ -312,7 +312,7 @@ export default function AdminCoaching() {
       </section>
 
       {/* Section 3: Enrolled Players Roster */}
-      <section className="admin-section" style={{ background: "#13171A", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "14px", padding: "1.75rem", marginBottom: "1.5rem" }}>
+      <section className="admin-section" style={{ background: "var(--admin-card-bg)", border: "1px solid var(--admin-card-border)", borderRadius: "14px", padding: "1.75rem", marginBottom: "1.5rem" }}>
         <h2>Enrolled Players Roster</h2>
 
         <div className="admin-coaching-filters" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
@@ -328,9 +328,9 @@ export default function AdminCoaching() {
               style={{
                 borderRadius: "9999px",
                 padding: "0.5rem 1rem",
-                background: filters.type === f.key ? "#D4FF59" : "#0B1012",
-                color: filters.type === f.key ? "#090D0E" : "#F4F3EE",
-                border: "1px solid rgba(255,255,255,0.14)",
+                background: filters.type === f.key ? "var(--admin-pill-bg-selected)" : "var(--admin-pill-bg)",
+                color: filters.type === f.key ? "var(--admin-pill-text-selected)" : "var(--admin-pill-text)",
+                border: "1px solid var(--admin-input-border)",
                 fontWeight: filters.type === f.key ? 700 : 500,
                 fontFamily: "var(--font-mono)",
                 cursor: "pointer"

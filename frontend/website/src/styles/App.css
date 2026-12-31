@@ -80,6 +80,21 @@
   --accent-lime: #84cc16;
   --accent-lime-hover: #a3e635;
 
+  /* AdminCoaching specific tokens */
+  --admin-card-bg: #13171A;
+  --admin-card-border: rgba(255,255,255,0.08);
+  --admin-pill-bg: #0B1012;
+  --admin-pill-bg-selected: #D4FF59;
+  --admin-pill-text: #F4F3EE;
+  --admin-pill-text-selected: #090D0E;
+  --admin-input-bg: #0B1012;
+  --admin-input-text: #F4F3EE;
+  --admin-input-border: rgba(255,255,255,0.14);
+  --admin-button-bg: #D4FF59;
+  --admin-button-text: #090D0E;
+  --admin-eyebrow: var(--accent-lime);
+  --admin-counter: var(--accent-lime);
+
   /* Legacy aliases (keep existing component styles working across themes) */
   --bg: var(--bg-base);
   --surface: var(--bg-base);
@@ -136,6 +151,37 @@
   --accent: var(--accent-lime);
   --accent-hover: var(--accent-lime-hover);
   --accent-dark: #09090b;
+
+  /* AdminCoaching dark mode tokens */
+  --admin-card-bg: #13171A;
+  --admin-card-border: rgba(255,255,255,0.08);
+  --admin-pill-bg: #0B1012;
+  --admin-pill-bg-selected: #D4FF59;
+  --admin-pill-text: #F4F3EE;
+  --admin-pill-text-selected: #090D0E;
+  --admin-input-bg: #0B1012;
+  --admin-input-text: #F4F3EE;
+  --admin-input-border: rgba(255,255,255,0.14);
+  --admin-button-bg: #D4FF59;
+  --admin-button-text: #090D0E;
+  --admin-eyebrow: var(--accent-lime);
+  --admin-counter: var(--accent-lime);
+}
+
+[data-theme="light"] {
+  --admin-card-bg: #FFFFFF;
+  --admin-card-border: #e4e4e7;
+  --admin-pill-bg: #F1F5F9;
+  --admin-pill-bg-selected: #15803D;
+  --admin-pill-text: #0F172A;
+  --admin-pill-text-selected: #FFFFFF;
+  --admin-input-bg: #F8FAFC;
+  --admin-input-text: #0F172A;
+  --admin-input-border: #e4e4e7;
+  --admin-button-bg: #15803D;
+  --admin-button-text: #FFFFFF;
+  --admin-eyebrow: #14532D;
+  --admin-counter: #15803D;
 }
 
 body {
