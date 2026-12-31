@@ -840,7 +840,7 @@ export default function CoachingBooking() {
         }
 
         [data-theme="light"] .cb-submit:hover {
-          background: #14532D;
+          background: #125C25;
         }
 
         [data-theme="light"] .cb-note {

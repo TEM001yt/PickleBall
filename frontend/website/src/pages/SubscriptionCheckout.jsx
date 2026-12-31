@@ -79,7 +79,7 @@ export default function SubscriptionCheckout() {
         description: `${planType === "student" ? "Student" : "Adult"} Membership`,
         order_id: order.orderId,
         prefill: { name: form.name, email: form.email, contact: form.phone },
-        theme: { color: "#84cc16" },
+        theme: { color: "#17752F" },
         modal: { ondismiss: () => setSubmitting(false) },
         handler: async (payment) => {
           try {

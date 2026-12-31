@@ -371,7 +371,7 @@ export default function BookCourt() {
         description: `${court?.court?.name || ""} court booking`,
         order_id: order.orderId,
         prefill: { name: user?.name || "", email: user?.email || "", contact: phoneDigits },
-        theme: { color: "#84cc16" },
+        theme: { color: "#17752F" },
         handler: async (payment) => {
           try {
             const data = await apiRequest("/api/bookings", {

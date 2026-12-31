@@ -65,9 +65,9 @@
   --slate-300: #cbd5e1;
   --slate-100: #f1f5f9;
 
-  --lime-500: #84cc16;
-  --lime-400: #a3e635;
-  --lime-300: #bef264;
+  --lime-500: #17752F;
+  --lime-400: #125C25;
+  --lime-300: #1e7a33;
 
   /* Light mode design tokens */
   --bg-base: #ffffff;
@@ -77,8 +77,8 @@
   --text-secondary: #52525b;
   --border-subtle: #e4e4e7;
   --border-color: var(--border-subtle);
-  --accent-lime: #84cc16;
-  --accent-lime-hover: #a3e635;
+  --accent-lime: #17752F;
+  --accent-lime-hover: #125C25;
 
   /* AdminCoaching specific tokens */
   --admin-card-bg: #13171A;
@@ -103,8 +103,8 @@
   --text: var(--text-primary);
   --text-muted: var(--text-secondary);
   --text-dim: var(--text-secondary);
-  --accent: var(--accent-lime);
-  --accent-hover: var(--accent-lime-hover);
+  --accent: #17752F;
+  --accent-hover: #125C25;
   --accent-dark: #09090b;
 
   --radius: 10px;
@@ -169,6 +169,30 @@
 }
 
 [data-theme="light"] {
+  /* General light mode tokens */
+  --bg-base: #ffffff;
+  --bg-card: #f8fafc;
+  --bg-elevated: #f1f5f9;
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --border-subtle: #e4e4e7;
+  --border-color: var(--border-subtle);
+  --accent-lime: #17752F;
+  --accent-lime-hover: #125C25;
+
+  --bg: var(--bg-base);
+  --surface: var(--bg-base);
+  --surface-elev: var(--bg-card);
+  --border: var(--border-subtle);
+  --text: var(--text-primary);
+  --text-muted: var(--text-secondary);
+  --text-dim: var(--text-secondary);
+  --accent: #17752F;
+  --accent-hover: #125C25;
+  --accent-soft: rgba(23, 117, 47, 0.1);
+  --accent-dark: #09090b;
+
+  /* AdminCoaching light mode tokens */
   --admin-card-bg: #FFFFFF;
   --admin-card-border: #e4e4e7;
   --admin-pill-bg: #F1F5F9;

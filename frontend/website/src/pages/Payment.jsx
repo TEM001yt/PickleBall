@@ -103,7 +103,7 @@ export default function Payment() {
           email: user?.email || "",
           contact: booking.phone
         },
-        theme: { color: "#84cc16" },
+        theme: { color: "#17752F" },
         modal: {
           ondismiss: () => {
             if (!paymentHandled) {
